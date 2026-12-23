@@ -27,6 +27,21 @@ pub async fn start_librespot_login(
         .map_err(CommandError::from)
 }
 
+/// "Erneut prüfen" when Premium was missing
+#[tauri::command]
+pub async fn reconnect_librespot(state: State<'_, AppState>) -> Result<LibrespotStatus, CommandError> {
+    if state.lifecycle.is_exiting() {
+        return Err(CommandError::internal(
+            "Luftify wechselt gerade den Account oder wird beendet.",
+        ));
+    }
+    state
+        .librespot
+        .connect_if_possible()
+        .await
+        .map_err(CommandError::from)
+}
+
 #[tauri::command]
 pub async fn logout_librespot(state: State<'_, AppState>) -> Result<LibrespotStatus, CommandError> {
     let _guard = super::accounts::account_action_guard()?;

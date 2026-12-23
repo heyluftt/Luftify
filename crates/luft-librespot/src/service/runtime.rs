@@ -1124,9 +1124,18 @@ pub(super) fn single_track_load_options(uri: &str) -> LoadRequestOptions {
 }
 
 pub(super) async fn send_expected_track_load(
-    shared: &Shared,
+    shared: &Arc<Shared>,
     uri: &str,
     generation: u64,
+) -> Result<bool, ProviderError> {
+    dispatch_expected_track_load(shared, uri, generation, None).await
+}
+
+pub(super) async fn dispatch_expected_track_load(
+    shared: &Arc<Shared>,
+    uri: &str,
+    generation: u64,
+    retry: Option<&recovery_load::LoadWatch>,
 ) -> Result<bool, ProviderError> {
     let started = Instant::now();
     let _load_guard = shared.load_gate.lock().await;
@@ -1152,10 +1161,10 @@ pub(super) async fn send_expected_track_load(
     let session = shared.session.lock().await;
     let session_lock_wait_ms = session_wait.elapsed().as_millis();
     let active = session.as_ref().ok_or_else(not_ready)?;
-    active.spirc.activate().map_err(spirc_action_rejected)?;
-
     let mut snapshot = shared.playback.write().await;
-    if !expected_load_is_current(&snapshot, generation, uri) {
+    if !expected_load_is_current(&snapshot, generation, uri)
+        || retry.is_some_and(|watch| !watch.is_pending(shared, &snapshot))
+    {
         info!(
             adapter = "librespot",
             phase = "play",
@@ -1168,11 +1177,14 @@ pub(super) async fn send_expected_track_load(
         );
         return Ok(false);
     }
+    active.spirc.activate().map_err(spirc_action_rejected)?;
     snapshot.sent_player_loads.push_back(PlayerLoadIntent {
         generation,
         uri: uri.to_string(),
     });
-    let seek_to_ms = take_pending_seek(&mut snapshot, generation);
+    let seek_to_ms = retry
+        .map(|watch| watch.position_ms)
+        .unwrap_or_else(|| take_pending_seek(&mut snapshot, generation));
     if let Err(error) = active.spirc.load(single_track_load_request(uri, seek_to_ms)) {
         snapshot
             .sent_player_loads
@@ -1190,6 +1202,10 @@ pub(super) async fn send_expected_track_load(
         elapsed_ms = started.elapsed().as_millis(),
         "expected track load sent"
     );
+    if retry.is_none() {
+        let watch = recovery_load::LoadWatch::new(shared, &snapshot, uri, generation, seek_to_ms);
+        recovery_load::watch_load(Arc::clone(shared), watch);
+    }
     Ok(true)
 }
 

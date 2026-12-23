@@ -16,7 +16,8 @@ export type LibrespotPhase =
   | "authenticating"
   | "connecting"
   | "ready"
-  | "error";
+  | "error"
+  | "noPremium";
 
 export interface LibrespotStatus {
   phase: LibrespotPhase;

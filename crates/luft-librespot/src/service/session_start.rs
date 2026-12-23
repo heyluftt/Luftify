@@ -25,6 +25,18 @@ const BACKGROUND_RETRY_DELAYS: [Duration; 5] = [
 pub(super) struct SessionStartError {
     pub(super) message: String,
     pub(super) transient: bool,
+    /// not Premium, retrying wont help
+    pub(super) no_premium: bool,
+    pub(super) account: Option<String>,
+}
+
+pub(super) const NO_PREMIUM_MESSAGE: &str = "Kein Spotify Premium.";
+
+/// type arrives right after sign-in
+pub(super) fn premium_missing(session: &Session) -> bool {
+    session
+        .get_user_attribute("type")
+        .is_some_and(|kind| kind != "premium")
 }
 
 impl SessionStartError {
@@ -32,6 +44,8 @@ impl SessionStartError {
         Self {
             message: message.into(),
             transient: true,
+            no_premium: false,
+            account: None,
         }
     }
 
@@ -39,6 +53,17 @@ impl SessionStartError {
         Self {
             message: format!("Spotify Connect konnte nicht starten: {error}"),
             transient: is_transient_kind(error.kind),
+            no_premium: false,
+            account: None,
+        }
+    }
+
+    pub(super) fn no_premium(account: Option<String>) -> Self {
+        Self {
+            message: NO_PREMIUM_MESSAGE.into(),
+            transient: false,
+            no_premium: true,
+            account,
         }
     }
 }
@@ -48,6 +73,8 @@ impl From<String> for SessionStartError {
         Self {
             message,
             transient: false,
+            no_premium: false,
+            account: None,
         }
     }
 }
@@ -180,6 +207,18 @@ impl LibrespotService {
                     true,
                     username,
                     Some("Libre wurde automatisch wieder verbunden."),
+                )
+                .await;
+                false
+            }
+            Err(error) if error.no_premium => {
+                self.cancel_session_recovery().await;
+                warn!(adapter = "librespot", phase = "background-reconnect", "spotify account has no premium");
+                self.set_status(
+                    LibrespotPhase::NoPremium,
+                    credentials_exist(&self.shared.cache_dir),
+                    error.account,
+                    Some(NO_PREMIUM_MESSAGE),
                 )
                 .await;
                 false

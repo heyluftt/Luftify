@@ -1,5 +1,6 @@
 import type { EntitySummary } from "@luft/protocol-types";
 import { RecapHomeCard } from "../features/recap/RecapHomeCard";
+import { NoPremiumCard } from "../features/spotify/NoPremiumCard";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useNavigate } from "react-router-dom";
@@ -190,6 +191,7 @@ export function HomePage() {
         )}
       </header>
 
+      <NoPremiumCard />
       <RecapHomeCard />
 
       <section className="home-dashboard" aria-label={t("home.overview")}>

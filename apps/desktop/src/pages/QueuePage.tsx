@@ -5,6 +5,8 @@ import {
 import { useState } from "react";
 
 import { QueueCurrentItem } from "../features/queue/QueueCurrentItem";
+import { LocalQueueContent } from "../features/local-music/LocalQueueContent";
+import { useLocalPlayback } from "../features/local-music/localMusic";
 import { QueueFeedback } from "../features/queue/QueueFeedback";
 import { QueueUpcoming } from "../features/queue/QueueUpcoming";
 import { useQueueController } from "../features/queue/useQueueController";
@@ -14,11 +16,20 @@ import { SharedQueuePanel } from "../features/listen-together/SharedQueuePanel";
 
 export function QueuePage() {
   const { query } = useListenTogether();
+  const localSelection = useLocalPlayback((state) => state.selection);
   if (query.data?.roomId) return <div className="page listen-together-page"><SharedQueuePanel key={query.data.roomId} status={query.data} /></div>;
-  return <LocalQueuePage />;
+  if (localSelection) return (
+    <div className="page queue-page">
+      <header className="queue-page-header">
+        <div className="queue-page-heading"><h1>{t("queue.title")}</h1></div>
+      </header>
+      <LocalQueueContent selection={localSelection} />
+    </div>
+  );
+  return <SpotifyQueuePage />;
 }
 
-function LocalQueuePage() {
+function SpotifyQueuePage() {
   const [manualRefreshPending, setManualRefreshPending] =
     useState(false);
   const controller = useQueueController();

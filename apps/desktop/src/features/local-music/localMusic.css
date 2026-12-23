@@ -1,0 +1,126 @@
+.local-music-toolbar,
+.local-music-search {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.local-music-toolbar {
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-4);
+}
+
+.local-music-search {
+  width: min(100%, var(--reading-width));
+  min-height: var(--control-height);
+  padding-inline: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+  color: var(--text-2);
+}
+
+.local-music-search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: var(--text);
+  border: 0;
+}
+
+.local-music-search:focus-within {
+  box-shadow: var(--focus-ring);
+}
+
+.local-music-search input:focus {
+  outline: 0;
+}
+
+.local-music-list {
+  margin: 0 0 var(--sp-4);
+  padding: 0;
+  list-style: none;
+}
+
+.local-music-track {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-sm);
+  text-align: left;
+}
+
+.local-music-track:hover:not(:disabled) {
+  background: var(--fill-2);
+}
+
+.local-music-track[aria-current="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.local-music-track-copy {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.local-music-track-copy > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.local-music-track-copy small,
+.local-player .track-copy small {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+
+.local-player-identity svg {
+  flex-shrink: 0;
+}
+
+.local-player-cover {
+  display: grid;
+  width: var(--sp-12);
+  height: var(--sp-12);
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: var(--r-cover);
+  background: var(--fill-2);
+  color: var(--text-2);
+}
+
+.local-music-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.local-music-folders {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0 0 var(--sp-4);
+  padding: 0;
+  list-style: none;
+}
+
+.local-music-folders li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+  color: var(--text-2);
+}
+
+.local-music-folder-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

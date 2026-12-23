@@ -1,9 +1,10 @@
-import { LoaderCircle, LogIn } from "lucide-react";
+import { ArrowLeftRight, LoaderCircle, LogIn } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { SidebarBrandMark } from "../../components/sidebar/SidebarBrandMark";
 import { t } from "../../i18n";
+import { useNoPremium } from "../spotify/useNoPremium";
 import { useStartFlow } from "./useStartFlow";
 import { useSearchSlot, useStartSurface } from "./useStartSurface";
 
@@ -14,6 +15,7 @@ import { useSearchSlot, useStartSurface } from "./useStartSurface";
  */
 export function StartFlow() {
   const flow = useStartFlow();
+  const premium = useNoPremium();
   const active = flow.stage !== "done";
   useStartSurface(active && flow.ghost, flow.shown, flow.setupRows !== undefined);
   const slot = useSearchSlot(active);
@@ -60,22 +62,47 @@ export function StartFlow() {
       >
         <div className="start-welcome" inert={!card}>
           <span className="start-mark"><SidebarBrandMark /></span>
-          <h1 id="start-title">{t("start.welcome")}</h1>
-          <p>{t("start.tagline")}</p>
-          <button
-            ref={signInButton}
-            type="button"
-            className="primary-button start-sign-in"
-            disabled={flow.signing}
-            onClick={flow.signIn}
-          >
-            {flow.signing ? <LoaderCircle className="is-spinning" size={17} /> : <LogIn size={17} />}
-            {flow.signing ? t("start.signingIn") : t("start.signIn")}
-          </button>
-          {flow.failed && !flow.signing
-            ? <small className="start-error" role="alert">{t("start.error")}</small>
-            : <small>{t("start.hint")}</small>}
-          <button type="button" className="text-button start-later" onClick={flow.later}>{t("start.later")}</button>
+          {premium.active ? (
+            <>
+              <h1 id="start-title">{t("start.premium.title")}</h1>
+              <p>{t("start.premium.body")}</p>
+              {premium.account && <small>{t("start.premium.account", { name: premium.account })}</small>}
+              <button
+                ref={signInButton}
+                type="button"
+                className="primary-button start-sign-in"
+                onClick={() => { flow.later(); premium.otherAccount(); }}
+              >
+                <ArrowLeftRight size={17} />
+                {t("start.premium.otherAccount")}
+              </button>
+              <div className="start-choices">
+                <button type="button" className="text-button start-later" disabled={premium.checking} onClick={premium.recheck}>
+                  {t(premium.checking ? "start.premium.checking" : "start.premium.recheck")}
+                </button>
+                <button type="button" className="text-button start-later" onClick={flow.later}>{t("start.later")}</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h1 id="start-title">{t("start.welcome")}</h1>
+              <p>{t("start.tagline")}</p>
+              <button
+                ref={signInButton}
+                type="button"
+                className="primary-button start-sign-in"
+                disabled={flow.signing}
+                onClick={flow.signIn}
+              >
+                {flow.signing ? <LoaderCircle className="is-spinning" size={17} /> : <LogIn size={17} />}
+                {flow.signing ? t("start.signingIn") : t("start.signIn")}
+              </button>
+              {flow.failed && !flow.signing
+                ? <small className="start-error" role="alert">{t("start.error")}</small>
+                : <small>{t("start.hint")}</small>}
+              <button type="button" className="text-button start-later" onClick={flow.later}>{t("start.later")}</button>
+            </>
+          )}
         </div>
         <div className="start-pill" aria-hidden={form !== "pill"}>
           <span className="start-mark"><SidebarBrandMark /></span>

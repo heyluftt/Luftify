@@ -9,6 +9,7 @@ mod collection;
 mod dsp_output;
 mod key_budget;
 mod lossless_probe;
+mod local_audio;
 mod lyrics;
 mod metadata;
 mod metadata_batch;
@@ -30,6 +31,7 @@ mod session_http;
 
 pub use audio_output::{AudioOutputDevice, list_output_devices};
 pub use luft_audio::{DspSettings, PlayerSetup, VisualizerFrame};
+pub use local_audio::{LocalAction, LocalAudio, LocalSnapshot};
 pub use lossless_probe::LosslessProbe;
 pub use lyrics::{TrackLyricLine, TrackLyrics};
 pub use service::{LibrespotPhase, LibrespotService, LibrespotStatus, TrackPreview, volume_to_connect};

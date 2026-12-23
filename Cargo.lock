@@ -3044,6 +3044,7 @@ dependencies = [
  "luft-modules",
  "luft-setup",
  "reqwest 0.12.28",
+ "rfd",
  "serde",
  "serde_json",
  "sha2",
@@ -3051,6 +3052,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
+ "tempfile",
  "thiserror 2.0.18",
  "tokio",
  "tokio-tungstenite 0.28.0",
@@ -3121,6 +3123,7 @@ dependencies = [
  "thiserror 2.0.18",
  "tokio",
  "tracing",
+ "windows 0.61.3",
 ]
 
 [[package]]
@@ -4664,6 +4667,7 @@ dependencies = [
  "cpal",
  "dasp_sample",
  "num-rational",
+ "symphonia",
 ]
 
 [[package]]

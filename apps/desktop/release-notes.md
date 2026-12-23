@@ -1,3 +1,13 @@
+# 0.1.42
+
+- Lokale Musik mit Audio-Effekten und frei wählbaren Musikordnern
+- Feinere Lautstärke für lokale Musik
+- Warteschlange für lokale Musik
+- Externe Spotify-Play-Befehle repariert
+- Hinweis bei fehlendem Spotify Premium
+- Song bleibt nach einem Verbindungsabbruch nicht mehr stumm stehen
+- Hängende Songwechsel werden automatisch erneut versucht
+
 # 0.1.41
 
 - Neues Theme: Pixelpop

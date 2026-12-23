@@ -20,7 +20,7 @@ luft-audio = { path = "../luft-audio" }
 luft-core = { path = "../luft-core" }
 protobuf = "3"
 # Same version and features as librespot-playback, so cpal is shared.
-rodio = { version = "0.21", default-features = false, features = ["playback"] }
+rodio = { version = "0.21", default-features = false, features = ["playback", "mp3", "vorbis", "flac"] }
 oauth2 = "5"
 open = "5"
 reqwest.workspace = true
@@ -31,3 +31,12 @@ tokio.workspace = true
 tracing.workspace = true
 
 tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Media_MediaFoundation",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Variant",
+] }

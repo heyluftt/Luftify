@@ -1,3 +1,13 @@
+# 0.1.42
+
+- Play local music with audio effects and choose your music folders
+- Finer volume for local music
+- Queue for local music
+- Fixed external Spotify play commands
+- Notice when Spotify Premium is missing
+- Song no longer stays silent after a dropped connection
+- Stalled track changes are retried automatically
+
 # 0.1.41
 
 - New theme: Pixelpop

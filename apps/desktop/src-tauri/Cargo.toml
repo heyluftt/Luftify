@@ -38,7 +38,11 @@ tracing.workspace = true
 url.workspace = true
 uuid.workspace = true
 
+[dev-dependencies]
+tempfile = "3"
+
 [target.'cfg(windows)'.dependencies]
+rfd = { version = "0.15.4", default-features = false }
 # Already part of the build through Tauri; used for the WebView2 memory target (webview_memory.rs).
 webview2-com = "0.38"
 windows = { version = "0.61", features = [

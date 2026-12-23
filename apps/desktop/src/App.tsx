@@ -27,6 +27,7 @@ import {
   ModulesPage,
   EntityPage,
   LibraryPage,
+  LocalMusicPage,
   QueuePage,
   SearchPage,
   SettingsPage,
@@ -56,6 +57,7 @@ export function App() {
               <Route index element={<HomePage />} />
               <Route path="search" element={<SearchPage />} />
               <Route path="library" element={<LibraryPage />} />
+              <Route path="local-music" element={<LocalMusicPage />} />
               <Route path="liked" element={<LibraryPage likedOnly />} />
               <Route path="queue" element={<QueuePage />} />
               <Route path="lyrics" element={<LyricsPage />} />

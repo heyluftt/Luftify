@@ -10,6 +10,7 @@ pub mod library;
 pub mod links;
 pub mod librespot;
 pub mod listen_together;
+pub mod local_music;
 pub mod lyrics;
 mod lyrics_shazam;
 pub mod miniplayer;

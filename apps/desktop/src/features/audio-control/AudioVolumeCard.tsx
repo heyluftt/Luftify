@@ -1,10 +1,10 @@
 import { AudioLines, Check, CircleAlert, Volume2, VolumeX } from "lucide-react";
 import { t } from "../../i18n";
 import type { AudioControlSettings } from "../../types/tauri";
-import { usePlayback } from "../playback/usePlayback";
-import { volumeCoordinator } from "../playback/VolumeCommandCoordinator";
+import { toggleOutputMute, useOutputVolume } from "./useOutputVolume";
 import { spotifyToUi } from "./audioControl";
 import { VolumeSlider } from "./VolumeSlider";
+import { localVolumePercent } from "../local-music/localVolume";
 
 export type DspSaveState = "saved" | "saving" | "error";
 
@@ -18,9 +18,8 @@ interface AudioVolumeCardProps {
 
 /** Live volume plus the processed/original A/B switch for the DSP chain. */
 export function AudioVolumeCard({ settings, activeStages, saveState, bypassed, onBypassChange }: AudioVolumeCardProps) {
-  const { playback, connected } = usePlayback();
-  const muted = Boolean(playback?.isMuted) || playback?.volume === 0;
-  const uiVolume = playback?.isMuted ? 0 : spotifyToUi(playback?.volume ?? 0, settings.curve);
+  const { local, muted, connected, volume } = useOutputVolume();
+  const uiVolume = muted ? 0 : local ? volume : spotifyToUi(volume, settings.enabled ? settings.curve : "linear");
   const stageLabel = activeStages === 0
     ? t("audio.page.noStage")
     : activeStages === 1 ? t("audio.status.oneStage") : t("audio.status.stages", { count: activeStages });
@@ -30,7 +29,7 @@ export function AudioVolumeCard({ settings, activeStages, saveState, bypassed, o
       <div className="audio-volume-main">
         <div className="audio-volume-readout">
           <small>{t("audio.page.currentVolume")}</small>
-          <strong>{Math.round(uiVolume * 100)}<span>%</span></strong>
+          <strong>{local ? localVolumePercent(uiVolume) : Math.round(uiVolume * 100)}<span>%</span></strong>
         </div>
         <VolumeSlider
           settings={settings.enabled ? settings : { ...settings, curve: "linear", wheelEnabled: false }}
@@ -40,10 +39,10 @@ export function AudioVolumeCard({ settings, activeStages, saveState, bypassed, o
           type="button"
           className="secondary-button"
           disabled={!connected}
-          onClick={() => void volumeCoordinator.toggleMute()}
+          onClick={() => toggleOutputMute(settings)}
         >
-          {muted ? <Volume2 /> : <VolumeX />}
-          {muted ? t("audio.page.unmute") : t("audio.page.mute")}
+          {muted || volume === 0 ? <Volume2 /> : <VolumeX />}
+          {muted || volume === 0 ? t("audio.page.unmute") : t("audio.page.mute")}
         </button>
       </div>
 

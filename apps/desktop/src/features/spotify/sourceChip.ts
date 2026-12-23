@@ -41,6 +41,8 @@ export function librespotPhaseLabel(phase: LibrespotPhase | undefined): string {
       return t("chip.error");
     case "disconnected":
       return t("chip.disconnected");
+    case "noPremium":
+      return t("chip.noPremium");
     default:
       return t("chip.starting");
   }

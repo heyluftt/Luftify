@@ -7,6 +7,8 @@ import {
 import { createPortal } from "react-dom";
 
 import { useUiStore } from "../../stores/uiStore";
+import { LocalQueueContent } from "../local-music/LocalQueueContent";
+import { useLocalPlayback } from "../local-music/localMusic";
 import { useListenRoomState } from "../listen-together/guestLock";
 import { SharedQueuePanel } from "../listen-together/SharedQueuePanel";
 import { t } from "../../i18n";
@@ -23,13 +25,14 @@ const PANEL_EXIT_MS = 180;
 export function QueuePanel() {
   const room = useListenRoomState((state) => state.status);
   const inRoom = Boolean(room?.roomId);
+  const localSelection = useLocalPlayback((state) => state.selection);
   const open = useUiStore((store) => store.queueOpen);
   const setOpen = useUiStore((store) => store.setQueueOpen);
   const closeButton = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
   const [mounted, setMounted] = useState(open);
 
-  const controller = useQueueController(open && !inRoom, 2_500);
+  const controller = useQueueController(open && !inRoom && !localSelection, 2_500);
   const { connected, canRead, queue } = controller;
   const currentItem = queue.data?.currentItem;
 
@@ -111,7 +114,9 @@ export function QueuePanel() {
       document.body.style.overflow = previousBodyOverflow;
       document.removeEventListener("keydown", onKeyDown);
       window.requestAnimationFrame(() =>
-        previouslyFocused?.focus(),
+        (previouslyFocused?.isConnected
+          ? previouslyFocused
+          : document.querySelector<HTMLElement>('.playerbar [aria-controls="queue-panel"]'))?.focus(),
       );
     };
   }, [open, setOpen]);
@@ -122,7 +127,9 @@ export function QueuePanel() {
 
   const motionClass = open ? "is-open" : "is-closing";
 
-  const content = inRoom && room ? <SharedQueuePanel key={room.roomId} status={room} /> : !connected ? (
+  const content = inRoom && room ? <SharedQueuePanel key={room.roomId} status={room} /> : localSelection ? (
+    <LocalQueueContent selection={localSelection} compact />
+  ) : !connected ? (
     <QueueFeedback kind="connecting" compact />
   ) : !canRead ? (
     <QueueFeedback kind="unavailable" compact />
@@ -187,7 +194,7 @@ export function QueuePanel() {
         <div
           className="queue-panel-scroll"
           data-wheel-volume="ignore"
-          aria-busy={!inRoom && queue.isPending && !queue.data}
+          aria-busy={!inRoom && !localSelection && queue.isPending && !queue.data}
         >
           {content}
         </div>

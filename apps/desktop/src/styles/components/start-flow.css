@@ -211,6 +211,17 @@
   color: var(--text-2);
 }
 
+.start-choices {
+  display: flex;
+  gap: var(--sp-5);
+  justify-content: center;
+  margin-top: auto;
+}
+
+.start-choices .start-later {
+  margin-top: 0;
+}
+
 /* Lies over the welcome while hidden: it must never take its clicks. */
 .start-pill {
   position: absolute;

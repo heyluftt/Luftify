@@ -11,7 +11,9 @@ import { Sidebar } from "../components/Sidebar";
 import { ContentErrorBoundary } from "../components/ContentErrorBoundary";
 import { PageLoadingState } from "../components/PageLoadingState";
 import { CloseConfirmDialog } from "../components/CloseConfirmDialog";
-import { PlayerBar } from "../features/playback/PlayerBar";
+import { LocalPlayer, type LocalPlayerHandle } from "../features/local-music/LocalPlayer";
+import { useLocalPlayback } from "../features/local-music/localMusic";
+import { localVolumeAdjustment } from "../features/local-music/localVolume";
 import { CommandPalette } from "../features/command-palette/CommandPalette";
 import { RecapStoryHost } from "../features/recap/RecapStoryHost";
 import { QueuePanel } from "../features/queue/QueuePanel";
@@ -22,7 +24,7 @@ import { useUiStore } from "../stores/uiStore";
 import { desktopApi } from "../services/desktopApi";
 import { dispatchTrayPlayerAction, type TrayPlayerAction } from "../features/playback/trayPlayerActions";
 import { getRuntimeAudioControlSettings, setUiVolume, shortcutMatches, spotifyToUi, useAudioControlSettings } from "../features/audio-control/audioControl";
-import { volumeCoordinator } from "../features/playback/VolumeCommandCoordinator";
+import { currentOutputVolume, toggleOutputMute } from "../features/audio-control/useOutputVolume";
 import { PolarisSky } from "../features/theme/PolarisSky";
 import { AbyssScene } from "../features/theme/abyss/AbyssScene";
 import { AerisScene } from "../features/theme/aeris/AerisScene";
@@ -52,6 +54,8 @@ export function AppShell() {
   const navigationType = useNavigationType();
   const audioSettings = useAudioControlSettings();
   const [confirmClose, setConfirmClose] = useState(false);
+  const localPlayer = useRef<LocalPlayerHandle>(null);
+  const localPlaying = useLocalPlayback((store) => Boolean(store.selection));
   const playerBarCollapsed = useUiStore((store) => store.playerBarCollapsed);
   const sidebarCollapsed = useUiStore((store) => store.sidebarCollapsed);
   const setCommandPaletteOpen = useUiStore((store) => store.setCommandPaletteOpen);
@@ -142,26 +146,32 @@ export function AppShell() {
         return;
       }
       if (!editing && runtimeAudioSettings.enabled && runtimeAudioSettings.shortcutsEnabled) {
-        const playback = usePlayerStore.getState().playback;
-        const uiVolume = playback?.isMuted ? 0 : spotifyToUi(playback?.volume ?? 0, runtimeAudioSettings.curve);
+        const playback = currentOutputVolume();
+        const local = useLocalPlayback.getState().selection !== null;
+        const volume = playback?.volume ?? 0;
+        const uiVolume = playback?.isMuted ? 0 : local ? volume : spotifyToUi(volume, runtimeAudioSettings.curve);
+        const step = local
+          ? localVolumeAdjustment(uiVolume, runtimeAudioSettings.stepPercent)
+          : runtimeAudioSettings.stepPercent / 100;
         if (shortcutMatches(event, runtimeAudioSettings.volumeUpShortcut)) {
           event.preventDefault();
-          setUiVolume(uiVolume + runtimeAudioSettings.stepPercent / 100, runtimeAudioSettings.curve);
+          setUiVolume(uiVolume + step, runtimeAudioSettings.curve);
           return;
         }
         if (shortcutMatches(event, runtimeAudioSettings.volumeDownShortcut)) {
           event.preventDefault();
-          setUiVolume(uiVolume - runtimeAudioSettings.stepPercent / 100, runtimeAudioSettings.curve);
+          setUiVolume(uiVolume - step, runtimeAudioSettings.curve);
           return;
         }
         if (shortcutMatches(event, runtimeAudioSettings.muteShortcut)) {
           event.preventDefault();
-          void volumeCoordinator.toggleMute();
+          toggleOutputMute(runtimeAudioSettings);
           return;
         }
       }
       if (!editing && event.code === "Space" && !isInteractiveKeyboardTarget(event.target)) {
         event.preventDefault();
+        if (localPlayer.current?.transport("playPause")) return;
         const playback = usePlayerStore.getState().playback;
         if (playback) {
           playbackCommands.send({
@@ -177,7 +187,9 @@ export function AppShell() {
     let disposed = false;
     let unlisteners: UnlistenFn[] = [];
     void Promise.allSettled([
-      listen<TrayPlayerAction>("tray://player-action", ({ payload }) => dispatchTrayPlayerAction(payload)),
+      listen<TrayPlayerAction>("tray://player-action", ({ payload }) => {
+        if (!localPlayer.current?.transport(payload)) dispatchTrayPlayerAction(payload);
+      }),
       listen<string>("app://navigate", ({ payload }) => navigate(payload)),
       listen("app://confirm-close", () => setConfirmClose(true)),
       listen("tray://reconnect", () => {
@@ -214,7 +226,7 @@ export function AppShell() {
   }, [queryClient]);
   return (
     <div
-      className={`app-frame${sidebarCollapsed ? " sidebar-collapsed" : ""}${playerBarCollapsed ? " playerbar-collapsed" : ""}`}
+      className={`app-frame${sidebarCollapsed ? " sidebar-collapsed" : ""}${playerBarCollapsed && !localPlaying ? " playerbar-collapsed" : ""}`}
       data-theme-art={themeArtworkRoute(location.pathname)}
     >
       <PolarisSky />
@@ -253,7 +265,7 @@ export function AppShell() {
           </ContentErrorBoundary>
         </main>
       </div>
-      <PlayerBar />
+      <LocalPlayer ref={localPlayer} />
       <QueuePanel />
       <RecentPanel />
       <CommandPalette />

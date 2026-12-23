@@ -19,10 +19,11 @@ mod queue_playback;
 mod runtime;
 mod session_runtime;
 mod pending_recovery;
+mod recovery_load;
 mod session_start;
 mod track_previews;
 pub use track_previews::TrackPreview;
-use session_start::SessionStartError;
+use session_start::{NO_PREMIUM_MESSAGE, SessionStartError, premium_missing};
 #[cfg(test)]
 mod tests;
 mod transport;
@@ -119,6 +120,8 @@ pub enum LibrespotPhase {
     Connecting,
     Ready,
     Error,
+    /// signed in, but not Premium; librespot cant play
+    NoPremium,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -295,6 +298,7 @@ struct Shared {
     player_setup: Mutex<luft_audio::PlayerSetup>,
     dsp_control: DspControl,
     visualizer_control: VisualizerControl,
+    local_audio: crate::LocalAudio,
     experimental_canvas: AtomicBool,
     canvas_lookup: CanvasLookupTracker,
 }
@@ -322,6 +326,9 @@ impl LibrespotService {
         };
         let (status_tx, _) = watch::channel(initial.clone());
         let (playback_tx, _) = watch::channel(empty_playback_state());
+        let dsp_control = DspControl::default();
+        let visualizer_control = VisualizerControl::default();
+        let local_audio = crate::LocalAudio::new(dsp_control.clone(), visualizer_control.clone());
         Arc::new(Self {
             shared: Arc::new(Shared {
                 cache_dir,
@@ -338,8 +345,9 @@ impl LibrespotService {
                 session_recovery_attempts: AtomicU64::new(0),
                 background_reconnect: AtomicBool::new(false),
                 player_setup: Mutex::new(luft_audio::PlayerSetup::default()),
-                dsp_control: DspControl::default(),
-                visualizer_control: VisualizerControl::default(),
+                dsp_control,
+                visualizer_control,
+                local_audio,
                 experimental_canvas: AtomicBool::new(false),
                 canvas_lookup: CanvasLookupTracker::default(),
             }),
@@ -434,6 +442,14 @@ impl LibrespotService {
     #[must_use]
     pub fn visualizer_frame(&self) -> VisualizerFrame {
         self.shared.visualizer_control.frame()
+    }
+
+    pub fn local_audio(&self) -> &crate::LocalAudio {
+        &self.shared.local_audio
+    }
+
+    pub async fn local_audio_device(&self) -> Option<String> {
+        self.shared.player_setup.lock().await.audio_device.clone()
     }
 
     /// Stores the setup for the next player start without restarting one.
@@ -544,6 +560,7 @@ impl LibrespotService {
     }
 
     pub async fn shutdown(&self) {
+        self.shared.local_audio.stop();
         let _guard = self.shared.connect_lock.lock().await;
         self.shutdown_session().await;
         self.mark_disconnected().await;
@@ -555,7 +572,10 @@ impl LibrespotService {
     pub async fn release_failed_connect(&self) {
         let _guard = self.shared.connect_lock.lock().await;
         self.shutdown_session().await;
-        if self.shared.status.read().await.phase != LibrespotPhase::Error {
+        if !matches!(
+            self.shared.status.read().await.phase,
+            LibrespotPhase::Error | LibrespotPhase::NoPremium
+        ) {
             self.mark_disconnected().await;
         }
     }
@@ -672,6 +692,20 @@ impl LibrespotService {
                 )
                 .await;
                 Ok(self.status().await)
+            }
+            Err(error) if error.no_premium => {
+                warn!(adapter = "librespot", "spotify account has no premium");
+                self.set_status(
+                    LibrespotPhase::NoPremium,
+                    credentials_exist(&self.shared.cache_dir),
+                    error.account.clone(),
+                    Some(NO_PREMIUM_MESSAGE),
+                )
+                .await;
+                Err(ProviderError::ActionRejected {
+                    message: error.message,
+                    retryable: false,
+                })
             }
             Err(error) => {
                 warn!(error = %error, transient = error.transient, adapter = "librespot", "session start failed");
@@ -807,6 +841,9 @@ impl LibrespotService {
             failed => {
                 session.shutdown();
                 let _ = tokio::fs::remove_file(pending_dir.join("credentials.json")).await;
+                if premium_missing(&session) {
+                    return Err(SessionStartError::no_premium(nonempty_username(session.username())));
+                }
                 return Err(match failed {
                     Err(_) => SessionStartError::transient("Spotify Connect hat nicht rechtzeitig geantwortet. Bitte die Anmeldung erneut versuchen."),
                     Ok(Err(error)) => SessionStartError::from_connect(&error),
@@ -814,8 +851,14 @@ impl LibrespotService {
                 });
             }
         };
-        let event_channel = player.get_player_event_channel();
         let username = nonempty_username(session.username());
+        if premium_missing(&session) {
+            let _ = spirc.shutdown();
+            session.shutdown();
+            let _ = tokio::fs::remove_file(pending_dir.join("credentials.json")).await;
+            return Err(SessionStartError::no_premium(username));
+        }
+        let event_channel = player.get_player_event_channel();
         if let Err(error) =
             crate::account_binding::bind(&self.shared.cache_dir, username.as_deref().unwrap_or(""))
                 .await

@@ -96,6 +96,7 @@ export const desktopApi = {
   librespotAccounts: () => invoke<Array<{ id: string; username: string | null; active: boolean }>>("get_librespot_accounts"),
   switchLibrespotAccount: (profileId: string | null) => invoke<void>("switch_librespot_account", { profileId }),
   startLibrespotLogin: () => invoke<LibrespotStatus>("start_librespot_login"),
+  reconnectLibrespot: () => invoke<LibrespotStatus>("reconnect_librespot"),
   logoutLibrespot: () => invoke<LibrespotStatus>("logout_librespot"),
   audioOutputs: () => invoke<AudioOutputDevice[]>("list_audio_outputs"),
   cacheUsage: () => invoke<CacheUsageResult>("get_cache_usage"),

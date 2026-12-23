@@ -20,6 +20,7 @@ function preloadablePage<P extends object>(load: () => Promise<Record<string, un
   return { Page, preload };
 }
 
+const localMusic = preloadablePage(() => import("./LocalMusicPage"), "LocalMusicPage");
 const search = preloadablePage(() => import("./SearchPage"), "SearchPage");
 const library = preloadablePage<{ likedOnly?: boolean }>(() => import("./LibraryPage"), "LibraryPage");
 const entity = preloadablePage<{ kind: EntityKind }>(() => import("./EntityPage"), "EntityPage");
@@ -36,6 +37,7 @@ const audio = preloadablePage(() => import("./AudioControlPage"), "AudioControlP
 const diagnostics = preloadablePage(() => import("./DiagnosticsPage"), "DiagnosticsPage");
 
 export const SearchPage = search.Page;
+export const LocalMusicPage = localMusic.Page;
 export const LibraryPage = library.Page;
 export const EntityPage = entity.Page;
 export const LyricsPage = lyrics.Page;

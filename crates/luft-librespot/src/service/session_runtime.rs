@@ -40,6 +40,27 @@ impl LibrespotService {
         if self.shared.session_epoch.load(Ordering::SeqCst) != session_epoch {
             return;
         }
+        let no_premium = self
+            .shared
+            .session
+            .lock()
+            .await
+            .as_ref()
+            .filter(|active| premium_missing(&active.session))
+            .map(|active| nonempty_username(active.session.username()));
+        if let Some(account) = no_premium {
+            warn!(adapter = "librespot", phase = "session-recovery", "spotify account has no premium");
+            self.shutdown_session().await;
+            self.cancel_session_recovery().await;
+            self.set_status(
+                LibrespotPhase::NoPremium,
+                credentials_exist(&self.shared.cache_dir),
+                account,
+                Some(NO_PREMIUM_MESSAGE),
+            )
+            .await;
+            return;
+        }
 
         let attempt = if uptime >= STABLE_SESSION_UPTIME {
             self.shared

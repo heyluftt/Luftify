@@ -1,4 +1,4 @@
-import { BarChart3, Blocks, ChevronLeft, ChevronRight, Compass, Gift, Headphones, Home, MessageCircle, MicVocal, PictureInPicture2, Search, Settings, Users } from "lucide-react";
+import { BarChart3, Blocks, ChevronLeft, ChevronRight, Compass, Gift, HardDrive, Headphones, Home, MessageCircle, MicVocal, PictureInPicture2, Search, Settings, Users } from "lucide-react";
 import { useRef } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { productConfig } from "../config/product";
@@ -32,6 +32,7 @@ function primaryNav(recapFresh: boolean, friendsPending: number, messagesUnread:
     { to: "/lyrics", label: t("nav.lyrics"), icon: MicVocal },
     { to: "/insights", label: t("nav.insights"), icon: BarChart3 },
     { to: "/recaps", label: t("nav.recaps"), icon: Gift, fresh: recapFresh },
+    { to: "/local-music", label: t("localMusic.title"), icon: HardDrive },
     { to: "/listen", label: t("nav.listenTogether"), icon: Headphones, paused: !SERVER_AVAILABLE },
     { to: "/friends", label: t("nav.friends"), icon: Users, count: friendsPending, paused: !SERVER_AVAILABLE },
     { to: "/messages", label: t("chat.title"), icon: MessageCircle, count: messagesUnread, paused: !SERVER_AVAILABLE },

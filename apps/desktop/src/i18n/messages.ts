@@ -44,6 +44,7 @@ import { entityDe, entityEn } from "./entity";
 import { artistDe, artistEn } from "./artist";
 import { audioPageDe, audioPageEn } from "./audioPage";
 import { trackActionsDe, trackActionsEn } from "./trackActions";
+import { localMusicDe, localMusicEn } from "./localMusic";
 
 export const de = {
   ...diagnosticsDe,
@@ -92,6 +93,7 @@ export const de = {
   ...artistDe,
   ...audioPageDe,
   ...trackActionsDe,
+  ...localMusicDe,
   "nav.home": "Start",
   "nav.search": "Suche",
   "nav.library": "Bibliothek",
@@ -247,6 +249,10 @@ export const de = {
   "chip.needsLogin": "Anmeldung nötig",
   "chip.error": "Fehler",
   "chip.disconnected": "Getrennt",
+  "chip.noPremium": "Kein Premium",
+  "premium.home.eyebrow": "Spotify",
+  "premium.home.title": "Kein Premium",
+  "premium.home.otherAccount": "Anderes Konto",
   "chip.starting": "Startet",
   "chip.loadingLocal": "Lokale Daten werden geladen",
   "chip.booting": "Wird gestartet",
@@ -501,6 +507,7 @@ export const en: { [K in keyof typeof de]: string } = {
   ...artistEn,
   ...audioPageEn,
   ...trackActionsEn,
+  ...localMusicEn,
   "nav.home": "Home",
   "nav.search": "Search",
   "nav.library": "Library",
@@ -656,6 +663,10 @@ export const en: { [K in keyof typeof de]: string } = {
   "chip.needsLogin": "Sign-in needed",
   "chip.error": "Error",
   "chip.disconnected": "Disconnected",
+  "chip.noPremium": "No Premium",
+  "premium.home.eyebrow": "Spotify",
+  "premium.home.title": "No Premium",
+  "premium.home.otherAccount": "Other account",
   "chip.starting": "Starting",
   "chip.loadingLocal": "Loading local data",
   "chip.booting": "Starting",

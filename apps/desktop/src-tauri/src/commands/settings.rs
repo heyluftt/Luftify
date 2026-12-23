@@ -116,6 +116,7 @@ pub async fn save_settings(
             .set_player_setup(settings.librespot_player_setup())
             .await;
     }
+    state.librespot.local_audio().set_device(settings.librespot_audio_device.clone());
     state
         .listening_analytics
         .set_enabled(settings.listening_analytics_enabled)

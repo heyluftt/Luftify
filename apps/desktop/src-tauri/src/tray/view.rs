@@ -80,7 +80,7 @@ impl TrayView {
     pub fn libre_action(&self) -> LibreTrayAction {
         match self.librespot_phase {
             LibrespotPhase::NeedsLogin => LibreTrayAction::Login,
-            LibrespotPhase::Error | LibrespotPhase::Disconnected => LibreTrayAction::Reconnect,
+            LibrespotPhase::Error | LibrespotPhase::Disconnected | LibrespotPhase::NoPremium => LibreTrayAction::Reconnect,
             _ => LibreTrayAction::None,
         }
     }
@@ -102,6 +102,7 @@ fn librespot_status(phase: LibrespotPhase) -> &'static str {
         LibrespotPhase::NeedsLogin => "Anmeldung nötig",
         LibrespotPhase::Error => "Fehler",
         LibrespotPhase::Disconnected => "Getrennt",
+        LibrespotPhase::NoPremium => "Kein Premium",
     }
 }
 

@@ -175,6 +175,8 @@ function librespotPhaseLabel(phase: LibrespotStatus["phase"]) {
       return t("chip.needsLogin");
     case "error":
       return t("chip.error");
+    case "noPremium":
+      return t("chip.noPremium");
     default:
       return t("chip.disconnected");
   }

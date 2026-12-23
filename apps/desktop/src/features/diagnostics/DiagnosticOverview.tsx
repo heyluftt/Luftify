@@ -85,6 +85,8 @@ export function phaseLabelKey(phase: LibrespotPhase | undefined): MessageKey {
       return "diagnostics.error";
     case "disconnected":
       return "diagnostics.offline";
+    case "noPremium":
+      return "diagnostics.noPremium";
     default:
       return "diagnostics.pending";
   }
@@ -103,6 +105,8 @@ function phaseHintKey(phase: LibrespotPhase | undefined, status: DiagnosticsCont
       return "diagnostics.libreConnectingHint";
     case "error":
       return "diagnostics.libreErrorHint";
+    case "noPremium":
+      return "diagnostics.libreNoPremiumHint";
     default:
       return "diagnostics.libreOfflineHint";
   }

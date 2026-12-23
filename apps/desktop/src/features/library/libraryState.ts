@@ -50,7 +50,7 @@ export function libraryViewState<T>(options: {
     return { phase: "loading-library", cached: false };
   }
   if (options.cached) {
-    const offline = options.localPhase === "disconnected" || options.localPhase === "error";
+    const offline = options.localPhase === "disconnected" || options.localPhase === "error" || options.localPhase === "noPremium";
     return { phase: offline ? "offline-cache" : "showing-cache", data: options.cached, cached: true };
   }
   if (options.localPhase === "needsLogin" || options.localPhase === "error") {

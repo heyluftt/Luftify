@@ -29,7 +29,7 @@ export function settingsFocusSection(hash = typeof window === "undefined" ? "" :
   const focus = new URLSearchParams(hash.slice(queryIndex + 1)).get("focus");
   if (focus === "privacy") return "settings-privacy";
   if (focus === "lifecycle") return "settings-lifecycle";
-  if (focus === "playback") return "settings-playback";
+  if (focus === "playback" || focus === "accounts") return "settings-playback";
   if (focus === "profile") return "settings-profile";
   if (focus === "notifications") return "settings-notifications";
   return undefined;

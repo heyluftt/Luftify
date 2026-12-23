@@ -50,6 +50,14 @@ impl PlaybackProvider for LibrespotService {
                 None,
             );
         }
+        let pause_pending = {
+            let snapshot = self.shared.playback.read().await;
+            snapshot.is_playing && snapshot.expected_track_uri.is_some()
+                && snapshot.expected_player_request_id.is_none()
+        };
+        if pause_pending {
+            return self.pause().await;
+        }
         self.release_handoff_hold().await;
         self.with_spirc(Spirc::play_pause).await?;
         Ok(())
@@ -215,7 +223,23 @@ impl PlaybackProvider for LibrespotService {
                 None,
             );
         }
+        let _load_guard = self.shared.load_gate.lock().await;
+        let pending = {
+            let snapshot = self.shared.playback.read().await;
+            snapshot.expected_track_uri.clone().map(|uri| (snapshot.play_generation, uri))
+        };
         self.with_spirc(Spirc::pause).await?;
+        if let Some((generation, uri)) = pending {
+            let mut snapshot = self.shared.playback.write().await;
+            if expected_load_is_current(&snapshot, generation, &uri)
+                && snapshot.expected_player_request_id.is_none()
+            {
+                let position = u32::try_from(snapshot.position_ms).unwrap_or(0);
+                recovery_load::park_lost_load(&mut snapshot, &uri, position);
+                drop(snapshot);
+                notify_playback(&self.shared).await;
+            }
+        }
         Ok(())
     }
 

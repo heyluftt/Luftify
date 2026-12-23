@@ -91,12 +91,34 @@ pub struct TransferCommand {
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct PlayCommand {
-    #[serde(deserialize_with = "json_proto")]
+    #[serde(deserialize_with = "play_context")]
     pub context: Context,
     #[serde(deserialize_with = "json_proto")]
     pub play_origin: PlayOrigin,
     pub options: PlayOptions,
     pub logging_params: LoggingParams,
+}
+
+fn play_context<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Context, D::Error> {
+    let mut context: Context = json_proto(de)?;
+    let uri = context.uri.as_deref().unwrap_or_default();
+    let inline_context = matches!(uri, "" | "-" | "spotify:webapi" | "spotify:web-api")
+        || uri.starts_with("spotify:webapi:");
+
+    // Luftify: inline tracks for Web API playback
+    if inline_context
+        && context
+            .pages
+            .iter()
+            .flat_map(|page| &page.tracks)
+            .any(|track| track.uri.as_deref().is_some_and(|uri| !uri.is_empty()))
+    {
+        if context.uri.take().is_some() {
+            log::info!("Spotify Connect play uses an inline track list");
+        }
+    }
+
+    Ok(context)
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -214,4 +236,81 @@ pub struct LoggingParams {
     pub command_initiated_time: Option<i64>,
     pub page_instance_ids: Option<Vec<String>>,
     pub command_id: Option<String>,
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    const FIRST: &str = "spotify:track:1BdI8NEvZx61tnkbuAxC5x";
+    const SECOND: &str = "spotify:track:4u615SPuJfGtPaEUSKwuK4";
+
+    fn read_play(uri: Option<&str>, tracks: &[&str]) -> Box<PlayCommand> {
+        let mut context = json!({
+            "pages": [{"tracks": tracks.iter().map(|uri| json!({"uri": uri})).collect::<Vec<_>>()}]
+        });
+        if let Some(uri) = uri {
+            context["uri"] = json!(uri);
+        }
+        let request: Request = serde_json::from_value(json!({
+            "message_id": 1,
+            "sent_by_device_id": "webapi-test",
+            "command": {
+                "endpoint": "play",
+                "context": context,
+                "play_origin": {},
+                "options": {"seek_to": 42_500, "skip_to": {"track_index": 1}},
+                "logging_params": {}
+            }
+        }))
+        .unwrap();
+
+        let Command::Play(play) = request.command else {
+            panic!("expected a play command");
+        };
+        play
+    }
+
+    #[test]
+    fn web_api_play_keeps_the_inline_tracks_and_start_position() {
+        for uri in [
+            None,
+            Some(""),
+            Some("-"),
+            Some("spotify:webapi"),
+            Some("spotify:webapi:2aXd9suNTEFnjREEhPhIjP"),
+            Some("spotify:web-api"),
+        ] {
+            let play = read_play(uri, &[FIRST, SECOND]);
+            assert_eq!(play.context.uri, None);
+            let uris: Vec<_> = play.context.pages[0]
+                .tracks
+                .iter()
+                .map(|track| track.uri.as_deref())
+                .collect();
+            assert_eq!(uris, [Some(FIRST), Some(SECOND)]);
+            assert_eq!(play.options.seek_to, Some(42_500));
+            assert_eq!(play.options.skip_to.unwrap().track_index, Some(1));
+        }
+    }
+
+    #[test]
+    fn real_contexts_and_unusable_inline_lists_keep_their_uris() {
+        for uri in [
+            "spotify:album:3KIlhMEiSYNn8VD7e6yglU",
+            "spotify:webapiplaylist",
+        ] {
+            assert_eq!(
+                read_play(Some(uri), &[FIRST]).context.uri.as_deref(),
+                Some(uri)
+            );
+        }
+        let uri = "spotify:webapi";
+        for tracks in [&[][..], &[""][..]] {
+            assert_eq!(
+                read_play(Some(uri), tracks).context.uri.as_deref(),
+                Some(uri)
+            );
+        }
+    }
 }

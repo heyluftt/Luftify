@@ -17,7 +17,8 @@ import { useNavigate } from "react-router-dom";
 
 import { desktopApi } from "../../services/desktopApi";
 import type { AudioControlSettings, Settings } from "../../types/tauri";
-import { volumeCoordinator } from "../playback/VolumeCommandCoordinator";
+import { toggleOutputMute } from "./useOutputVolume";
+import { useLocalPlayback } from "../local-music/localMusic";
 import { usePlaybackEngine } from "../playback/usePlaybackEngine";
 import {
   effectiveDsp,
@@ -61,6 +62,7 @@ export function AudioQuickSettings({
   const client = useQueryClient();
   const navigate = useNavigate();
   const { localReady } = usePlaybackEngine();
+  const localPlaying = useLocalPlayback((state) => state.selection !== null);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const saveChain = useRef<Promise<void>>(Promise.resolve());
   const saveRevision = useRef(0);
@@ -142,14 +144,14 @@ export function AudioQuickSettings({
         <span className="audio-quick-heading-icon"><AudioLines size={17} /></span>
         <span className="audio-quick-heading-copy">
           <strong>{t("audio.quick.title")}</strong>
-          <small>{quickStatus(settings, true, localReady, activeStages)}</small>
+          <small>{quickStatus(settings, true, localReady || localPlaying, activeStages)}</small>
         </span>
         <button
           type="button"
           className="icon-button"
           disabled={!connected}
           aria-label={t(muted ? "player.unmute" : "player.mute")}
-          onClick={() => void volumeCoordinator.toggleMute()}
+          onClick={() => toggleOutputMute(settings)}
         >
           {volumeIcon}
         </button>

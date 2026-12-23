@@ -9,6 +9,8 @@ import {
   type MappedVolumeTarget,
 } from "../playback/VolumeCommandCoordinator";
 import { usePlaybackEngine } from "../playback/usePlaybackEngine";
+import { useLocalPlayback } from "../local-music/localMusic";
+import { configureLocalVolume, useLocalVolume } from "../local-music/localVolume";
 
 export const DEFAULT_AUDIO_CONTROL_SETTINGS: AudioControlSettings = {
   enabled: true,
@@ -49,6 +51,7 @@ let runtimeAudioControlSettings = DEFAULT_AUDIO_CONTROL_SETTINGS;
 
 export function setRuntimeAudioControlSettings(settings: AudioControlSettings): void {
   runtimeAudioControlSettings = settings;
+  configureLocalVolume(settings.enabled && settings.restoreOnStart, settings.enabled ? settings.curve : "linear");
 }
 
 export function getRuntimeAudioControlSettings(): AudioControlSettings {
@@ -161,7 +164,8 @@ export function mappedVolume(uiValue: number, curve: VolumeCurve): MappedVolumeT
 }
 
 export function setUiVolume(uiValue: number, curve: VolumeCurve, uiCreatedAtMs = Date.now()): void {
-  volumeCoordinator.setMapped(mappedVolume(uiValue, curve), uiCreatedAtMs);
+  if (useLocalPlayback.getState().selection) useLocalVolume.getState().set(uiValue);
+  else volumeCoordinator.setMapped(mappedVolume(uiValue, curve), uiCreatedAtMs);
 }
 
 export function setAudioPreset(percent: number, curve: VolumeCurve): void {

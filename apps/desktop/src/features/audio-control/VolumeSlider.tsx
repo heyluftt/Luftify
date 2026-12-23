@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { t } from "../../i18n";
-import { usePlayback } from "../playback/usePlayback";
+import { useOutputVolume } from "./useOutputVolume";
+import { flushLocalGain, LOCAL_VOLUME_STEP, localVolumeAdjustment, localVolumePercent, useLocalVolume } from "../local-music/localVolume";
 import { volumeCoordinator } from "../playback/VolumeCommandCoordinator";
 import { mappedVolume, spotifyToUi } from "./audioControl";
 import type { AudioControlSettings } from "../../types/tauri";
@@ -19,18 +20,23 @@ export function VolumeSlider({
   showPercentage?: boolean;
   ariaLabel?: string;
 }) {
-  const { playback, connected } = usePlayback();
-  const uiValue = playback?.isMuted
-    ? 0
-    : spotifyToUi(playback?.volume ?? 0, settings.enabled ? settings.curve : "linear");
+  const { local, connected, muted, volume } = useOutputVolume();
   const curve = settings.enabled ? settings.curve : "linear";
-  const change = (value: number, createdAtMs = Date.now()) => volumeCoordinator.changeMapped(mappedVolume(value, curve), createdAtMs);
+  const uiValue = muted ? 0 : local ? volume : spotifyToUi(volume, curve);
+  const change = (value: number, createdAtMs = Date.now()) => {
+    if (local) useLocalVolume.getState().set(value);
+    else volumeCoordinator.changeMapped(mappedVolume(value, curve), createdAtMs);
+  };
   const wheel = useSmoothVolumeWheel({
     enabled: settings.enabled && settings.wheelEnabled && connected,
     stepPercent: settings.stepPercent,
+    ...(local ? { wheelStep: localVolumeAdjustment(uiValue, settings.stepPercent) } : {}),
     value: uiValue,
-    onChange: (value) => volumeCoordinator.setMapped(mappedVolume(value, curve), Date.now()),
-    onCommit: () => volumeCoordinator.whenIdle(),
+    onChange: (value) => {
+      if (local) change(value);
+      else volumeCoordinator.setMapped(mappedVolume(value, curve), Date.now());
+    },
+    onCommit: () => local ? flushLocalGain() : volumeCoordinator.whenIdle(),
   });
   const className = [
     "volume-slider-control",
@@ -39,6 +45,8 @@ export function VolumeSlider({
     wheel.isWheelAdjusting ? "is-wheel-adjusting" : "",
   ].filter(Boolean).join(" ");
 
+  const displayPercent = local ? localVolumePercent(wheel.displayValue) : Math.round(wheel.displayValue * 100);
+
   return <div className={className}>
     <input
       disabled={!connected}
@@ -46,21 +54,22 @@ export function VolumeSlider({
       type="range"
       min={0}
       max={1}
-      step={0.01}
+      step={local ? LOCAL_VOLUME_STEP : 0.01}
+      aria-valuetext={local ? `${displayPercent}%` : undefined}
       value={wheel.displayValue}
-      style={{ "--volume": `${Math.round(wheel.displayValue * 100)}%` } as CSSProperties}
+      style={{ "--volume": `${wheel.displayValue * 100}%` } as CSSProperties}
       onPointerDown={(event) => {
         wheel.stopWheelPreview();
-        volumeCoordinator.beginDrag();
+        if (!local) volumeCoordinator.beginDrag();
         try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* synthetic and legacy pointers may not support capture */ }
       }}
       onInput={(event) => change(Number(event.currentTarget.value), Date.now())}
-      onPointerUp={() => volumeCoordinator.commit()}
-      onPointerCancel={() => volumeCoordinator.cancelDrag()}
-      onLostPointerCapture={() => volumeCoordinator.cancelDrag()}
-      onBlur={() => volumeCoordinator.cancelDrag()}
+      onPointerUp={() => { if (!local) volumeCoordinator.commit(); }}
+      onPointerCancel={() => { if (!local) volumeCoordinator.cancelDrag(); }}
+      onLostPointerCapture={() => { if (!local) volumeCoordinator.cancelDrag(); }}
+      onBlur={() => { if (!local) volumeCoordinator.cancelDrag(); }}
       onWheel={wheel.onWheel}
     />
-    {showPercentage && <output>{Math.round(wheel.displayValue * 100)}%</output>}
+    {showPercentage && <output>{displayPercent}%</output>}
   </div>;
 }

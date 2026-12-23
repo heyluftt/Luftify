@@ -57,6 +57,8 @@ pub(crate) struct DeviceSink {
     sink: rodio::Sink,
     _stream: rodio::OutputStream,
     rate: u32,
+    source_rate: u32,
+    track_librespot_progress: bool,
     resampler: Option<StereoResampler>,
     converted: Vec<f32>,
     /// Frames of each buffer still queued in Rodio, oldest first.
@@ -78,6 +80,14 @@ impl DeviceSink {
         device_name: Option<&str>,
         latency: VisualizerControl,
     ) -> Result<Self, String> {
+        Self::open_with_rate(device_name, latency, SAMPLE_RATE, true)
+    }
+
+    pub(crate) fn open_local(device_name: Option<&str>, source_rate: u32, latency: VisualizerControl) -> Result<Self, String> {
+        Self::open_with_rate(device_name, latency, source_rate, false)
+    }
+
+    fn open_with_rate(device_name: Option<&str>, latency: VisualizerControl, source_rate: u32, track_librespot_progress: bool) -> Result<Self, String> {
         let host = cpal::default_host();
         let device = match device_name {
             Some(name) => host
@@ -96,11 +106,11 @@ impl DeviceSink {
             .supported_output_configs()
             .map_err(|error| error.to_string())?
             .find(|config| config.channels() == cpal::ChannelCount::from(NUM_CHANNELS));
-        // Native 44.1 kHz avoids conversion entirely; otherwise the device's own rate.
+        // source rate, then device default
         let config = stereo
             .and_then(|config| {
                 config
-                    .try_with_sample_rate(cpal::SampleRate(SAMPLE_RATE))
+                    .try_with_sample_rate(cpal::SampleRate(source_rate))
                     .or_else(|| config.try_with_sample_rate(default_config.sample_rate()))
             })
             .unwrap_or(default_config);
@@ -120,7 +130,7 @@ impl DeviceSink {
         };
         stream.log_on_drop(false);
         let rate = stream.config().sample_rate();
-        let resampler = StereoResampler::new(SAMPLE_RATE, rate);
+        let resampler = StereoResampler::new(source_rate, rate);
         info!(
             adapter = "librespot",
             device = device_name.unwrap_or("windows-default"),
@@ -134,6 +144,8 @@ impl DeviceSink {
             sink: rodio::Sink::connect_new(stream.mixer()),
             _stream: stream,
             rate,
+            source_rate,
+            track_librespot_progress,
             resampler,
             converted: Vec::new(),
             queued: VecDeque::with_capacity(MAX_QUEUED_BUFFERS + 4),
@@ -144,6 +156,18 @@ impl DeviceSink {
             dry_runs: 0,
             dry_logged_at: None,
         })
+    }
+
+    pub(crate) fn pending(&mut self) -> Duration {
+        Duration::from_secs_f64(self.pending_frames() as f64 / f64::from(self.rate))
+    }
+
+    pub(crate) fn set_gain(&self, gain: f32) { self.sink.set_volume(gain); }
+
+    pub(crate) fn discard(&mut self) {
+        let _ = self.cut();
+        self.finish_cut();
+        self.sink.pause();
     }
 
     /// Device frames written but not heard yet.
@@ -161,7 +185,9 @@ impl DeviceSink {
     fn report_latency(&mut self) {
         let frames = self.pending_frames();
         let waiting = Duration::from_secs_f64(frames as f64 / f64::from(self.rate)) + DEVICE_BUFFER;
-        QUEUED_MS.store(waiting.as_millis() as u64, Ordering::Relaxed);
+        if self.track_librespot_progress {
+            QUEUED_MS.store(waiting.as_millis() as u64, Ordering::Relaxed);
+        }
         self.latency.set_output_latency(waiting);
     }
 
@@ -184,9 +210,10 @@ impl DeviceSink {
         };
         self.wait_until_faded(since);
         // Dropped audio was never heard (see `heard_ms`).
-        let dropped = self.pending_frames() as u64 * u64::from(SAMPLE_RATE) / u64::from(self.rate);
-        // Only this thread writes the counter.
-        WRITTEN_FRAMES.fetch_sub(dropped.min(WRITTEN_FRAMES.load(Ordering::Relaxed)), Ordering::Relaxed);
+        if self.track_librespot_progress {
+            let dropped = self.pending_frames() as u64 * u64::from(self.source_rate) / u64::from(self.rate);
+            WRITTEN_FRAMES.fetch_sub(dropped.min(WRITTEN_FRAMES.load(Ordering::Relaxed)), Ordering::Relaxed);
+        }
         let paused = self.sink.is_paused();
         self.sink.clear();
         if !paused {
@@ -227,7 +254,9 @@ impl DeviceSink {
     fn forget_queue(&mut self) {
         self.last_write = None;
         self.queued.clear();
-        QUEUED_MS.store(0, Ordering::Relaxed);
+        if self.track_librespot_progress {
+            QUEUED_MS.store(0, Ordering::Relaxed);
+        }
         self.latency.set_output_latency(DEVICE_BUFFER);
         // The next audio (seek, new track) must not continue an old waveform.
         if let Some(resampler) = &mut self.resampler {
@@ -282,12 +311,14 @@ impl Sink for DeviceSink {
 
     fn write(&mut self, packet: AudioPacket, converter: &mut Converter) -> SinkResult<()> {
         self.finish_cut();
-        self.note_dry_run();
+        if self.track_librespot_progress { self.note_dry_run(); }
         self.fade.rise();
         let samples = packet
             .samples()
             .map_err(|error| SinkError::OnWrite(error.to_string()))?;
-        WRITTEN_FRAMES.fetch_add((samples.len() / usize::from(NUM_CHANNELS)) as u64, Ordering::Relaxed);
+        if self.track_librespot_progress {
+            WRITTEN_FRAMES.fetch_add((samples.len() / usize::from(NUM_CHANNELS)) as u64, Ordering::Relaxed);
+        }
         let output = match &mut self.resampler {
             Some(resampler) => {
                 resampler.process(samples, &mut self.converted);

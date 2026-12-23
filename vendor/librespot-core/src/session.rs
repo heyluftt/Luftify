@@ -3,7 +3,6 @@ use std::{
     future::Future,
     io,
     pin::Pin,
-    process::exit,
     sync::{Arc, OnceLock, RwLock, Weak},
     task::{Context, Poll},
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -361,16 +360,16 @@ impl Session {
         );
     }
 
-    fn check_catalogue(attributes: &UserAttributes) {
+    // Luftify: upstream calls exit(1) here, the app just vanished. Only report now
+    fn check_catalogue(attributes: &UserAttributes) -> bool {
         if let Some(account_type) = attributes.get("type") {
             if account_type != "premium" {
                 error!("librespot does not support {account_type:?} accounts.");
                 info!("Please support Spotify and your artists and sign up for a premium account.");
-
-                // TODO: logout instead of exiting
-                exit(1);
+                return false;
             }
         }
+        true
     }
 
     pub fn send_packet(&self, cmd: PacketType, data: Vec<u8>) -> Result<(), Error> {
@@ -597,7 +596,7 @@ impl Session {
     pub fn set_user_attribute(&self, key: &str, value: &str) -> Option<String> {
         let mut dummy_attributes = UserAttributes::new();
         dummy_attributes.insert(key.to_owned(), value.to_owned());
-        Self::check_catalogue(&dummy_attributes);
+        let _ = Self::check_catalogue(&dummy_attributes);
 
         self.0
             .data
@@ -609,7 +608,7 @@ impl Session {
     }
 
     pub fn set_user_attributes(&self, attributes: UserAttributes) {
-        Self::check_catalogue(&attributes);
+        let _ = Self::check_catalogue(&attributes);
 
         self.0
             .data
@@ -844,7 +843,7 @@ where
                 }
 
                 trace!("Received product info: {user_attributes:#?}");
-                Session::check_catalogue(&user_attributes);
+                let premium = Session::check_catalogue(&user_attributes);
 
                 session
                     .0
@@ -853,6 +852,10 @@ where
                     .expect(SESSION_DATA_POISON_MSG)
                     .user_data
                     .attributes = user_attributes;
+                // Luftify: no premium, no session (see check_catalogue)
+                if !premium {
+                    session.shutdown();
+                }
                 Ok(())
             }
             Some(SecretBlock)

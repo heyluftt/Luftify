@@ -17,6 +17,7 @@ export function usePlaybackEngine(): {
   mockMode: boolean;
   localPhase?: LibrespotPhase;
   credentialsPresent: boolean;
+  username?: string;
 } {
   const connection = useAppConnection();
   const mockMode = connection.data?.mockMode === true;
@@ -34,5 +35,6 @@ export function usePlaybackEngine(): {
     mockMode,
     ...(librespot.data?.phase ? { localPhase: librespot.data.phase } : {}),
     credentialsPresent: librespot.data?.credentialsPresent === true,
+    ...(librespot.data?.username ? { username: librespot.data.username } : {}),
   };
 }

@@ -5,7 +5,8 @@ import { desktopApi } from "../../services/desktopApi";
 import { t } from "../../i18n";
 
 export function LibrespotAccountSwitcher({ disabled }: { disabled: boolean }) {
-  const [expanded, setExpanded] = useState(false);
+  // "Anderes Konto" (no Premium) opens the list right away
+  const [expanded, setExpanded] = useState(() => window.location.hash.includes("focus=accounts"));
   const accounts = useQuery({
     queryKey: ["librespot-accounts"],
     queryFn: desktopApi.librespotAccounts,

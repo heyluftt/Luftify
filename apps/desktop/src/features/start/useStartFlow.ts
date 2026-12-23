@@ -67,6 +67,7 @@ export function useStartFlow() {
     && localPhase !== undefined
     && !credentialsPresent
     && (localPhase === "needsLogin" || localPhase === "authenticating" || localPhase === "error");
+  const noPremium = !mockMode && localPhase === "noPremium";
   const signing = login.isPending || localPhase === "authenticating";
   // After the start, a new account on this PC (switch, or a sign-in in
   // Settings) still gets its setup: the indicator alone, over the open app.
@@ -74,7 +75,7 @@ export function useStartFlow() {
   const stage: StartStage = late ? "loading"
     : finished ? "done"
     : !statusKnown ? "pending"
-    : needsLogin && !dismissed ? (signing ? "signing" : "welcome")
+    : (needsLogin || noPremium) && !dismissed ? (signing ? "signing" : "welcome")
     : "loading";
   /** The app is still an outline that builds up. */
   const loading = stage === "loading" && !finished;
