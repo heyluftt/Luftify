@@ -38,10 +38,11 @@
 .friends-wrap > .fold:not([data-open]) { margin-top: calc(-1 * var(--sp-2)); }
 
 /* ---------- Groups and rows ---------- */
-.friend-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+.friend-rows { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
 .friend-rows > * { grid-column: 1 / -1; }
 .friend-rows > .friend-row[data-compact] { grid-column: auto; }
 .friend-group { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-2) 0; color: var(--text-2); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.friend-group > svg { color: var(--text-3); }
 .friend-group > i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
 .friend-group[data-group="listening"] > i { background: var(--accent); }
 .friend-group[data-group="online"] > i { background: var(--success); }
@@ -59,7 +60,6 @@
   animation: friend-rise calc(450ms * var(--motion-scale)) var(--ease-pop) backwards;
   animation-delay: calc(var(--n, 0) * 28ms * var(--motion-scale));
 }
-.friend-rows[data-roomy] .friend-row { --row: 84px; }
 .friend-row[data-compact] { --row: 48px; }
 .friend-row:hover { background: var(--fill-2); }
 .friend-row[data-open] {
@@ -103,7 +103,6 @@
 .friend-who-copy { display: grid; gap: 1px; min-width: 0; }
 .friend-who-name { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
 .friend-who-name > strong { overflow: hidden; font-size: var(--fs-md); font-weight: var(--fw-semibold); text-overflow: ellipsis; white-space: nowrap; }
-.friend-rows[data-roomy] .friend-who-name > strong { font-size: var(--fs-h3); }
 .friend-who-name > :is(svg, .role-badges) { flex: none; }
 .friend-who-name > svg { color: var(--text-3); }
 .friend-who-name > .role-badges { flex-wrap: nowrap; }
@@ -126,7 +125,6 @@
   box-shadow: 0 6px 16px color-mix(in srgb, var(--profile-accent, var(--accent)) 30%, transparent);
   animation: cover-swap calc(520ms * var(--motion-scale)) var(--ease-out);
 }
-.friend-rows[data-roomy] .friend-mid-art { width: 52px; height: 52px; }
 .friend-mid-art { position: relative; }
 .friend-mid-art > .friends-now-playing { position: absolute; inset: auto 0 0; height: 55%; align-items: flex-end; justify-content: center; gap: 2px; padding-bottom: 4px; background: linear-gradient(transparent, var(--overlay)); color: var(--profile-accent, var(--accent)); }
 .friend-mid-art > .friends-now-playing > i { width: 2.5px; height: 9px; }
@@ -145,6 +143,17 @@
 :is(.friend-end, .now-card-actions) > .primary-button { background: var(--profile-accent, var(--accent)); color: var(--profile-on-accent, var(--on-accent)); }
 :is(.friend-end, .now-card-actions) > .primary-button:hover:not(:disabled) { background: color-mix(in srgb, var(--profile-accent, var(--accent)) 86%, var(--text)); }
 .friend-row[data-open] .friend-end > :is(.primary-button, .secondary-button) { display: none; }
+.friend-pin, .friend-grip { opacity: 0; transition: opacity var(--duration-fast) ease, color var(--duration-fast) ease; }
+.friend-grip { margin-right: var(--sp-1); color: var(--text-3); cursor: grab; }
+.friend-row-head:is(:hover, :has(:focus-visible)) :is(.friend-pin, .friend-grip) { opacity: 1; }
+.friend-pin[aria-pressed="true"] { color: var(--profile-accent, var(--accent)); }
+.friend-row[data-compact] :is(.friend-pin, .friend-grip) { display: none; }
+.friend-row-head img { -webkit-user-drag: none; }
+
+/* sorting by hand */
+.friend-rows[data-dragging], .friend-rows[data-dragging] * { cursor: grabbing; user-select: none; }
+.friend-row[data-dragging] { z-index: 3; border-color: color-mix(in srgb, var(--profile-accent, var(--accent)) 50%, var(--line)); background: var(--raised); box-shadow: var(--shadow-2); scale: 1.012; transition: scale var(--duration-normal) var(--ease-out), box-shadow var(--duration-normal) ease; }
+.friend-row[data-dropping] { scale: 1; transition: translate calc(240ms * var(--motion-scale)) var(--ease-out), scale calc(240ms * var(--motion-scale)) var(--ease-out), box-shadow calc(240ms * var(--motion-scale)) ease; }
 .friend-chevron { margin: 0 var(--sp-1); color: var(--text-3); pointer-events: none; transition: rotate calc(350ms * var(--motion-scale)) var(--ease-bounce), color var(--duration-fast) ease; }
 .friend-row[data-open] .friend-chevron { rotate: 180deg; color: var(--text); }
 

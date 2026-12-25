@@ -1,3 +1,9 @@
+# 0.1.45
+
+- Freunde anheften und per Ziehen sortieren
+- Profil gestalten in Abschnitten
+- Freunde-Zeilen kompakter
+
 # 0.1.44
 
 - Freunde-Seite neu

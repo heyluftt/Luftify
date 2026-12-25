@@ -1,14 +1,16 @@
-import { UserRoundPlus, Users } from "lucide-react";
+import { Pin, UserRoundPlus, Users } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { StateView } from "../../../components/ui/StateView";
 import { t, type MessageKey } from "../../../i18n";
 import { motionLevel } from "../../motion/motionLevel";
 import type { FriendsControls, SocialSnapshot } from "../friendsTypes";
 import { FriendRow } from "./FriendRow";
-import { GROUPS, compactOffline, groupFriends, type FriendGroup } from "./friendGroups";
+import { SECTIONS, compactOffline, groupFriends, groupOf, moved, type FriendSection } from "./friendGroups";
+import { setOrder, setPinned, togglePin, useFriendOrder } from "./friendOrder";
 import { useFlip } from "./useFlip";
+import { useRowDrag } from "./useRowDrag";
 
-const TITLES: Record<FriendGroup, MessageKey> = { listening: "friends.listening", online: "friends.online", offline: "friendsPage.offline" };
+const TITLES: Record<FriendSection, MessageKey> = { pinned: "friendsPage.pinned", listening: "friends.listening", online: "friends.online", offline: "friendsPage.offline" };
 const FEW = 4;
 
 export function FriendSections({ snapshot, controls, offline, search, error, reveal, onAdd, onManage }: {
@@ -22,12 +24,23 @@ export function FriendSections({ snapshot, controls, offline, search, error, rev
   onManage: (profileId: string) => void;
 }) {
   const { friends } = snapshot;
-  const groups = groupFriends(friends, offline, search);
+  const prefs = useFriendOrder();
+  const groups = groupFriends(friends, offline, search, prefs);
   const compact = compactOffline(groups);
-  const roomy = friends.length <= FEW;
-  const [open, setOpen] = useState<string | null>(() => roomy ? GROUPS.flatMap((key) => groups[key])[0]?.profile.id ?? null : null);
+  const few = friends.length <= FEW;
+  const [open, setOpen] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
-  useFlip(root, `${GROUPS.map((key) => groups[key].map((friend) => friend.profile.id).join(",")).join("|")}${compact ? "/c" : ""}/${open ?? ""}`);
+  useFlip(root, `${SECTIONS.map((key) => groups[key].map((friend) => friend.profile.id).join(",")).join("|")}${compact ? "/c" : ""}/${open ?? ""}`);
+
+  const move = (id: string, over: string) => {
+    const key = SECTIONS.find((section) => groups[section].some((friend) => friend.profile.id === id));
+    const next = key && moved(groups[key].map((friend) => friend.profile.id), id, over);
+    if (!next) return;
+    if (key === "pinned") setPinned(next);
+    else setOrder(SECTIONS.flatMap((section) => section === key ? next : groups[section].map((friend) => friend.profile.id)));
+  };
+  const sortable = !search.trim();
+  const drag = useRowDrag(root, { enabled: sortable, onStart: () => setOpen(null), onMove: move });
 
   const show = (id: string) => {
     setOpen(id);
@@ -44,8 +57,18 @@ export function FriendSections({ snapshot, controls, offline, search, error, rev
       return;
     }
     if ((event.key !== "ArrowDown" && event.key !== "ArrowUp") || !target.classList.contains("friend-row-toggle")) return;
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    if (event.altKey) {
+      const row = target.closest<HTMLElement>(".friend-row");
+      const mates = Array.from(root.current?.querySelectorAll<HTMLElement>(`.friend-row[data-section="${row?.dataset.section}"]`) ?? []);
+      const over = row && mates[mates.indexOf(row) + step];
+      if (!sortable || !row || !over) return;
+      event.preventDefault();
+      move(row.dataset.flip!, over.dataset.flip!);
+      return;
+    }
     const toggles = Array.from(root.current?.querySelectorAll<HTMLElement>(".friend-row-toggle") ?? []);
-    const next = toggles[toggles.indexOf(target) + (event.key === "ArrowDown" ? 1 : -1)];
+    const next = toggles[toggles.indexOf(target) + step];
     if (!next) return;
     event.preventDefault();
     next.focus();
@@ -57,20 +80,21 @@ export function FriendSections({ snapshot, controls, offline, search, error, rev
     </StateView>;
   }
   // one flat list, so a row that changes its group keeps its element
-  const rows = GROUPS.flatMap((key) => !groups[key].length ? [] : [
+  const rows = SECTIONS.flatMap((key) => !groups[key].length ? [] : [
     <h2 key={`group-${key}`} className="friend-group" data-flip={`group-${key}`} data-group={key}>
-      <i aria-hidden="true" />{t(TITLES[key])}<small>{groups[key].length}</small>
+      {key === "pinned" ? <Pin size={13} aria-hidden="true" /> : <i aria-hidden="true" />}{t(TITLES[key])}<small>{groups[key].length}</small>
     </h2>,
     ...groups[key].map((friend) => ({ friend, key })),
   ]);
   let index = 0;
-  return <div className="friend-rows" ref={root} data-roomy={roomy || undefined} onKeyDown={onKeyDown}>
+  return <div className="friend-rows" ref={root} data-dragging={drag.dragging ? "" : undefined} onKeyDown={onKeyDown} {...drag.handlers}>
     {!rows.length && <p className="friends-muted">{t("friends.noMatch")}</p>}
-    {rows.map((row) => "friend" in row ? <FriendRow key={row.friend.profile.id} friend={row.friend} me={snapshot.me} group={row.key} index={index++}
-      open={open === row.friend.profile.id} compact={compact && row.key === "offline"} roomy={roomy} controls={controls} offline={offline}
+    {rows.map((row) => "friend" in row ? <FriendRow key={row.friend.profile.id} friend={row.friend} me={snapshot.me} group={groupOf(row.friend, offline)} section={row.key} index={index++}
+      open={open === row.friend.profile.id} compact={compact && row.key === "offline"} controls={controls} offline={offline}
+      dragging={drag.dragging === row.friend.profile.id} sortable={sortable && groups[row.key].length > 1} onPin={() => togglePin(row.friend.profile.id)}
       error={open === row.friend.profile.id ? error : undefined}
       onToggle={() => open === row.friend.profile.id ? setOpen(null) : show(row.friend.profile.id)} onManage={() => onManage(row.friend.profile.id)} /> : row)}
-    {roomy && !search.trim() && <button type="button" className="friend-add-row" onClick={onAdd}>
+    {few && !search.trim() && <button type="button" className="friend-add-row" onClick={onAdd}>
       <UserRoundPlus size={18} aria-hidden="true" />{t("friendsPage.add")}
     </button>}
   </div>;

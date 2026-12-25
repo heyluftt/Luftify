@@ -1,6 +1,6 @@
-import { SmilePlus, X } from "lucide-react";
+import { Check, SmilePlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { t } from "../../../i18n";
+import { t, type MessageKey } from "../../../i18n";
 import { DEFAULT_STYLE, PROFILE_EMOJIS, accentColor } from "../appearance";
 import { ACCENT_HEX } from "../color/color";
 import { MAX_BIO_LENGTH } from "../customBadges";
@@ -14,33 +14,46 @@ import { PictureField } from "../profile/PictureField";
 import { ProfileSongPicker } from "../profile/ProfileSongPicker";
 import { useProfileDraft } from "./useProfileDraft";
 
-export function ProfileStudio({ me, controls, offline, onPreview, onDone }: {
+const TABS = ["profile", "banner", "look", "badges"] as const;
+type Tab = typeof TABS[number];
+const TAB_TITLES: Record<Tab, MessageKey> = { profile: "friendsPage.tabProfile", banner: "appearance.banner", look: "friendsPage.tabLook", badges: "badgeInventory.tab" };
+
+export function ProfileStudio({ me, controls, offline, onPreview }: {
   me: SocialProfile;
   controls: FriendsControls;
   offline: boolean;
   onPreview: (profile: SocialProfile | null, unsaved: boolean) => void;
-  onDone: () => void;
 }) {
   const draft = useProfileDraft(me, controls, offline);
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>("profile");
+  const [saved, setSaved] = useState(false);
   const { current, busy, locked, preview } = draft;
   const key = JSON.stringify(preview);
   useEffect(() => { onPreview(preview, draft.changed); }, [key, draft.changed]);
   useEffect(() => () => onPreview(null, false), []);
+  useEffect(() => { if (draft.changed) setSaved(false); }, [draft.changed]);
+  const toSong = () => {
+    setTab("profile");
+    window.setTimeout(() => document.getElementById("studio-song")?.querySelector("input")?.focus(), 60);
+  };
 
   return <form className="studio" data-accent={current.accent} style={accentColor(current.color)} onSubmit={(event) => {
     event.preventDefault();
-    draft.save(onDone);
+    draft.save(() => setSaved(true));
   }}>
-    <div className="studio-columns">
+    <div className="studio-head">
+      <div className="ds-segmented" role="tablist" aria-label={t("friendsPage.design")}>
+        {TABS.map((key) => <button key={key} type="button" role="tab" id={`studio-tab-${key}`} aria-selected={tab === key} aria-controls={`studio-${key}`}
+          onClick={() => setTab(key)}>{t(TAB_TITLES[key])}</button>)}
+      </div>
+      {saved && !draft.changed && <small className="studio-saved" role="status"><Check size={14} aria-hidden="true" />{t("settings.saved")}</small>}
+    </div>
+    <div className="studio-pane" role="tabpanel" id={`studio-profile`} aria-labelledby={`studio-tab-profile`} hidden={tab !== "profile"}>
       <div className="studio-column">
         <PictureField name={draft.name} picture={{ avatar: draft.avatar, motion: draft.style?.avatarMedia ?? null }} roles={me.roles} frame={draft.look?.frame}
           accent={draft.look?.accent} color={draft.look?.color ?? undefined} disabled={locked} onBusy={draft.onBusy}
           onChange={(picture) => { draft.setAvatar(picture.avatar); draft.patch({ avatarMedia: picture.motion }); }} />
-        <fieldset>
-          <legend>{t("appearance.frame")}</legend>
-          <FramePicker profile={preview} style={current} disabled={busy} onPick={(frame) => draft.patch({ frame })} />
-        </fieldset>
         <fieldset>
           <legend><label htmlFor="studio-name">{t("listen.profileName")}</label></legend>
           <input id="studio-name" value={draft.name} maxLength={32} autoComplete="nickname" disabled={busy} required
@@ -63,6 +76,8 @@ export function ProfileStudio({ me, controls, offline, onPreview, onDone }: {
               aria-label={emoji} onClick={() => { draft.patch({ emoji }); setEmojiOpen(false); }}>{emoji}</button>)}
           </div>}
         </fieldset>
+      </div>
+      <div className="studio-column">
         <fieldset id="studio-song">
           <legend>{t("appearance.song")}</legend>
           <ProfileSongPicker value={draft.favorite} disabled={busy} onChange={(track) => {
@@ -71,26 +86,40 @@ export function ProfileStudio({ me, controls, offline, onPreview, onDone }: {
           }} />
         </fieldset>
       </div>
-
+    </div>
+    <div className="studio-pane" role="tabpanel" id={`studio-banner`} aria-labelledby={`studio-tab-banner`} hidden={tab !== "banner"}>
       <div className="studio-column">
         <BannerPicker style={current} own={draft.ownBanner} onOwn={draft.setOwnBanner} favorite={draft.favorite} disabled={locked} onBusy={draft.onBusy}
-          onPick={draft.patch} onChooseSong={() => document.getElementById("studio-song")?.querySelector("input")?.focus()} />
+          onPick={draft.patch} onChooseSong={toSong} />
+      </div>
+      <div className="studio-column">
         <fieldset>
           <legend>{t("appearance.effect")}</legend>
           <EffectPicker profile={preview} style={current} disabled={busy} onPick={(effect) => draft.patch({ effect })} />
         </fieldset>
+      </div>
+    </div>
+    <div className="studio-pane" role="tabpanel" id={`studio-look`} aria-labelledby={`studio-tab-look`} hidden={tab !== "look"}>
+      <div className="studio-column">
+        <fieldset>
+          <legend>{t("appearance.frame")}</legend>
+          <FramePicker profile={preview} style={current} disabled={busy} onPick={(frame) => draft.patch({ frame })} />
+        </fieldset>
+      </div>
+      <div className="studio-column">
         <fieldset>
           <legend>{t("profileLook.color")}</legend>
           <ProfileColorField accent={current.accent} color={current.color ?? null} disabled={busy} onChange={draft.patch} />
         </fieldset>
-      </div>
-
-      <div className="studio-column">
         <fieldset>
           <legend>{t("profileLook.name")}</legend>
           <NameGradientField on={Boolean(current.nameGradient)} from={current.nameFrom ?? null} to={current.nameColor ?? null}
             base={current.color ?? ACCENT_HEX[current.accent] ?? ACCENT_HEX.sky!} disabled={busy} onChange={draft.patch} />
         </fieldset>
+      </div>
+    </div>
+    <div className="studio-pane" role="tabpanel" id={`studio-badges`} aria-labelledby={`studio-tab-badges`} hidden={tab !== "badges"} data-single="">
+      <div className="studio-column">
         <fieldset>
           <legend>{t("badgeInventory.tab")}</legend>
           <label className="own-profile-toggle">
@@ -102,12 +131,12 @@ export function ProfileStudio({ me, controls, offline, onPreview, onDone }: {
         </fieldset>
       </div>
     </div>
-    <div className="studio-actions">
-      {draft.saveError ? <small className="friends-inline-error" role="alert">{draft.saveError}</small> : <small>{draft.changed ? t("appearance.unsaved") : ""}</small>}
-      <button type="button" className="secondary-button" disabled={controls.pending} onClick={onDone}>{t("friends.cancel")}</button>
+    {(draft.changed || draft.saveError) && <div className="studio-actions">
+      {draft.saveError ? <small className="friends-inline-error" role="alert">{draft.saveError}</small> : <small>{t("appearance.unsaved")}</small>}
+      <button type="button" className="secondary-button" disabled={controls.pending} onClick={draft.reset}>{t("friendsPage.discard")}</button>
       <button type="submit" className="primary-button" disabled={busy || !draft.name.trim() || !draft.changed}>
         {t(controls.pending ? "friends.working" : "listen.save")}
       </button>
-    </div>
+    </div>}
   </form>;
 }

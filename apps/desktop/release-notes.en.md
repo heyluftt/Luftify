@@ -1,3 +1,9 @@
+# 0.1.45
+
+- Pin friends and sort them by dragging
+- Profile design in sections
+- More compact friend rows
+
 # 0.1.44
 
 - New friends page

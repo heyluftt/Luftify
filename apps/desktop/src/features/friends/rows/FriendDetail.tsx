@@ -1,4 +1,4 @@
-import { Check, Copy, Eye, EyeOff, Headphones, MessageCircle, ShieldBan, UserRoundMinus, Wind } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, Headphones, MessageCircle, ShieldBan, UserRoundMinus, Wind, Pin, PinOff } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { t } from "../../../i18n";
@@ -12,12 +12,14 @@ import { managesRoles } from "../roles";
 import { NowCard } from "./NowCard";
 import { RecentTracks } from "./RecentTracks";
 
-export function FriendDetail({ friend, me, controls, offline, error, onManage }: {
+export function FriendDetail({ friend, me, controls, offline, error, pinned, onPin, onManage }: {
   friend: FriendEntry;
   me: SocialProfile;
   controls: FriendsControls;
   offline: boolean;
   error: string | undefined;
+  pinned: boolean;
+  onPin: () => void;
   onManage: () => void;
 }) {
   const [confirm, setConfirm] = useState<"removeFriend" | "block" | null>(null);
@@ -34,6 +36,7 @@ export function FriendDetail({ friend, me, controls, offline, error, onManage }:
   const side = Boolean(profile.favorite) || earlier.length > 0 || trophies;
 
   const menu: ProfileMenuItem[] = [
+    { icon: pinned ? PinOff : Pin, label: t(pinned ? "friendsPage.unpin" : "friendsPage.pin"), onSelect: onPin },
     { icon: copied ? Check : Copy, label: t(copied ? "friends.copied" : "friends.copyCode"), onSelect: () => {
       void navigator.clipboard.writeText(profile.friendCode).then(() => setCopied(true), () => setCopied(false));
     } },

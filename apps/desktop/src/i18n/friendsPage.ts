@@ -24,6 +24,12 @@ export const friendsPageDe = {
   "friendsPage.byCode": "Mit Code",
   "friendsPage.codePlaceholder": "Freundescode",
   "friendsPage.close": "Schließen",
+  "friendsPage.pinned": "Angeheftet",
+  "friendsPage.pin": "Anheften",
+  "friendsPage.unpin": "Lösen",
+  "friendsPage.discard": "Verwerfen",
+  "friendsPage.tabProfile": "Profil",
+  "friendsPage.tabLook": "Farbe & Rahmen",
 };
 
 export const friendsPageEn: Record<keyof typeof friendsPageDe, string> = {
@@ -52,4 +58,10 @@ export const friendsPageEn: Record<keyof typeof friendsPageDe, string> = {
   "friendsPage.byCode": "By code",
   "friendsPage.codePlaceholder": "Friend code",
   "friendsPage.close": "Close",
+  "friendsPage.pinned": "Pinned",
+  "friendsPage.pin": "Pin",
+  "friendsPage.unpin": "Unpin",
+  "friendsPage.discard": "Discard",
+  "friendsPage.tabProfile": "Profile",
+  "friendsPage.tabLook": "Colour & frame",
 };

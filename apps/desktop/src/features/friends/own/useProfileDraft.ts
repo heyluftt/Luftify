@@ -73,12 +73,22 @@ export function useProfileDraft(me: SocialProfile, controls: FriendsControls, of
   const patch = (change: Partial<ProfileStyle>) => setStyle((previous) =>
     !previous && Object.values(change).every((value) => !value) ? previous : { ...(previous ?? DEFAULT_STYLE), ...change });
 
+  const reset = () => {
+    setName(me.displayName);
+    setAvatar(me.avatarUri ?? null);
+    setBio(me.bio ?? "");
+    setStyle(me.style ?? null);
+    setOwnBanner(me.style?.bannerMedia ?? null);
+    setFavorite(me.favorite ?? null);
+    setSaveError(undefined);
+  };
+
   const preview: SocialProfile = { ...me, displayName: name.trim() || me.displayName, avatarUri: avatar, bio: nextBio, style: nextStyle, favorite };
 
   return {
     name, setName, avatar, setAvatar, bio, setBio, style, patch, ownBanner, setOwnBanner, favorite, setFavorite,
     current: style ?? DEFAULT_STYLE, look: nextStyle ?? undefined, preview,
-    changed: operations.length > 0, busy, locked, saveError, save,
+    changed: operations.length > 0, busy, locked, saveError, save, reset,
     onBusy: (active: boolean) => setUploading((count) => Math.max(0, count + (active ? 1 : -1))),
   };
 }

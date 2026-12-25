@@ -16,7 +16,7 @@ export function useFlip(root: RefObject<HTMLElement | null>, order: string) {
     if (!from || !root.current || motionLevel() !== "full") return;
     for (const element of root.current.querySelectorAll<HTMLElement>("[data-flip]")) {
       const old = from.get(element.dataset.flip!);
-      if (!old || typeof element.animate !== "function") continue;
+      if (!old || typeof element.animate !== "function" || element.hasAttribute("data-dragging")) continue;
       const now = element.getBoundingClientRect();
       const x = old.left - now.left;
       const y = old.top - now.top;

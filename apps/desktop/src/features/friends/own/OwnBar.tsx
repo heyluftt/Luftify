@@ -1,4 +1,4 @@
-import { AudioLines, Eye, EyeOff, Pencil, Trophy, Wind, type LucideIcon } from "lucide-react";
+import { AudioLines, ChevronDown, Eye, EyeOff, Pencil, Trophy, Wind, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { AlbumArt } from "../../../components/AlbumArt";
 import { t } from "../../../i18n";
@@ -34,7 +34,6 @@ export function OwnBar({ snapshot, controls, offline, panel, onPanel, focusId, o
   const { me, options } = snapshot;
   const [draft, setDraft] = useState<SocialProfile | null>(null);
   const [unsaved, setUnsaved] = useState(false);
-  const [round, setRound] = useState(0);
   const [last, setLast] = useState(panel);
   if (panel && panel !== last) setLast(panel);
   const shown = panel === "edit" && draft ? draft : me;
@@ -45,6 +44,7 @@ export function OwnBar({ snapshot, controls, offline, panel, onPanel, focusId, o
   const presence = presenceOf(options);
   const dot = offline || !options.shareOnline ? "offline" : presence.dot;
   const luft = managesRoles(me);
+  const fold = () => { if (panel) onPanel(null); else if (!offline) onPanel("edit"); };
 
   const tools: { key: OwnPanel; icon: LucideIcon; label: string; count?: string; disabled?: boolean }[] = [
     { key: "edit", icon: Pencil, label: t("friendsPage.design"), disabled: offline },
@@ -55,7 +55,7 @@ export function OwnBar({ snapshot, controls, offline, panel, onPanel, focusId, o
 
   return <section className="me-bar" data-role={mainRole(shown.roles)} data-accent={look.accent} data-open={panel ?? undefined}
     style={accentColor(look.color)} aria-labelledby="me-bar-name">
-    <div className="me-top">
+    <div className="me-top" onClick={(event) => { if (!(event.target as HTMLElement).closest("button, a")) fold(); }}>
       {look.banner ? <ProfileBanner profile={shown} className="me-banner" /> : <div className="me-glow" aria-hidden="true" />}
       <button type="button" className="friends-avatar-presence me-avatar" data-activity={dot} disabled={offline} title={t("friendsPage.design")}
         aria-label={t("friendsPage.design")} onClick={() => onPanel(panel === "edit" ? null : "edit")}>
@@ -85,13 +85,16 @@ export function OwnBar({ snapshot, controls, offline, panel, onPanel, focusId, o
             <Icon size={15} aria-hidden="true" />{label}{count && <small>{count}</small>}
             {key === "edit" && unsaved && <i className="me-tool-dot" role="img" aria-label={t("appearance.unsaved")} title={t("appearance.unsaved")} />}
           </button>)}
+          <button type="button" className="me-tool me-fold" aria-expanded={panel !== null} aria-controls="me-panel" disabled={offline && !panel}
+            title={t(panel ? "friendsPage.close" : "friendsPage.design")} aria-label={t(panel ? "friendsPage.close" : "friendsPage.design")} onClick={fold}>
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
         </div>
       </div>
     </div>
     <Fold open={panel !== null} id="me-panel" keep={unsaved}>
       {(last === "edit" || unsaved) && <div className="me-panel" hidden={last !== "edit"}>
-        <ProfileStudio key={round} me={me} controls={controls} offline={offline} onPreview={(profile, changed) => { setDraft(profile); setUnsaved(changed); }}
-          onDone={() => { setUnsaved(false); setRound(round + 1); onPanel(null); }} />
+        <ProfileStudio me={me} controls={controls} offline={offline} onPreview={(profile, changed) => { setDraft(profile); setUnsaved(changed); }} />
       </div>}
       {last !== "edit" && <div className="me-panel" data-panel={last ?? undefined} key={last}>
         {last === "medals" && <Medals snapshot={snapshot} />}
