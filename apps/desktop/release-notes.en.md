@@ -1,3 +1,8 @@
+# 0.1.44
+
+- New friends page
+- Friends profile right at the first start
+
 # 0.1.43
 
 - More consistent interface on every page

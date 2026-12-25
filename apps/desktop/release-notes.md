@@ -1,3 +1,8 @@
+# 0.1.44
+
+- Freunde-Seite neu
+- Freunde-Profil gleich beim ersten Start
+
 # 0.1.43
 
 - Einheitlichere Oberfläche auf allen Seiten

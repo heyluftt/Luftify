@@ -1,95 +1,90 @@
-import { Headphones, MessageCircle } from "lucide-react";
+import { Headphones, MessageCircle, RefreshCw, Search, UserRoundPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { t } from "../i18n";
-import { AchievementsPanel } from "../features/friends/achievements/AchievementsPanel";
-import { ACHIEVEMENTS } from "../features/friends/achievements/achievements";
+import { Fold } from "../features/friends/Fold";
 import { FriendsActivation } from "../features/friends/FriendsActivation";
-import { FriendsDiscovery } from "../features/friends/FriendsDiscovery";
-import { FriendsHero } from "../features/friends/FriendsHero";
-import { FriendsList } from "../features/friends/FriendsList";
-import { FriendsNowListening } from "../features/friends/FriendsNowListening";
-import { FriendsOwnerPanel } from "../features/friends/FriendsOwnerPanel";
-import { FriendsInvitations, FriendsRequests } from "../features/friends/FriendsRequests";
-import { FriendsPlaylistShares } from "../features/friends/FriendsPlaylistShares";
-import { FriendsOptions } from "../features/friends/FriendsOptions";
-import { FriendProfileDialog } from "../features/friends/profile/FriendProfileDialog";
-import { OwnProfileDialog } from "../features/friends/profile/OwnProfileDialog";
-import { managesRoles } from "../features/friends/roles";
+import type { SocialSnapshot } from "../features/friends/friendsTypes";
+import { AddFriend } from "../features/friends/inbox/AddFriend";
+import { NewsBar } from "../features/friends/inbox/NewsBar";
+import { OwnBar, type OwnPanel } from "../features/friends/own/OwnBar";
+import { groupOf } from "../features/friends/rows/friendGroups";
+import { FriendSections } from "../features/friends/rows/FriendSections";
 import { friendsErrorText, useFriends, useFriendsControls } from "../features/friends/useFriends";
+import { serverHost } from "../features/listen-together/listenTexts";
 
-type Tab = "friends" | "achievements" | "visibility" | "luft";
-type OpenProfile = { kind: "friend"; id: string } | { kind: "own"; edit: boolean } | null;
+const SEARCH_FROM = 5;
+
+function countsText(snapshot: SocialSnapshot, offline: boolean): string {
+  if (offline) return t("friends.disconnected");
+  const groups = snapshot.friends.map((friend) => groupOf(friend, false));
+  const listening = groups.filter((group) => group === "listening").length;
+  const online = groups.filter((group) => group !== "offline").length;
+  if (!online) return t("friendsPage.quiet");
+  const parts = [t("friendsPage.onlineCount", { n: online })];
+  if (listening) parts.unshift(listening === 1 ? t("friendsPage.listeningOne") : t("friendsPage.listeningCount", { n: listening }));
+  return parts.join(" · ");
+}
 
 export function FriendsPage() {
   const query = useFriends();
   const { controls, mutation } = useFriendsControls();
-  const [open, setOpen] = useState<OpenProfile>(null);
   const location = useLocation();
-  const fromHash = (): Tab | null => location.hash === "#luft" ? "luft" : location.hash === "#achievements" ? "achievements" : null;
-  const [tab, setTab] = useState<Tab>(fromHash() ?? "friends");
-  // A notice can lead straight to the Luft corner or the achievements.
-  useEffect(() => { const target = fromHash(); if (target) setTab(target); }, [location.hash, location.key]);
+  const [panel, setPanel] = useState<OwnPanel | null>(null);
+  const [news, setNews] = useState<boolean | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [search, setSearch] = useState("");
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [reveal, setReveal] = useState<{ id: string } | null>(null);
+  // links from notices
+  useEffect(() => {
+    if (location.hash === "#luft") setPanel("luft");
+    else if (location.hash === "#achievements") setPanel("medals");
+    else if (location.hash === "#invitations" || location.hash === "#playlist-shares") setNews(true);
+  }, [location.hash, location.key]);
+
   const status = query.data;
   const snapshot = status?.snapshot;
-  const disabled = status?.connection !== "online";
+  const offline = status?.connection !== "online";
   const error = mutation.isError ? friendsErrorText(mutation.error) : friendsErrorText(status?.error) ?? (query.isError ? t("friends.error.unavailable") : undefined);
-  // Looked up on every render, so an open profile follows live presence.
-  const friend = open?.kind === "friend" ? snapshot?.friends.find((entry) => entry.profile.id === open.id) : undefined;
-  const openProfile = (id: string) => { mutation.reset(); setOpen({ kind: "friend", id }); };
-  const openOwn = (edit: boolean) => { mutation.reset(); setOpen({ kind: "own", edit }); };
-  const luft = managesRoles(snapshot?.me);
-  const tabs: { key: Tab; label: string; count?: string | undefined }[] = [
-    { key: "friends", label: t("friends.listTitle"), count: snapshot ? String(snapshot.friends.length) : undefined },
-    { key: "achievements", label: t("achievements.tab"), count: snapshot ? `${snapshot.me.achievements?.length ?? 0}/${ACHIEVEMENTS.length}` : undefined },
-    { key: "visibility", label: t("friends.optionsTitle") },
-    ...(luft || snapshot?.server ? [{ key: "luft" as const, label: t(luft ? "roles.ownerTitle" : "roles.devTitle") }] : []),
-  ];
-  const shown = tabs.some((entry) => entry.key === tab) ? tab : "friends";
+  const toTop = () => document.querySelector(".friends-page")?.scrollIntoView({ block: "start" });
+  const openPanel = (next: OwnPanel | null) => { mutation.reset(); setPanel(next); };
 
   return <div className="page friends-page">
-    <header className="page-heading split"><h1>{t("friends.title")}</h1>
-      <div className="page-heading-actions">
-        <Link className="secondary-button" to="/messages"><MessageCircle size={16} aria-hidden="true" />{t("chat.title")}</Link>
-        <Link className="secondary-button" to="/listen"><Headphones size={16} aria-hidden="true" />{t("nav.listenTogether")}</Link>
-      </div>
-    </header>
-    {error && !open && <p className="friends-feedback" role="alert">{error}</p>}
-    {mutation.isSuccess && mutation.variables?.type === "invite" && !open && <p className="friends-feedback" data-success="true" role="status">{t("friends.inviteSent")}</p>}
-    {query.isPending && <p className="friends-muted" role="status">{t("friends.loading")}</p>}
-    {status && !snapshot && <FriendsActivation status={status} controls={controls} />}
-    {status && snapshot && <>
-      <FriendsHero status={status} snapshot={snapshot} controls={controls} refreshing={query.isFetching}
-        onView={() => openOwn(false)} onEdit={() => openOwn(true)}
-        onRefresh={() => { if (query.isError) void query.refetch(); else controls.send({ type: "refresh" }); }} />
-      <div className="friends-tabs" role="tablist" aria-label={t("friends.title")}>
-        {tabs.map((entry) => <button key={entry.key} type="button" role="tab" aria-selected={shown === entry.key}
-          data-special={entry.key === "luft" || undefined} data-role={entry.key === "luft" ? "luft" : undefined} onClick={() => setTab(entry.key)}>
-          {entry.label}{entry.count && <small>{entry.count}</small>}
-        </button>)}
-      </div>
-      {shown === "friends" && <div className="friends-columns">
-        <div className="friends-main">
-          <FriendsNowListening friends={snapshot.friends} controls={controls} disabled={disabled} onOpen={openProfile} />
-          <FriendsList friends={snapshot.friends} controls={controls} disabled={disabled} onOpen={openProfile} />
+    <div className="friends-wrap">
+      <header className="friends-head">
+        <div className="friends-head-title">
+          <h1>{t("friends.title")}</h1>
+          {status && snapshot && <p title={serverHost(status.serverUrl)}>{countsText(snapshot, offline)}</p>}
         </div>
-        {/* Invitations and requests first: they wait for an answer. */}
-        <aside className="friends-side">
-          <FriendsInvitations snapshot={snapshot} controls={controls} disabled={disabled} />
-          <FriendsPlaylistShares snapshot={snapshot} controls={controls} disabled={disabled} />
-          <FriendsRequests snapshot={snapshot} controls={controls} disabled={disabled} />
-          <FriendsDiscovery snapshot={snapshot} controls={controls} disabled={disabled} />
-        </aside>
-      </div>}
-      {shown === "achievements" && <div className="friends-tab-body"><AchievementsPanel snapshot={snapshot} /></div>}
-      {shown === "visibility" && <div className="friends-tab-body"><FriendsOptions snapshot={snapshot} controls={controls} disabled={disabled} /></div>}
-      {shown === "luft" && <div className="friends-tab-body"><FriendsOwnerPanel snapshot={snapshot} controls={controls} disabled={disabled} focusId={focusId} onOpen={openProfile} /></div>}
-    </>}
-    {snapshot && friend && <FriendProfileDialog friend={friend} me={snapshot.me} controls={controls} offline={disabled}
-      error={mutation.isError ? friendsErrorText(mutation.error) : undefined}
-      onManage={() => { setOpen(null); setTab("luft"); setFocusId(friend.profile.id); }} onClose={() => setOpen(null)} />}
-    {snapshot && open?.kind === "own" && <OwnProfileDialog snapshot={snapshot} controls={controls} offline={disabled} startEditing={open.edit}
-      error={mutation.isError ? friendsErrorText(mutation.error) : undefined} onClose={() => setOpen(null)} />}
+        {snapshot && snapshot.friends.length >= SEARCH_FROM && <label className="friends-find"><Search size={15} aria-hidden="true" />
+          <input type="search" value={search} maxLength={32} placeholder={t("friends.filterName")} aria-label={t("friends.filterName")}
+            onChange={(event) => setSearch(event.currentTarget.value)} />
+        </label>}
+        {snapshot && <button type="button" className="primary-button" aria-expanded={adding} aria-controls="add-friend"
+          onClick={() => { mutation.reset(); setAdding(!adding); }}><UserRoundPlus size={16} aria-hidden="true" />{t("friendsPage.add")}</button>}
+        <Link className="icon-button" to="/messages" title={t("chat.title")} aria-label={t("chat.title")}><MessageCircle size={18} aria-hidden="true" /></Link>
+        <Link className="icon-button" to="/listen" title={t("nav.listenTogether")} aria-label={t("nav.listenTogether")}><Headphones size={18} aria-hidden="true" /></Link>
+        {status && snapshot && <button type="button" className="icon-button" disabled={query.isFetching || controls.pending}
+          onClick={() => { if (query.isError) void query.refetch(); else controls.send({ type: "refresh" }); }}
+          title={t("friends.refresh")} aria-label={t("friends.refresh")}><RefreshCw size={16} aria-hidden="true" /></button>}
+      </header>
+      {error && <p className="friends-feedback" role="alert">{error}</p>}
+      {mutation.isSuccess && mutation.variables?.type === "invite" && <p className="friends-feedback" data-success="true" role="status">{t("friends.inviteSent")}</p>}
+      {query.isPending && <p className="friends-muted" role="status">{t("friends.loading")}</p>}
+      {status && !snapshot && <FriendsActivation status={status} controls={controls} />}
+      {status && snapshot && <>
+        <OwnBar snapshot={snapshot} controls={controls} offline={offline} panel={panel} onPanel={openPanel} focusId={focusId}
+          onOpenFriend={(id) => { setPanel(null); setSearch(""); setReveal({ id }); }} />
+        <Fold open={adding} id="add-friend">
+          <AddFriend snapshot={snapshot} controls={controls} disabled={offline} onClose={() => setAdding(false)} />
+        </Fold>
+        <NewsBar snapshot={snapshot} controls={controls} disabled={offline} open={news} onToggle={setNews} />
+        <FriendSections snapshot={snapshot} controls={controls} offline={offline} search={search} reveal={reveal}
+          error={mutation.isError ? friendsErrorText(mutation.error) : undefined}
+          onAdd={() => { setAdding(true); toTop(); }}
+          onManage={(id) => { setFocusId(id); openPanel("luft"); toTop(); }} />
+      </>}
+    </div>
   </div>;
 }

@@ -5,6 +5,8 @@ import { t } from "../../i18n";
 import { desktopApi } from "../../services/desktopApi";
 import { preloadAllPages } from "../../pages/lazyPages";
 import { usePlayerStore } from "../../stores/playerStore";
+import type { FriendsStatus } from "../friends/friendsTypes";
+import { FRIENDS_QUERY_KEY } from "../friends/useFriends";
 import { usePlaylistUsage } from "../home/usePlaylistUsage";
 import { usePlaylistLibrary } from "../library/libraryQueries";
 import { LIBRESPOT_STATUS_QUERY_KEY, usePlaybackEngine } from "../playback/usePlaybackEngine";
@@ -14,7 +16,7 @@ import { useLibraryWarmup } from "../setup/useLibraryWarmup";
 export const START_PARTS = ["nav", "library", "player", "main"] as const;
 export type StartPart = (typeof START_PARTS)[number];
 /** pending: nothing known yet · welcome/signing: no account · loading: building up. */
-export type StartStage = "pending" | "welcome" | "signing" | "loading" | "done";
+export type StartStage = "pending" | "welcome" | "signing" | "friends" | "loading" | "done";
 
 /** At least this long between two regions, so each one is seen arriving. */
 const PART_GAP_MS = 340;
@@ -44,6 +46,7 @@ export function useStartFlow() {
   const [finished, setFinished] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [friendsStep, setFriendsStep] = useState(false);
   const [shown, setShown] = useState<StartPart[]>([]);
   const [pendingTooLong, setPendingTooLong] = useState(false);
   const [playerWaited, setPlayerWaited] = useState(false);
@@ -55,6 +58,8 @@ export function useStartFlow() {
     mutationFn: desktopApi.startLibrespotLogin,
     onSuccess: (status) => {
       setSignedIn(true);
+      // only without a friends profile
+      setFriendsStep(client.getQueryData<FriendsStatus>(FRIENDS_QUERY_KEY)?.connection === "inactive");
       client.setQueryData(LIBRESPOT_STATUS_QUERY_KEY, status);
       void client.invalidateQueries({ queryKey: ["librespot-accounts"] });
       void client.invalidateQueries({ queryKey: ["playback"] });
@@ -76,6 +81,7 @@ export function useStartFlow() {
     : finished ? "done"
     : !statusKnown ? "pending"
     : (needsLogin || noPremium) && !dismissed ? (signing ? "signing" : "welcome")
+    : friendsStep ? "friends"
     : "loading";
   /** The app is still an outline that builds up. */
   const loading = stage === "loading" && !finished;
@@ -157,8 +163,9 @@ export function useStartFlow() {
     failed: login.isError || localPhase === "error",
     signIn: () => login.mutate(),
     /** "Later": the app builds up without an account; Settings keeps the sign-in. */
-    later: () => { setDismissed(true); setCapped(true); },
-    canSkip: warmup.visible,
+    later: () => { setDismissed(true); setCapped(true); setFriendsStep(false); },
+    friendsDone: () => setFriendsStep(false),
+    canSkip: warmup.visible && stage === "loading",
     /** During the setup the library rows appear one by one, as playlists get ready. */
     setupRows: warmup.visible && !finished ? (warmup.phase === "playlists" ? warmup.progress.done : 0) : undefined,
     skip: warmup.skip,

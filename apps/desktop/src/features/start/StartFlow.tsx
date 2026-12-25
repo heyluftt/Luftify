@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { SidebarBrandMark } from "../../components/sidebar/SidebarBrandMark";
 import { t } from "../../i18n";
 import { useNoPremium } from "../spotify/useNoPremium";
+import { StartFriends } from "./StartFriends";
 import { useStartFlow } from "./useStartFlow";
 import { useSearchSlot, useStartSurface } from "./useStartSurface";
 
@@ -20,13 +21,14 @@ export function StartFlow() {
   useStartSurface(active && flow.ghost, flow.shown, flow.setupRows !== undefined);
   const slot = useSearchSlot(active);
   const signInButton = useRef<HTMLButtonElement>(null);
-  const card = flow.stage === "welcome" || flow.stage === "signing";
+  const friends = flow.stage === "friends";
+  const card = flow.stage === "welcome" || flow.stage === "signing" || friends;
   const later = useRef(flow.later);
-  later.current = flow.later;
+  later.current = friends ? flow.friendsDone : flow.later;
 
   useEffect(() => {
     if (!card) return;
-    signInButton.current?.focus({ preventScroll: true });
+    if (!friends) signInButton.current?.focus({ preventScroll: true });
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
@@ -34,7 +36,7 @@ export function StartFlow() {
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [card]);
+  }, [card, friends]);
 
   // Skipping the setup asks twice; without an answer the question goes away.
   const [asking, setAsking] = useState<0 | 1 | 2>(0);
@@ -53,14 +55,15 @@ export function StartFlow() {
   const form = card ? "card" : flow.stage === "pending" || flow.leaving ? "none" : "pill";
 
   return createPortal(
-    <div className="start-layer" data-form={form} style={slot}>
+    <div className="start-layer" data-form={form} data-step={friends ? "friends" : undefined} style={slot}>
       <section
         className="start-surface"
         role={card ? "dialog" : "status"}
         aria-modal={card || undefined}
-        aria-labelledby={card ? "start-title" : undefined}
+        aria-labelledby={friends ? "start-friends-title" : card ? "start-title" : undefined}
       >
-        <div className="start-welcome" inert={!card}>
+        {friends && <StartFriends onDone={flow.friendsDone} />}
+        <div className="start-welcome" inert={!card || friends}>
           <span className="start-mark"><SidebarBrandMark /></span>
           {premium.active ? (
             <>

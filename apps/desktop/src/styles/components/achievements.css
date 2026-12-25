@@ -1,60 +1,52 @@
-/* ---------- Achievements tab (AchievementsPanel.tsx) ---------- */
-.achievements-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
-.achievement {
+.medals-count { margin-bottom: var(--sp-4); color: var(--text-2); font-size: var(--fs-sm); }
+.medals > ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--sp-6) var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.medal {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--r-lg);
-  background: var(--fill-1);
-  box-shadow: inset 0 0 0 1px var(--line);
-  animation: friends-card-in var(--duration-normal) var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 40ms);
+  align-content: start;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+  animation: medal-in calc(480ms * var(--motion-scale)) var(--ease-pop) backwards;
+  animation-delay: calc((120ms + var(--n, 0) * 45ms) * var(--motion-scale));
 }
-.achievement[data-done] {
-  background: color-mix(in srgb, var(--role-a) 10%, var(--fill-1));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--role-a) 34%, transparent);
-}
-.achievement-icon {
+@keyframes medal-in { from { opacity: 0; transform: translateY(8px) scale(.8); } }
+.medal-disc {
   position: relative;
   display: grid;
-  width: 44px;
-  height: 44px;
+  width: 68px;
+  height: 68px;
+  margin-bottom: var(--sp-2);
   place-items: center;
-  border-radius: var(--r-md);
-  background: var(--fill-2);
-  color: var(--text-3);
-}
-.achievement[data-done] .achievement-icon {
-  background: color-mix(in srgb, var(--role-a) 22%, transparent);
-  color: var(--role-a);
-  box-shadow: 0 0 18px -6px var(--role-a);
-}
-.achievement-check {
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
-  padding: 2px;
   border-radius: 50%;
-  background: var(--role-a);
-  color: var(--canvas);
+  /* the ring fills with the progress */
+  background:
+    radial-gradient(closest-side, var(--raised) calc(100% - 5px), transparent calc(100% - 4px)),
+    conic-gradient(var(--role-a) calc(var(--share, 0) * 1turn), var(--fill-3) 0);
+  color: var(--text-3);
+  transition: transform var(--duration-slow) var(--ease-bounce);
 }
-.achievement-copy { display: grid; min-width: 0; gap: 2px; }
-.achievement-copy strong { font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
-.achievement-copy small { color: var(--text-2); font-size: var(--fs-xs); }
-.achievement:not([data-done]) .achievement-copy strong { color: var(--text-2); }
-.achievement-date { color: var(--text-3) !important; }
-.achievement-progress { display: flex; align-items: center; gap: var(--sp-2); margin-top: 4px; }
-.achievement-progress > i { position: relative; flex: 1; height: 4px; overflow: hidden; border-radius: var(--r-full); background: var(--fill-2); }
-.achievement-progress > i::after { position: absolute; inset: 0 auto 0 0; width: inherit; border-radius: inherit; background: var(--role-a); content: ""; }
-.achievement-progress > small { color: var(--text-3); font-variant-numeric: tabular-nums; }
-.achievement-reward { display: grid; justify-items: end; gap: 2px; }
-.achievement-reward small { color: var(--text-3); font-size: var(--fs-2xs); }
-.achievement:not([data-done]) .achievement-reward .role-badge { filter: grayscale(.8); opacity: .5; }
+.medal:hover > .medal-disc { transform: translateY(-3px) rotate(-4deg); }
+.medal[data-done] > .medal-disc {
+  overflow: hidden;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--role-a) 62%, #fff), var(--role-a) 46%, color-mix(in srgb, var(--role-a) 64%, #000));
+  box-shadow: 0 10px 22px -10px var(--role-a), inset 0 0 0 2px color-mix(in srgb, #fff 34%, transparent), inset 0 -8px 12px color-mix(in srgb, #000 16%, transparent);
+  color: color-mix(in srgb, var(--role-a) 24%, #000);
+}
+.medal[data-done] > .medal-disc::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 36%, color-mix(in srgb, #fff 62%, transparent) 50%, transparent 64%) 130% 0 / 260% 100% no-repeat;
+  content: "";
+  transition: background-position calc(750ms * var(--motion-scale)) var(--ease-out);
+}
+.medal[data-done]:hover > .medal-disc::after { background-position: -30% 0; }
+.medal-check { position: absolute; right: 9px; bottom: 9px; opacity: .7; }
+.medal > strong { font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.medal:not([data-done]) > strong { color: var(--text-2); }
+.medal > small { max-width: 22ch; color: var(--text-2); font-size: var(--fs-xs); line-height: 1.4; }
+.medal > .medal-note { margin-top: 2px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 
 /* The reward frame, locked in the frame picker. */
 .look-tiles > button[data-locked] { cursor: not-allowed; }
 .look-tiles > button[data-locked] .role-avatar { filter: grayscale(.6); opacity: .55; }
-.look-tile-lock { position: absolute; right: 8px; bottom: 8px; color: var(--text-2); }
 .look-tile-stage { position: relative; }

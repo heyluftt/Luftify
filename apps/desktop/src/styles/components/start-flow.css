@@ -222,6 +222,121 @@
   margin-top: 0;
 }
 
+/* ---------- Second page of the card: name for friends ---------- */
+.start-layer[data-step="friends"] .start-surface {
+  top: calc(50% - 226px);
+  height: 452px;
+}
+
+.start-layer[data-step="friends"] .start-welcome {
+  opacity: 0;
+}
+
+.start-friends {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-8) var(--sp-8) var(--sp-6);
+  animation: start-rise calc(420ms * var(--motion-scale)) var(--ease-pop) backwards;
+  animation-delay: calc(180ms * var(--motion-scale));
+}
+
+.start-friends h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-tight);
+  text-align: center;
+}
+
+.start-friends > p {
+  margin: var(--sp-2) 0 var(--sp-3);
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  text-align: center;
+}
+
+.start-friends > label {
+  margin: var(--sp-3) 0 6px;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+}
+
+.start-friends > input {
+  min-height: 42px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-md);
+}
+
+.start-friends > input:focus {
+  background: var(--fill-3);
+}
+
+.start-friends > input.friends-mono {
+  font-family: var(--font-mono);
+  letter-spacing: .04em;
+}
+
+.start-friends > input::placeholder {
+  color: var(--text-3);
+}
+
+.start-friends > .start-error {
+  margin-top: var(--sp-2);
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.start-friends-restore {
+  align-self: flex-start;
+  min-height: 28px;
+  margin-top: var(--sp-3);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.start-friends-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: auto;
+}
+
+.start-friends-actions > .text-button {
+  color: var(--text-2);
+}
+
+.start-friends-actions > .primary-button {
+  min-height: 42px;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-6);
+  border-radius: var(--r-full);
+}
+
+.start-friends > .recovery-restore {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  max-width: none;
+  margin-top: var(--sp-6);
+}
+
+.start-friends > .recovery-restore .recovery-actions {
+  justify-content: space-between;
+  margin-top: auto;
+}
+
 /* Lies over the welcome while hidden: it must never take its clicks. */
 .start-pill {
   position: absolute;

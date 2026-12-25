@@ -16,7 +16,6 @@
 /* Areas not yet moved onto the new system. */
 @import "./components/audio-quick-settings.css";
 @import "./components/sidebar-brand.css";
-@import "./components/first-run-engine.css";
 @import "./pages/home.css";
 @import "./pages/library.css";
 @import "./pages/entity.css";
@@ -52,12 +51,12 @@
 @import "./components/profile-frames.css";
 @import "./components/profile-frame-art.css";
 @import "./components/profile-role-frames.css";
-@import "./components/friends-motion.css";
 @import "./pages/friend-profile.css";
 @import "./pages/friends-layout.css";
+@import "./pages/friends-rows.css";
+@import "./components/friends-own.css";
+@import "./components/friends-news.css";
 @import "./components/profile-studio.css";
-@import "./components/profile-surface.css";
-@import "./components/profile-sheet.css";
 @import "./pages/shared-queue.css";
 @import "./pages/shared-queue-sources.css";
 @import "./pages/settings.css";

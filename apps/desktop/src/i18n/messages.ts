@@ -22,6 +22,7 @@ import { queueUiDe, queueUiEn } from "./queueUi";
 import { listenTogetherDe, listenTogetherEn } from "./listenTogether";
 import { friendsDe, friendsEn } from "./friends";
 import { friendsProfileDe, friendsProfileEn } from "./friendsProfile";
+import { friendsPageDe, friendsPageEn } from "./friendsPage";
 import { listenQueueDe, listenQueueEn } from "./listenQueue";
 import { listenSelectionDe, listenSelectionEn } from "./listenSelection";
 import { badgesDe, badgesEn } from "./badges";
@@ -60,6 +61,7 @@ export const de = {
   ...listenTogetherDe,
   ...friendsDe,
   ...friendsProfileDe,
+  ...friendsPageDe,
   ...listenQueueDe,
   ...listenSelectionDe,
   ...badgesDe,
@@ -490,6 +492,7 @@ export const en: { [K in keyof typeof de]: string } = {
   ...listenTogetherEn,
   ...friendsEn,
   ...friendsProfileEn,
+  ...friendsPageEn,
   ...listenQueueEn,
   ...listenSelectionEn,
   ...badgesEn,
