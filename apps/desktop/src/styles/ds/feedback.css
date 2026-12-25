@@ -45,7 +45,6 @@
 }
 
 /* Centered empty or error state for a whole page area. */
-.empty-state,
 .content-error-state,
 .ds-state {
   display: flex;
@@ -58,7 +57,6 @@
   text-align: center;
 }
 
-.empty-state > svg,
 .content-error-state > svg,
 .ds-state > svg {
   width: 40px;
@@ -67,19 +65,75 @@
   color: var(--text-3);
 }
 
-.empty-state h2,
 .content-error-state h2,
 .ds-state h2 {
   font-size: var(--fs-h3);
 }
 
-.empty-state p,
 .content-error-state p,
 .ds-state p {
   max-width: 440px;
   color: var(--text-2);
   font-size: var(--fs-sm);
   line-height: 1.55;
+}
+
+.ds-state-copy {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+}
+
+.ds-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.ds-state.is-loading > svg {
+  animation: ds-spin calc(1.1s * var(--motion-scale, 1)) linear infinite;
+}
+
+.ds-state.is-compact {
+  min-height: var(--sp-16);
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+  text-align: left;
+}
+
+.ds-state.is-compact > svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.ds-state.is-compact .ds-state-copy {
+  min-width: 0;
+  flex: 1;
+  justify-items: start;
+  gap: 2px;
+}
+
+.ds-state.is-compact strong {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+
+.ds-state.is-compact p {
+  max-width: none;
+  font-size: var(--fs-xs);
+}
+
+.ds-state.is-compact .ds-state-actions {
+  flex: 0 0 auto;
+  margin-top: 0;
 }
 
 .message-card {
@@ -183,7 +237,7 @@
   text-align: left;
 }
 
-.ds-menu-item:hover,
+.ds-menu-item:hover:where(:not(:disabled)),
 .ds-menu-item:focus-visible {
   background: var(--fill-2);
 }
@@ -266,11 +320,11 @@
   font-size: var(--fs-sm);
 }
 
-.close-confirm-option:hover {
+.close-confirm-option:hover:where(:not(:disabled)) {
   background: var(--fill-2);
 }
 
-.close-confirm-option.is-exit:hover {
+.close-confirm-option.is-exit:hover:where(:not(:disabled)) {
   color: var(--danger);
 }
 
@@ -293,21 +347,4 @@
   height: 16px;
   margin: 0;
   accent-color: var(--accent);
-}
-
-/* A feature that is switched off for now (ServerNotice.tsx). */
-.server-notice {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  margin-bottom: var(--sp-5);
-  padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--r-md);
-  background: var(--fill-1);
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-}
-
-.server-notice > svg {
-  flex-shrink: 0;
 }

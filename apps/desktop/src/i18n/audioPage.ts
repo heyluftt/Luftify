@@ -1,5 +1,4 @@
 export const audioPageDe = {
-  "audio.page.eyebrow": "Klang",
   "audio.page.title": "Audio",
   "audio.page.active": "Aktiv",
   "audio.page.inactive": "Deaktiviert",
@@ -71,7 +70,6 @@ export const audioPageDe = {
 } as const;
 
 export const audioPageEn: Record<keyof typeof audioPageDe, string> = {
-  "audio.page.eyebrow": "Sound",
   "audio.page.title": "Audio",
   "audio.page.active": "Active",
   "audio.page.inactive": "Disabled",

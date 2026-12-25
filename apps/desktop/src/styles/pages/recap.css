@@ -9,7 +9,7 @@
   --recap-glass-strong: rgb(255 255 255 / 20%);
   position: fixed;
   inset: 0;
-  z-index: 95;
+  z-index: var(--z-dialog);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -66,7 +66,7 @@
   content: "";
   filter: blur(60px);
   opacity: .55;
-  transition: transform 1100ms cubic-bezier(.2, .8, .2, 1), opacity 900ms ease;
+  transition: transform calc(1100ms * var(--motion-scale)) cubic-bezier(.2, .8, .2, 1), opacity calc(900ms * var(--motion-scale)) ease;
 }
 
 .recap-story::before {
@@ -107,7 +107,7 @@
   flex: 1;
   height: 3px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: rgb(255 255 255 / 26%);
 }
 
@@ -144,15 +144,15 @@
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: rgb(0 0 0 / 22%);
   color: var(--recap-ink);
   cursor: pointer;
   backdrop-filter: blur(8px);
-  transition: background 160ms ease, transform 160ms ease;
+  transition: background var(--duration-normal) ease, transform var(--duration-normal) ease;
 }
 
-.recap-controls button:hover,
+.recap-controls button:hover:where(:not(:disabled)),
 .recap-nav:hover:not(:disabled) {
   background: rgb(0 0 0 / 36%);
   transform: scale(1.05);
@@ -189,7 +189,7 @@
   left: 0;
   margin: 0;
   color: rgb(255 255 255 / 45%);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   text-align: center;
 }
 
@@ -272,7 +272,7 @@
   align-items: center;
   gap: 7px;
   padding: 7px 13px;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--recap-glass);
   font-size: 13px;
   font-weight: 600;
@@ -281,8 +281,8 @@
 .recap-statement {
   align-self: center;
   max-width: 100%;
-  border-radius: 16px;
-  font-size: 14px;
+  border-radius: var(--r-lg);
+  font-size: var(--fs-md);
   line-height: 1.4;
   text-align: left;
 }
@@ -295,14 +295,14 @@
   min-height: 40px;
   padding: 0 18px;
   border: 1px solid rgb(255 255 255 / 30%);
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--recap-glass);
   color: var(--recap-ink);
   cursor: pointer;
   font: inherit;
   font-size: 13px;
   font-weight: 700;
-  transition: background 160ms ease, transform 160ms ease;
+  transition: background var(--duration-normal) ease, transform var(--duration-normal) ease;
 }
 
 .recap-action:hover:not(:disabled) {
@@ -373,7 +373,7 @@
   line-height: 1.02;
 }
 
-.recap-intro-dates { color: var(--recap-ink-soft); font-size: 14px; }
+.recap-intro-dates { color: var(--recap-ink-soft); font-size: var(--fs-md); }
 .recap-intro-lead { margin-top: 18px !important; font-size: 19px; font-weight: 650; }
 
 /* Time */
@@ -401,9 +401,9 @@
 .recap-change {
   align-self: center;
   padding: 8px 14px;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--recap-glass-strong);
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 700;
 }
 
@@ -413,7 +413,7 @@
   width: min(62%, 36vh);
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: var(--r-xl);
   box-shadow: 0 30px 70px rgb(0 0 0 / 45%);
 }
 
@@ -437,7 +437,7 @@
   gap: 12px;
   padding: 8px 10px;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   background: transparent;
   color: var(--recap-ink);
   cursor: pointer;
@@ -449,7 +449,7 @@
   background: var(--recap-glass);
 }
 
-.recap-list button:hover { background: var(--recap-glass-strong); }
+.recap-list button:hover:where(:not(:disabled)) { background: var(--recap-glass-strong); }
 .recap-story .recap-list .album-art { width: 48px; height: 48px; border-radius: 10px; }
 .recap-rank { font-size: 22px; font-weight: 900; text-align: center; }
 .recap-list-copy { min-width: 0; }
@@ -477,9 +477,9 @@
   margin-top: 6px;
 }
 
-.recap-runners small { color: var(--recap-ink-soft); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.recap-runners small { color: var(--recap-ink-soft); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .recap-runners ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.recap-runners li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--recap-glass); font-size: 13px; font-weight: 650; }
+.recap-runners li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--r-full); background: var(--recap-glass); font-size: 13px; font-weight: 650; }
 .recap-runners li span { color: var(--recap-ink-soft); font-weight: 800; }
 
 /* Discoveries */
@@ -496,9 +496,9 @@
 .recap-chips { display: grid; justify-items: center; gap: 8px; }
 .recap-chip { align-self: center; max-width: 100%; padding: 6px 14px 6px 6px; }
 .recap-chip span:last-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.recap-chip.is-song { border: 0; color: inherit; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; transition: background 160ms ease, transform 160ms ease; }
-.recap-chip.is-song:hover { background: var(--recap-glass-strong, var(--recap-glass)); transform: scale(1.03); }
-.recap-chip-image.is-square, .recap-story .recap-chip-image.is-square .album-art { border-radius: 8px; }
+.recap-chip.is-song { border: 0; color: inherit; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; transition: background var(--duration-normal) ease, transform var(--duration-normal) ease; }
+.recap-chip.is-song:hover:where(:not(:disabled)) { background: var(--recap-glass-strong, var(--recap-glass)); transform: scale(1.03); }
+.recap-chip-image.is-square, .recap-story .recap-chip-image.is-square .album-art { border-radius: var(--r-sm); }
 .recap-chip-image { display: grid; width: 30px; height: 30px; overflow: hidden; place-items: center; border-radius: 50%; background: var(--recap-glass); }
 .recap-story .recap-chip-image .album-art { width: 30px; height: 30px; border-radius: 50%; }
 
@@ -545,9 +545,9 @@
   justify-content: center;
   gap: 8px;
   padding: 11px 14px;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   background: var(--recap-glass);
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 650;
 }
 
@@ -565,13 +565,13 @@
   column-gap: 16px;
   row-gap: 2px;
   padding: 14px;
-  border-radius: 22px;
+  border-radius: var(--r-xl);
   background: var(--recap-glass);
   text-align: left;
 }
 
 .recap-story .recap-place .album-art { grid-row: 1 / 4; width: 86px; height: 86px; border-radius: 14px; }
-.recap-place small { display: inline-flex; align-items: center; gap: 5px; color: var(--recap-ink-soft); font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.recap-place small { display: inline-flex; align-items: center; gap: 5px; color: var(--recap-ink-soft); font-size: var(--fs-2xs); font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
 .recap-place strong { overflow: hidden; font-size: 18px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 .recap-place span { color: var(--recap-ink-soft); font-size: 13px; }
 
@@ -586,7 +586,7 @@
 }
 
 .recap-summary-actions .recap-action { min-height: 36px; padding: 0 14px; font-size: 12px; }
-.recap-summary-status { min-height: 16px; color: var(--recap-ink-soft); font-size: 11.5px; overflow-wrap: anywhere; }
+.recap-summary-status { min-height: 16px; color: var(--recap-ink-soft); font-size: var(--fs-xs); overflow-wrap: anywhere; }
 /* The next new recap, so several play one after another. */
 .recap-next {
   display: inline-flex;
@@ -598,16 +598,16 @@
   min-height: 34px;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--recap-glass-strong);
   color: inherit;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   font-weight: 750;
-  transition: background 160ms ease, transform 160ms ease;
+  transition: background var(--duration-normal) ease, transform var(--duration-normal) ease;
 }
 .recap-next > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.recap-next small { flex: 0 0 auto; color: var(--recap-ink-soft); font-size: 11px; font-weight: 700; }
+.recap-next small { flex: 0 0 auto; color: var(--recap-ink-soft); font-size: var(--fs-2xs); font-weight: 700; }
 .recap-next:hover { background: color-mix(in srgb, var(--recap-ink) 28%, transparent); transform: translateY(-1px); }
 .recap-next:focus-visible { outline: 2px solid var(--recap-ink); outline-offset: 2px; }
 
@@ -628,12 +628,12 @@
 }
 
 .recap-home-icon { display: grid; width: 48px; height: 48px; place-items: center; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); }
-.recap-home-copy small { color: var(--text-2); font-size: 11.5px; font-weight: 650; }
+.recap-home-copy small { color: var(--text-2); font-size: var(--fs-xs); font-weight: 650; }
 .recap-home-copy h2 { margin: 2px 0 4px; font-size: 18px; letter-spacing: -.01em; }
 .recap-home-copy p { margin: 0; color: var(--text-2); font-size: 13px; line-height: 1.45; }
 .recap-home-actions { display: flex; align-items: center; gap: 6px; }
-.recap-home-dismiss { display: grid; width: 34px; height: 34px; place-items: center; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--text-2); cursor: pointer; }
-.recap-home-dismiss:hover { background: var(--fill-2); color: var(--text); }
+.recap-home-dismiss { display: grid; width: 32px; height: 32px; place-items: center; padding: 0; border: 0; border-radius: var(--r-full); background: transparent; color: var(--text-2); cursor: pointer; }
+.recap-home-dismiss:hover:where(:not(:disabled)) { background: var(--fill-2); color: var(--text); }
 
 /* ---------- Motion ---------- */
 @keyframes recap-fade { from { opacity: 0; } }

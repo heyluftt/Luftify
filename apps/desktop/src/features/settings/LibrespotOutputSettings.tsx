@@ -45,9 +45,9 @@ export function LibrespotOutputSettings({
             </option>
           ))}
         </SelectRow>
-      </div>
-      <p className="settings-inline-hint">
-        {enabled
+        <div className="settings-list-foot">
+          <span>
+            {enabled
           ? switching
             ? t("settings.output.switching")
             : failed
@@ -60,15 +60,17 @@ export function LibrespotOutputSettings({
               ? t("settings.output.empty")
               : t("settings.output.filterHint")
           : t("settings.output.libreOnly")}
-      </p>
-      <button
-        type="button"
-        className="secondary-button"
-        disabled={loading || switching}
-        onClick={onRefresh}
-      >
-        <RefreshCw size={15} />{t("settings.output.refresh")}
-      </button>
+          </span>
+          <button
+            type="button"
+            className="text-button"
+            disabled={loading || switching}
+            onClick={onRefresh}
+          >
+            <RefreshCw size={14} />{t("settings.output.refresh")}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

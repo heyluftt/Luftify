@@ -1,5 +1,4 @@
 /* Friends page layout: profile hero, tabs, friend cards, wide Luft corner. */
-.friends-page { width: min(1320px, 100%); }
 
 /* ---------- Hero: your profile ---------- */
 .friends-hero {
@@ -100,9 +99,9 @@
 /* ---------- Tabs ---------- */
 .friends-tabs {
   display: flex;
-  gap: var(--sp-1);
+  gap: 2px;
   margin-bottom: var(--sp-6);
-  padding: var(--sp-1);
+  padding: 3px;
   border-radius: var(--r-full);
   background: var(--fill-1);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -124,7 +123,7 @@
 }
 
 .friends-tabs > button > small { padding: 1px 7px; border-radius: var(--r-full); background: var(--fill-2); color: var(--text-2); font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; }
-.friends-tabs > button:hover { color: var(--text); background: var(--fill-1); }
+.friends-tabs > button:hover:where(:not(:disabled)) { color: var(--text); background: var(--fill-1); }
 .friends-tabs > button[aria-selected="true"] { background: var(--fill-3); color: var(--text); }
 .friends-tabs > button[aria-selected="true"] > small { background: var(--accent-soft); color: var(--accent); }
 .friends-tabs > button[data-special] { margin-left: auto; }
@@ -149,9 +148,8 @@
 /* The friends grid is a page section here, not another box in a box. */
 .friends-main > .friends-list { padding: 0; background: none; }
 .friends-list-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-2); }
-.friends-list-search { display: flex; align-items: center; gap: var(--sp-2); min-height: 32px; padding: 0 var(--sp-3); border-radius: var(--r-full); background: var(--fill-1); color: var(--text-2); }
+.friends-list-search { display: flex; align-items: center; gap: var(--sp-2); height: 34px; padding: 0 var(--sp-3); border-radius: var(--r-full); background: var(--fill-2); color: var(--text-2); }
 .friends-page .friends-list-search input[type="search"] { width: 150px; min-height: 30px; padding: 0; border-radius: 0; background: transparent; font-size: var(--fs-sm); }
-.friends-list-search:focus-within { background: var(--fill-2); }
 
 /* Hidden listening, top left on a card: only you see it. */
 .friends-card-hidden { position: absolute; z-index: 1; top: var(--sp-2); left: var(--sp-2); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--canvas) 60%, transparent); color: var(--text-2); }
@@ -213,11 +211,11 @@
   display: flex;
   gap: var(--sp-1);
 }
-.friends-card-actions > .friends-icon-button {
+.friends-card-actions > .icon-button {
   opacity: 0;
   transition: opacity var(--duration-fast) ease;
 }
-.friends-card:is(:hover, :focus-within) .friends-card-actions > .friends-icon-button,
+.friends-card:is(:hover, :focus-within) .friends-card-actions > .icon-button,
 .friends-card-actions > .listen-along-button[data-active] { opacity: 1; }
 .listen-along-button[data-active] { background: var(--accent-soft); color: var(--accent); }
 
@@ -226,10 +224,6 @@
 
 /* ---------- Luft corner, wide ---------- */
 .friends-owner-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.friends-owner-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; gap: var(--sp-6); margin-top: var(--sp-5); }
-.friends-owner-column { display: grid; min-width: 0; gap: var(--sp-4); }
-.friends-owner-column > .badge-editor,
-.friends-owner-column > .friends-owner-team { margin: 0; padding: 0; border: 0; }
 
 /* ---------- Own profile editor (dialog) ---------- */
 .own-profile-editor { display: grid; width: min(100%, 360px); gap: var(--sp-2); text-align: left; }
@@ -364,10 +358,10 @@
 .friends-card-main > .friends-avatar-presence > i { right: 2px; bottom: 2px; width: 17px; height: 17px; border-width: 3px; border-color: color-mix(in srgb, var(--text) 5%, var(--canvas)); }
 
 /* ---------- "…" menu in profiles ---------- */
-/* Fixed and above the profile dialog (z 110); placed by ProfileMenu. */
+/* Fixed and above the profile dialog; placed by ProfileMenu. */
 .profile-menu-list {
   position: fixed;
-  z-index: 120;
+  z-index: var(--z-menu);
   display: grid;
   min-width: 230px;
   gap: 2px;

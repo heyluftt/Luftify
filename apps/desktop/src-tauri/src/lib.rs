@@ -5,6 +5,7 @@ mod events;
 mod friends;
 mod lifecycle;
 mod listen_together;
+mod import_details;
 mod listening_analytics;
 mod miniplayer;
 mod provider;
@@ -16,6 +17,7 @@ mod state;
 mod thumbbar;
 mod tray;
 mod updater;
+mod webview_failures;
 mod webview_memory;
 
 use std::{sync::Arc, time::Instant};
@@ -78,6 +80,9 @@ pub fn run() {
             tray::spawn_watchers(app.handle().clone());
             miniplayer::start_overlay_watch(app.handle().clone());
             session_guard::start_watchdog(app.handle().clone());
+            if let Some(window) = app.get_webview_window("main") {
+                webview_failures::watch(&window);
+            }
             thumbbar::attach(app.handle());
             events::forward_librespot_status(
                 app.handle().clone(),
@@ -92,6 +97,12 @@ pub fn run() {
                     database,
                 );
                 song_memory::spawn(app.state::<AppState>().database.clone(), Arc::clone(&app.state::<AppState>().librespot));
+                import_details::spawn(
+                    app.handle().clone(),
+                    app.state::<AppState>().database.clone(),
+                    Arc::clone(&app.state::<AppState>().librespot),
+                    std::time::Duration::from_secs(40),
+                );
             }
             tauri::async_runtime::spawn(startup.run(app.handle().clone(), startup_services));
             info!(
@@ -128,6 +139,9 @@ pub fn run() {
             commands::analytics::get_recently_played,
             commands::analytics::get_track_listening_feedback,
             commands::analytics::clear_listening_analytics,
+            commands::spotify_export::import_spotify_history,
+            commands::spotify_export::get_spotify_history_status,
+            commands::spotify_export::remove_spotify_history,
             commands::local_music::list_local_music,
             commands::local_music::add_local_music_folders,
             commands::local_music::remove_local_music_folder,
@@ -247,6 +261,7 @@ pub fn run() {
             commands::session::previous_session,
             commands::session::dismiss_previous_session,
             commands::session::set_window_idle,
+            commands::session::page_alive,
             commands::diagnostics::reveal_diagnostics_report,
             commands::covers::resolve_cover,
             commands::visualizer::get_visualizer_frame,

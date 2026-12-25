@@ -66,7 +66,7 @@ export function ChatThread({ account, profile, online }: { account: ChatAccount;
   const lastOwn = [...messages].reverse().find((message) => message.senderId === account.profileId);
   return <section className="chat-thread" aria-label={profile.displayName} data-accent={look.accent} style={accentColor(look.color)}>
     <header className="chat-thread-heading">
-      <Link className="friends-icon-button chat-back" to="/messages" aria-label={t("chat.back")}><ArrowLeft size={18} /></Link>
+      <Link className="icon-button chat-back" to="/messages" aria-label={t("chat.back")}><ArrowLeft size={18} /></Link>
       <ChatAvatar profile={profile} size="md" />
       <span className="chat-thread-who">
         <strong className="profile-name" {...nameAttrs(look)}>{profile.displayName}</strong>
@@ -84,7 +84,7 @@ export function ChatThread({ account, profile, online }: { account: ChatAccount;
         {older.isPending && <LoaderCircle className="playlist-preparation-spinner" size={14} />}{t("chat.older")}
       </button>}
       {(thread.isError || updates.isError || older.isError) && <div className="chat-error" role="alert">
-        <span>{t("chat.loadFailed")}</span><button className="friends-icon-button" type="button" title={t("chat.retry")} aria-label={t("chat.retry")}
+        <span>{t("chat.loadFailed")}</span><button className="icon-button" type="button" title={t("chat.retry")} aria-label={t("chat.retry")}
           onClick={() => { older.reset(); void (thread.isError ? thread.refetch() : updates.refetch()); }}><RotateCcw size={16} /></button>
       </div>}
       {thread.isLoading && <div className="chat-empty"><LoaderCircle className="playlist-preparation-spinner" size={24} /></div>}

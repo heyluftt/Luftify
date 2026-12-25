@@ -18,7 +18,6 @@ export const recapDe = {
   "recap.provisional": "Bisher – der ganze Rückblick folgt im Januar",
 
   "nav.recaps": "Rückblicke",
-  "recap.page.subtitle": "Deine Musik als Geschichte – für jede Woche, jeden Monat, jede Jahreszeit und besondere Momente.",
   "recap.page.featuredNew": "Neu für dich",
   "recap.page.featuredLatest": "Dein neuester Rückblick",
   "recap.page.watch": "Rückblick ansehen",
@@ -160,7 +159,6 @@ export const recapEn: { [K in keyof typeof recapDe]: string } = {
   "recap.provisional": "So far – the full recap follows in January",
 
   "nav.recaps": "Recaps",
-  "recap.page.subtitle": "Your music as a story – for every week, every month, every season and special moments.",
   "recap.page.featuredNew": "New for you",
   "recap.page.featuredLatest": "Your latest recap",
   "recap.page.watch": "Watch recap",

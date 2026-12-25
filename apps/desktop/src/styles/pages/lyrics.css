@@ -104,8 +104,8 @@
 }
 
 .lyrics-view-option:not(:disabled):hover,
-.lyrics-details-toggle:hover,
-.lyrics-fullscreen-toggle:hover {
+.lyrics-details-toggle:hover:where(:not(:disabled)),
+.lyrics-fullscreen-toggle:hover:where(:not(:disabled)) {
   color: var(--text);
 }
 
@@ -130,7 +130,7 @@
   opacity: .72;
 }
 
-.lyrics-details-toggle:hover,
+.lyrics-details-toggle:hover:where(:not(:disabled)),
 .lyrics-details-toggle:focus-visible,
 .lyrics-details-toggle[aria-pressed="true"] {
   opacity: 1;
@@ -267,7 +267,7 @@
   overflow: hidden;
   margin: 10px 0 0;
   color: color-mix(in srgb, var(--color-text) 62%, transparent);
-  font-size: 14px;
+  font-size: var(--fs-md);
   line-height: 1.5;
   overflow-wrap: break-word;
   text-overflow: clip;
@@ -280,7 +280,7 @@
   overflow: hidden;
   margin: 7px 0 0;
   color: color-mix(in srgb, var(--color-text) 42%, var(--color-muted));
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   line-height: 1.45;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -354,15 +354,15 @@
   -ms-overflow-style: none;
   -webkit-mask-image: linear-gradient(
     to bottom,
-    transparent 0,
-    #000 clamp(48px, 7vh, 80px),
+    transparent clamp(40px, 5vh, 56px),
+    #000 clamp(92px, 12vh, 124px),
     #000 calc(100% - clamp(44px, 8vh, 84px)),
     transparent 100%
   );
   mask-image: linear-gradient(
     to bottom,
-    transparent 0,
-    #000 clamp(48px, 7vh, 80px),
+    transparent clamp(40px, 5vh, 56px),
+    #000 clamp(92px, 12vh, 124px),
     #000 calc(100% - clamp(44px, 8vh, 84px)),
     transparent 100%
   );
@@ -399,7 +399,7 @@
   padding: 8px 12px;
   border: 1px solid
     color-mix(in srgb, var(--color-primary) 23%, var(--color-border));
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background:
     color-mix(in srgb, var(--color-surface-elevated) 88%, transparent);
   color: color-mix(in srgb, var(--color-text) 82%, transparent);
@@ -417,7 +417,7 @@
     transform var(--duration-normal) var(--ease-out);
 }
 
-.lyrics-follow-button:hover {
+.lyrics-follow-button:hover:where(:not(:disabled)) {
   border-color:
     color-mix(in srgb, var(--color-primary) 44%, var(--color-border));
   opacity: 1;
@@ -451,7 +451,7 @@
   margin: 0;
   padding: clamp(9px, 1.15vh, 13px) 18px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--lyrics-line-far);
   font-size: clamp(23px, 2.08vw, 37px);
@@ -478,7 +478,7 @@
   width: 3px;
   content: "";
   pointer-events: none;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--color-primary);
   box-shadow: 0 0 14px
     color-mix(in srgb, var(--color-primary) 48%, transparent);

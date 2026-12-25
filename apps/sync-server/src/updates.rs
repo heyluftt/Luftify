@@ -23,11 +23,21 @@ use tokio_util::io::ReaderStream;
 /// Installers are ~20–40 MB; this leaves room without inviting abuse.
 const MAX_UPLOAD_BYTES: usize = 300 * 1024 * 1024;
 const MAX_MANIFEST_BYTES: usize = 64 * 1024;
+// desktop releases moved to GitHub with this version
+const DESKTOP_SINCE: [u64; 3] = [0, 1, 43];
 
 #[derive(Clone)]
 struct Updates {
     dir: PathBuf,
     token_hash: Option<[u8; 32]>,
+    since: Option<[u64; 3]>,
+}
+
+impl Updates {
+    // an older manifest would tell apps they are current. 404 sends them to GitHub
+    fn withheld(&self, stored: Option<&[u8]>) -> bool {
+        self.since.is_some_and(|since| stored.and_then(version_of) < Some(since))
+    }
 }
 
 pub fn router() -> Router {
@@ -46,15 +56,15 @@ pub fn router() -> Router {
     if token_hash.is_none() {
         tracing::info!("update uploads disabled (LUFTIFY_UPDATE_TOKEN not set)");
     }
-    let channel = |dir: PathBuf| {
+    let channel = |dir: PathBuf, since| {
         Router::new()
             .route("/latest.json", get(manifest).put(upload_manifest))
             .route("/files/{name}", get(download).put(upload_file))
-            .with_state(Updates { dir, token_hash })
+            .with_state(Updates { dir, token_hash, since })
     };
     Router::new()
-        .nest("/updates/android", channel(dir.join("android")))
-        .nest("/updates", channel(dir))
+        .nest("/updates/android", channel(dir.join("android"), None))
+        .nest("/updates", channel(dir, Some(DESKTOP_SINCE)))
         .layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES))
 }
 
@@ -76,11 +86,21 @@ fn valid_name(name: &str) -> bool {
 }
 
 async fn manifest(State(state): State<Updates>) -> Response {
-    match tokio::fs::read(state.dir.join("latest.json")).await {
-        Ok(bytes) => ([(header::CONTENT_TYPE, "application/json"), (header::CACHE_CONTROL, "no-cache")], bytes).into_response(),
-        // No release yet: the updater reads 204 as "nothing new".
-        Err(_) => StatusCode::NO_CONTENT.into_response(),
+    let stored = tokio::fs::read(state.dir.join("latest.json")).await.ok();
+    if state.withheld(stored.as_deref()) {
+        return StatusCode::NOT_FOUND.into_response();
     }
+    match stored {
+        Some(bytes) => ([(header::CONTENT_TYPE, "application/json"), (header::CACHE_CONTROL, "no-cache")], bytes).into_response(),
+        // No release yet: the updater reads 204 as "nothing new".
+        None => StatusCode::NO_CONTENT.into_response(),
+    }
+}
+
+fn version_of(manifest: &[u8]) -> Option<[u64; 3]> {
+    let value: Value = serde_json::from_slice(manifest).ok()?;
+    let mut parts = value.get("version")?.as_str()?.split('.').map(|part| part.parse().ok());
+    Some([parts.next()??, parts.next()??, parts.next()??])
 }
 
 async fn download(State(state): State<Updates>, UrlPath(name): UrlPath<String>) -> Response {
@@ -219,6 +239,20 @@ mod tests {
         assert!(manifest_files(escape).is_none());
         assert!(manifest_files(br#"{"version":"1","platforms":{}}"#).is_none());
         assert!(!valid_name("../x") && !valid_name(".hidden") && valid_name("Luftify_0.1.2_x64-setup.exe"));
+    }
+
+    #[test]
+    fn desktop_manifests_from_before_github_are_withheld() {
+        let channel = |since| Updates { dir: PathBuf::new(), token_hash: None, since };
+        let desktop = channel(Some(DESKTOP_SINCE));
+        assert!(desktop.withheld(Some(br#"{"version":"0.1.36","platforms":{}}"#)));
+        assert!(desktop.withheld(Some(b"kaputt")));
+        assert!(desktop.withheld(None));
+        assert!(!desktop.withheld(Some(br#"{"version":"0.1.43"}"#)));
+        assert!(!desktop.withheld(Some(br#"{"version":"0.2.0"}"#)));
+        let android = channel(None);
+        assert!(!android.withheld(Some(br#"{"version":"0.1.2"}"#)));
+        assert!(!android.withheld(None));
     }
 
     #[test]

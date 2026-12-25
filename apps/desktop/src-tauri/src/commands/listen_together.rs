@@ -89,6 +89,7 @@ pub async fn listen_together_status(
 
 #[tauri::command]
 pub async fn listen_together_create_room(
+    queue_name: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<ListenTogetherStatus, CommandError> {
     load_profile(&state).await?;
@@ -96,7 +97,7 @@ pub async fn listen_together_create_room(
     state.friends.stop_listen_along(None).await;
     let status = state
         .listen_together
-        .create_room()
+        .create_room(queue_name)
         .await
         .map_err(CommandError::internal)?;
     state.friends.announce_room();

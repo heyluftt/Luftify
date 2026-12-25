@@ -50,7 +50,7 @@ export function DevicesPanel() {
       {devices.data?.length ? <ul>{devices.data.map((device) => <li key={device.id}>
         <Smartphone size={16} aria-hidden="true" />
         <span><b>{device.label}</b><small>{device.lastSeenMs ? t("devices.seen", { ago: playedAgo(device.lastSeenMs) }) : t("devices.added", { date: friendsSince(device.createdAtMs) })}</small></span>
-        <button type="button" className="friends-icon-button" disabled={remove.isPending} onClick={() => remove.mutate(device.id)}
+        <button type="button" className="icon-button" disabled={remove.isPending} onClick={() => remove.mutate(device.id)}
           title={t("devices.removeLabel", { name: device.label })} aria-label={t("devices.removeLabel", { name: device.label })}><X size={15} aria-hidden="true" /></button>
       </li>)}</ul> : <p className="recovery-muted">{t("devices.none")}</p>}
     </div>

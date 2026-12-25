@@ -1,5 +1,6 @@
 import type { EntitySummary, MediaItem } from "@luft/protocol-types";
 import { useQuery } from "@tanstack/react-query";
+import { t } from "../../i18n";
 import { desktopApi } from "../../services/desktopApi";
 
 const RELEASE_RADAR_REQUEST = { offset: 0, limit: 50 } as const;
@@ -39,7 +40,7 @@ export function releasesFromTracks(tracks: MediaItem[]): EntitySummary[] {
     return [{
       uri,
       name,
-      subtitle: artists ? `Neu von ${artists}` : "Neu für dich",
+      subtitle: artists ? t("home.release.newFrom", { artists }) : t("home.release.newForYou"),
       ...(track.coverUri ? { coverUri: track.coverUri } : {}),
     }];
   });

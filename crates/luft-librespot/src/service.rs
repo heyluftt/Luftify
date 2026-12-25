@@ -109,7 +109,7 @@ const CONTEXT_RESOLVE_TIMEOUT: Duration = Duration::from_secs(8);
 const QUEUE_HYDRATE_TRACK_TIMEOUT: Duration = Duration::from_millis(1_800);
 const PREVIOUS_RESTART_MS: u64 = 3_000;
 const DEVICE_NAME: &str = "Luftify";
-const AUDIO_CACHE_LIMIT_BYTES: u64 = 256 * 1024 * 1024;
+const AUDIO_CACHE_LIMIT_BYTES: u64 = 1024 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -162,6 +162,7 @@ struct PlaybackSnapshot {
     startup_play_generation: u64,
     load_intent_epoch: u64,
     pending_session_recovery: Option<(u64, SessionRecoverySnapshot)>,
+    gave_up_load: Option<recovery_load::GaveUp>,
     last_transport_load_sent_at: Option<Instant>,
     expected_track_uri: Option<String>,
     expected_item: Option<MediaItem>,
@@ -204,6 +205,7 @@ impl Default for PlaybackSnapshot {
             startup_play_generation: 0,
             load_intent_epoch: 0,
             pending_session_recovery: None,
+            gave_up_load: None,
             last_transport_load_sent_at: None,
             expected_track_uri: None,
             expected_item: None,
@@ -313,6 +315,7 @@ impl LibrespotService {
     #[must_use]
     pub fn new(cache_dir: PathBuf) -> Arc<Self> {
         crate::key_budget::attach(&cache_dir);
+        crate::kept_keys::attach(&cache_dir);
         let credentials_present = credentials_exist(&cache_dir);
         let initial = if credentials_present {
             LibrespotStatus {

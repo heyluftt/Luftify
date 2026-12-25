@@ -2,6 +2,7 @@ import { t } from "../../i18n";
 import type { EntitySummary, Page } from "@luft/protocol-types";
 import { useEffect, useMemo, useState } from "react";
 import type { PlaylistUsage } from "../../types/tauri";
+import { StateView } from "../../components/ui/StateView";
 import { matchesEveryWord } from "../textMatch";
 import { LibraryLoadMore } from "./LibraryLoadMore";
 import {
@@ -157,12 +158,9 @@ export function PlaylistsSection({
 
       {data ? (
         items.length === 0 && !liked ? (
-          <div className="library-empty">
-            <p>{t("libraryUi.emptyPlaylists")}</p>
-          </div>
+          <StateView compact title={t("libraryUi.emptyPlaylists")} />
         ) : visible.length === 0 && !showLiked ? (
-          <div className="library-empty">
-            <p>{query.trim() ? t("libraryUi.noMatch", { query: query.trim() }) : t("libraryUi.emptyPlaylists")}</p>
+          <StateView compact title={query.trim() ? t("libraryUi.noMatch", { query: query.trim() }) : t("libraryUi.emptyPlaylists")}>
             <button
               type="button"
               className="text-button"
@@ -174,7 +172,7 @@ export function PlaylistsSection({
             >
               {t("libraryUi.clearFilter")}
             </button>
-          </div>
+          </StateView>
         ) : (
           <>
             {view === "grid" ? (

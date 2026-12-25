@@ -183,12 +183,6 @@
   color: var(--text);
 }
 
-.audio-quick-engine-note {
-  color: var(--text-2);
-  font-size: var(--fs-xs);
-  line-height: 1.45;
-}
-
 .audio-quick-footer {
   display: flex;
   align-items: center;

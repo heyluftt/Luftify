@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { Folder, FolderPlus, Play, RefreshCw, Search, X } from "lucide-react";
+import { Folder, FolderPlus, HardDrive, Play, RefreshCw, Search, SearchX, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import { StateView } from "../components/ui/StateView";
 import { t } from "../i18n";
 import { useRoomTransport } from "../features/listen-together/roomTransport";
 import { addLocalMusicFolders, listLocalMusic, localTrackFolder, removeLocalMusicFolder, useLocalPlayback } from "../features/local-music/localMusic";
@@ -63,7 +64,7 @@ export function LocalMusicPage() {
         <div className="library-heading-main">
           <h1>{t("localMusic.title")}</h1>
         </div>
-        <div className="local-music-actions">
+        <div className="page-heading-actions">
           <button type="button" className="secondary-button" disabled={folderBusy} onClick={() => void changeFolders()}>
             <FolderPlus size={16} aria-hidden="true" />
             {t("localMusic.addFolders")}
@@ -96,10 +97,10 @@ export function LocalMusicPage() {
           ))}
         </ul>
       )}
-      {folderError && <p role="alert">{t("localMusic.folderError")}</p>}
+      {folderError && <StateView compact kind="error" title={t("localMusic.folderError")} />}
 
       <div className="local-music-toolbar">
-        <label className="local-music-search">
+        <label className="ds-field local-music-search">
           <Search size={17} aria-hidden="true" />
           <input
             type="search"
@@ -115,10 +116,21 @@ export function LocalMusicPage() {
         {data && <span className="count-label" aria-live="polite">{t("localMusic.count", { n: filtered.length })}</span>}
       </div>
 
-      {isLoading && <p role="status">{t("library.loading")}</p>}
-      {isError && <p role="alert">{t("localMusic.scanError")}</p>}
-      {data && !filtered.length && <p>{t(search.trim() ? "localMusic.noResults" : "localMusic.empty")}</p>}
-      {inRoom && <p>{t("localMusic.room")}</p>}
+      {inRoom && <StateView compact title={t("localMusic.room")} />}
+      {isLoading && <StateView kind="loading" title={t("library.loading")} />}
+      {isError && <StateView kind="error" icon={HardDrive} title={t("localMusic.scanError")} onRetry={() => void refetch()} />}
+      {data && !filtered.length && (search.trim()
+        ? <StateView icon={SearchX} title={t("localMusic.noResults")} />
+        : (
+          <StateView icon={HardDrive} title={t("localMusic.emptyTitle")} detail={t("localMusic.empty")}>
+            {!data.folders.length && (
+              <button type="button" className="primary-button" disabled={folderBusy} onClick={() => void changeFolders()}>
+                <FolderPlus size={16} aria-hidden="true" />
+                {t("localMusic.addFolders")}
+              </button>
+            )}
+          </StateView>
+        ))}
 
       {!!filtered.length && (
         <ul className="local-music-list">

@@ -5,6 +5,8 @@ import { t } from "../../i18n";
 import { LISTENING_OVERVIEW_QUERY_KEY } from "../analytics/useListeningOverview";
 import { desktopApi } from "../../services/desktopApi";
 import { RECENTLY_PLAYED_QUERY_KEY } from "../recent/recentApi";
+import { SpotifyHistoryImport } from "./SpotifyHistoryImport";
+import { SPOTIFY_HISTORY_QUERY_KEY } from "./spotifyHistory";
 
 export function ListeningAnalyticsSettings({
   enabled,
@@ -20,6 +22,7 @@ export function ListeningAnalyticsSettings({
     onSuccess: async () => {
       setConfirmClear(false);
       client.setQueryData(RECENTLY_PLAYED_QUERY_KEY, []);
+      void client.invalidateQueries({ queryKey: SPOTIFY_HISTORY_QUERY_KEY });
       await client.invalidateQueries({
         queryKey: [LISTENING_OVERVIEW_QUERY_KEY],
       });
@@ -92,6 +95,8 @@ export function ListeningAnalyticsSettings({
           </div>
         )}
       </div>
+
+      <SpotifyHistoryImport />
 
       {clear.isSuccess && (
         <p className="settings-analytics-status success" role="status">

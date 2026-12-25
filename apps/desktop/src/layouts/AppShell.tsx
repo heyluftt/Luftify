@@ -108,7 +108,7 @@ export function AppShell() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const runtimeAudioSettings = getRuntimeAudioControlSettings();
-      const target = event.target as HTMLElement | null;
+      const target = event.target instanceof Element ? event.target : null;
       const editing = target?.matches("input, textarea, [contenteditable='true']") ?? false;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -253,7 +253,7 @@ export function AppShell() {
           >
             <Search size={17} />
             <span>{location.pathname === "/search" ? t("command.short") : t("command.searchOrRun")}</span>
-            <kbd>Ctrl K</kbd>
+            <kbd>{t("key.ctrl")} K</kbd>
           </button>
           <div className="topbar-balance"><NoticeCenter /></div>
         </div>

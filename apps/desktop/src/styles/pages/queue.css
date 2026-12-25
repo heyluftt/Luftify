@@ -56,14 +56,14 @@
 
 .queue-panel-close {
   display: grid;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   place-items: center;
   border-radius: 50%;
   color: var(--text-2);
 }
 
-.queue-panel-close:hover {
+.queue-panel-close:hover:where(:not(:disabled)) {
   background: var(--fill-2);
   color: var(--text);
 }
@@ -159,7 +159,7 @@
   color: var(--text-2);
 }
 
-.queue-row-play:hover {
+.queue-row-play:hover:where(:not(:disabled)) {
   background: var(--fill-2);
   color: var(--text);
 }
@@ -273,7 +273,7 @@
 .queue-track-skeleton > span {
   display: block;
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   background:
     linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--text) 6%, transparent) 50%, transparent 70%) 0 0 / 300% 100%,
     var(--fill-2);
@@ -340,7 +340,7 @@ body.queue-reorder-active {
 }
 
 .queue-track-list.is-reordering .queue-track-row {
-  transition: translate 220ms var(--ease-out);
+  transition: translate var(--duration-normal) var(--ease-out);
 }
 
 /* Only the dragged row looks hovered while the others move under the pointer. */
@@ -374,12 +374,12 @@ body.queue-reorder-active {
 
 /* Follows the pointer without lag. */
 .queue-track-list.is-reordering .queue-track-row.is-dragging {
-  transition: scale 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  transition: scale var(--duration-normal) var(--ease-out), box-shadow var(--duration-normal) var(--ease-out);
 }
 
 /* Glides into the gap and comes down. */
 .queue-track-list.is-reordering .queue-track-row.is-dropping {
-  transition: translate 200ms var(--ease-out), scale 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+  transition: translate var(--duration-normal) var(--ease-out), scale var(--duration-normal) var(--ease-out), box-shadow var(--duration-normal) var(--ease-out);
   box-shadow: none;
   scale: 1;
 }
@@ -438,56 +438,11 @@ body.queue-reorder-active {
 
 /* ---------- Feedback ---------- */
 .queue-feedback {
-  display: flex;
   min-height: 260px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-2);
-  padding: var(--sp-8) var(--sp-5);
-  text-align: center;
-}
-
-.queue-feedback-icon {
-  color: var(--text-3);
-}
-
-.queue-feedback-title {
-  font-size: var(--fs-h3);
-}
-
-.queue-feedback-copy {
-  max-width: 320px;
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-}
-
-.queue-refresh-button {
-  display: inline-flex;
-  min-height: 32px;
-  align-items: center;
-  gap: 6px;
-  padding: 0 var(--sp-3);
-  border-radius: var(--r-full);
-  background: var(--fill-2);
-  color: var(--text);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-semibold);
-}
-
-.queue-refresh-button:hover:not(:disabled) {
-  background: var(--fill-3);
-}
-
-.queue-clear-button {
-  min-height: 28px;
-  background: transparent;
-  color: var(--text-2);
-  font-size: var(--fs-xs);
+  padding-inline: var(--sp-5);
 }
 
 .queue-clear-button:hover:not(:disabled) {
-  background: var(--fill-1);
   color: var(--danger);
 }
 
@@ -503,24 +458,6 @@ body.queue-reorder-active {
 }
 
 /* ---------- Queue page ---------- */
-.queue-page {
-  max-width: 1080px;
-}
-
-.queue-page-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--sp-4);
-  margin-bottom: var(--sp-8);
-}
-
-.queue-page-heading h1 {
-  font-size: var(--fs-h1);
-  letter-spacing: var(--tracking-title);
-}
-
 .queue-section {
   margin-bottom: var(--sp-8);
 }

@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
 import { memo, useCallback, useState } from "react";
+import { StateView } from "../../components/ui/StateView";
 import { DiscoveryTrack } from "./DiscoveryTrack";
 import { t } from "../../i18n";
 import { playbackCommands } from "../playback/playbackCommands";
@@ -62,9 +63,9 @@ export const DiscoverySection = memo(function DiscoverySection({ analyticsEnable
     </div>
     {(!analyticsEnabled || !localReady) && <p className="discovery-note">{t(!analyticsEnabled ? "discovery.analytics" : "discovery.libre")}</p>}
     <div role="status" aria-live="polite">
-      {storageError && <p>{t("discovery.storageError")}</p>}
-      {result.isError && <p>{t("discovery.error")}</p>}
-      {result.data && !result.data.picks.length && <p>{t(result.data.noProfile ? "discovery.noProfile" : "discovery.empty")}</p>}
+      {storageError && <StateView compact kind="error" title={t("discovery.storageError")} />}
+      {result.isError && <StateView compact kind="error" title={t("discovery.error")} onRetry={generate} />}
+      {result.data && !result.data.picks.length && <StateView compact title={t(result.data.noProfile ? "discovery.noProfile" : "discovery.empty")} />}
     </div>
     {ready && !mixes.length && !result.isFetching && !result.data && <p className="discovery-note">{t("discovery.firstMix")}</p>}
     <MixShelf selected={selected} onSelect={(id) => setSelected(selected === id ? undefined : id)}

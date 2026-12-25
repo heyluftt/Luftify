@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AudioLines, Blocks, ChevronRight, MicVocal, type LucideIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { StateView } from "../components/ui/StateView";
 import { t } from "../i18n";
 import { desktopApi } from "../services/desktopApi";
 
@@ -36,7 +37,7 @@ export function ModulesPage() {
       <div className="page-heading"><h1>{t("modules.title")}</h1></div>
       <section className="section-block">
         <div className="section-title"><h2>{t("modules.installed")}</h2></div>
-        {modules.isSuccess && items.length === 0 && <p className="empty-inline">{t("modules.empty")}</p>}
+        {modules.isSuccess && items.length === 0 && <StateView compact title={t("modules.empty")} />}
         <div className="module-grid">
           {items.map((module) => {
             const Icon = MODULE_ICONS[module.manifest.id] ?? Blocks;

@@ -127,7 +127,7 @@ async fn repair_placeholder_tracks(
     repaired
 }
 
-fn analytics_snapshot(item: MediaItem) -> TrackSnapshot {
+pub(crate) fn analytics_snapshot(item: MediaItem) -> TrackSnapshot {
     TrackSnapshot {
         uri: item.uri,
         item_type: match item.item_type {

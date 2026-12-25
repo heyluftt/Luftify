@@ -9,18 +9,36 @@
   animation: ds-fade-up var(--duration-normal) var(--ease-out) both;
 }
 
+/* forms and tools read better narrow, but start at the same left edge */
+:is(.audio-control-page, .diagnostics-page, .listen-together-page, .modules-page, .queue-page) > * {
+  max-width: var(--content-narrow);
+}
+
 .page-heading {
   display: grid;
-  gap: var(--sp-2);
-  margin-bottom: var(--sp-8);
+  min-height: 36px;
+  align-content: center;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-6);
+}
+
+.page-heading + .section-block {
+  margin-top: 0;
 }
 
 .page-heading.split {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--sp-4) var(--sp-6);
+  gap: var(--sp-3) var(--sp-6);
+}
+
+.page-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
 }
 
 .page-heading h1 {
@@ -33,8 +51,8 @@
 .page-heading p {
   max-width: var(--reading-width);
   color: var(--text-2);
-  font-size: var(--fs-md);
-  line-height: 1.55;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
 }
 
 .eyebrow {
@@ -170,7 +188,7 @@
 }
 
 .icon-button:hover:not(:disabled) {
-  background: var(--fill-1);
+  background: var(--fill-2);
   color: var(--text);
 }
 
@@ -218,7 +236,14 @@
 }
 
 .ds-field:focus-within,
-.search-field:focus-within {
+.search-field:focus-within,
+.sidebar-library-search:focus-within,
+.track-playlist-search:focus-within,
+.friends-search-field:focus-within,
+.friends-list-search:focus-within,
+.library-filter:focus-within,
+.playlist-track-search:focus-within,
+.shared-queue-filter:focus-within {
   background: var(--fill-3);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 22%, transparent);
   color: var(--text);
@@ -252,8 +277,8 @@
   color: var(--text-2);
 }
 
-.ds-field button:hover,
-.search-field button:hover {
+.ds-field button:hover:where(:not(:disabled)),
+.search-field button:hover:where(:not(:disabled)) {
   background: var(--fill-2);
   color: var(--text);
 }
@@ -305,7 +330,7 @@ input[type="number"] {
   white-space: nowrap;
 }
 
-.ds-chip:hover {
+.ds-chip:hover:where(:not(:disabled)) {
   background: var(--fill-3);
 }
 
@@ -339,7 +364,7 @@ input[type="number"] {
   font-weight: var(--fw-medium);
 }
 
-.ds-segmented > button:hover {
+.ds-segmented > button:hover:where(:not(:disabled)) {
   color: var(--text);
 }
 

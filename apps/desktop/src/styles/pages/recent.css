@@ -116,7 +116,7 @@
 
 .recent-track-meta small {
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--fill-2);
   font-size: var(--fs-2xs);
   font-weight: var(--fw-semibold);
@@ -136,7 +136,7 @@
 
 .recent-track:hover .recent-track-more,
 .recent-track:focus-within .recent-track-more { opacity: 1; }
-.recent-track-more:hover { background: var(--fill-2); color: var(--text); }
+.recent-track-more:hover:where(:not(:disabled)) { background: var(--fill-2); color: var(--text); }
 .recent-track-more:focus-visible { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {

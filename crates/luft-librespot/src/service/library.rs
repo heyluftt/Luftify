@@ -114,6 +114,12 @@ impl LibrespotService {
             .flatten()
     }
 
+    /// None: no session or no answer
+    pub async fn resolve_tracks_metadata(&self, uris: &[String]) -> Option<std::collections::HashMap<String, MediaItem>> {
+        let session = self.session_clone().await.ok()?;
+        crate::metadata_batch::tracks_in_passing(&session, uris).await
+    }
+
     pub async fn get_lyrics(&self, uri: &str) -> Result<Option<crate::TrackLyrics>, ProviderError> {
         self.ensure_ready().await?;
         let session = self.session_clone().await?;

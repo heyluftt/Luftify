@@ -127,7 +127,7 @@ export function QueuePanel() {
 
   const motionClass = open ? "is-open" : "is-closing";
 
-  const content = inRoom && room ? <SharedQueuePanel key={room.roomId} status={room} /> : localSelection ? (
+  const content = inRoom && room ? <SharedQueuePanel key={room.roomId} status={room} compact /> : localSelection ? (
     <LocalQueueContent selection={localSelection} compact />
   ) : !connected ? (
     <QueueFeedback kind="connecting" compact />

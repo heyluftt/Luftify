@@ -121,11 +121,30 @@ fn update(app: &AppHandle, patch: impl FnOnce(&mut TrayView)) {
     let Some(state) = app.try_state::<TrayState>() else {
         return;
     };
+    {
+        let mut inner = state
+            .inner
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let before = inner.view.clone();
+        patch(&mut inner.view);
+        if inner.view == before {
+            return;
+        }
+    }
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || apply(&handle));
+}
+
+// main thread only: menu calls from elsewhere wait for it, a held lock would deadlock
+fn apply(app: &AppHandle) {
+    let Some(state) = app.try_state::<TrayState>() else {
+        return;
+    };
     let mut inner = state
         .inner
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
-    patch(&mut inner.view);
     let view = inner.view.clone();
     let rebuild = inner
         .items

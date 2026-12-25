@@ -16,6 +16,8 @@ pub struct Marker {
     /// The longest unresponsive stretch that recovered.
     #[serde(default)]
     pub longest_hang_ms: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page_silent_since_ms: Option<i64>,
     /// Where a panic happened, if one did; never the payload with user data.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub panic: Option<String>,

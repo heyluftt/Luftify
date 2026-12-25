@@ -181,7 +181,7 @@ export function HomePage() {
 
   return (
     <div className="page home-page">
-      <header className="home-welcome">
+      <header className="page-heading split home-welcome">
         <h1>{greeting}</h1>
         {!connected && (
           <StatusBadge

@@ -51,7 +51,7 @@ export function ProfileMenu({ items }: { items: ProfileMenuItem[] }) {
   }, [open]);
 
   return <>
-    <button ref={button} type="button" className="friends-icon-button profile-menu-button" aria-haspopup="menu" aria-expanded={open}
+    <button ref={button} type="button" className="icon-button profile-menu-button" aria-haspopup="menu" aria-expanded={open}
       title={t("friendProfile.more")} aria-label={t("friendProfile.more")} onClick={() => { setPosition(null); setOpen(!open); }}>
       <MoreHorizontal size={18} aria-hidden="true" />
     </button>

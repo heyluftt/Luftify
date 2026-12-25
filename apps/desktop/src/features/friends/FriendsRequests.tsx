@@ -27,9 +27,9 @@ function IncomingRequest({ request, controls, disabled }: { request: FriendReque
     <div className="friends-person-copy"><strong>{request.profile.displayName}</strong><small className="friends-mono">{request.profile.friendCode}</small></div>
     <div className="friends-row-actions"><button type="button" className="primary-button" disabled={disabled}
       onClick={() => controls.send({ type: "action", action: { type: "respondRequest", requestId: request.id, accept: true } })}><Check size={15} aria-hidden="true" />{t("friends.accept")}</button>
-      <button type="button" className="friends-icon-button" title={t("friends.reject")} aria-label={t("friends.rejectRequest", { name: request.profile.displayName })} disabled={disabled}
+      <button type="button" className="icon-button" title={t("friends.reject")} aria-label={t("friends.rejectRequest", { name: request.profile.displayName })} disabled={disabled}
         onClick={() => controls.send({ type: "action", action: { type: "respondRequest", requestId: request.id, accept: false } })}><X size={18} aria-hidden="true" /></button>
-      <button type="button" className="friends-icon-button" title={t("friends.block")} aria-label={`${t("friends.block")}: ${request.profile.displayName}`} disabled={disabled}
+      <button type="button" className="icon-button" title={t("friends.block")} aria-label={`${t("friends.block")}: ${request.profile.displayName}`} disabled={disabled}
         onClick={() => setBlock(true)}><ShieldBan size={17} aria-hidden="true" /></button>
     </div>
   </div>{block && <div className="friends-confirm" role="group" aria-label={t("friends.confirmAction")}><p>{t("friends.blockConfirm", { name: request.profile.displayName })}</p>
@@ -51,7 +51,7 @@ export function FriendsInvitations({ snapshot, controls, disabled }: { snapshot:
           : t("friends.invitationExpiry", { n: Math.max(1, Math.ceil((invitation.expiresAtMs - Date.now()) / 60_000)) })}</small></div>
       <div className="friends-row-actions"><button type="button" className="primary-button" disabled={disabled || controls.pending}
         onClick={() => controls.send({ type: "acceptInvite", invitationId: invitation.id }, () => navigate("/listen"))}>{t("friends.joinInvite")}</button>
-        <button type="button" className="friends-icon-button" disabled={disabled || controls.pending} title={t("friends.dismissInvite")} aria-label={t("friends.dismissInviteFrom", { name: invitation.from.displayName })}
+        <button type="button" className="icon-button" disabled={disabled || controls.pending} title={t("friends.dismissInvite")} aria-label={t("friends.dismissInviteFrom", { name: invitation.from.displayName })}
           onClick={() => controls.send({ type: "dismissInvite", invitationId: invitation.id })}><X size={18} aria-hidden="true" /></button></div>
     </li>)}</ul>
     <p className="friends-muted">{t("friends.invitationPlaybackHint")}</p>

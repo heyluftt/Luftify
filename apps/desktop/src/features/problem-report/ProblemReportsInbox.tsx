@@ -13,7 +13,7 @@ export function ProblemReportsInbox({ disabled }: { disabled: boolean }) {
   return <div className="report-inbox">
     <div className="report-inbox-heading">
       <h3>{t("report.inbox")}{list.length > 0 && <span className="friends-count">{list.length}</span>}</h3>
-      <button type="button" className="friends-icon-button" disabled={disabled || reports.isFetching} onClick={() => void reports.refetch()}
+      <button type="button" className="icon-button" disabled={disabled || reports.isFetching} onClick={() => void reports.refetch()}
         title={t("report.inboxRefresh")} aria-label={t("report.inboxRefresh")}><RefreshCw size={15} aria-hidden="true" /></button>
     </div>
     {reports.isError && <small className="friends-inline-error" role="alert">{friendsErrorText(reports.error)}</small>}
@@ -47,7 +47,7 @@ function ReportItem({ report, disabled }: { report: ProblemReportSummary; disabl
       </button>
       : <small className="report-item-none">{t("report.inboxNoDetails")}</small>}
     {open && <div className="report-item-details">
-      {details && <button type="button" className="friends-icon-button" title={t(copied ? "report.inboxCopied" : "report.inboxCopy")} aria-label={t(copied ? "report.inboxCopied" : "report.inboxCopy")}
+      {details && <button type="button" className="icon-button" title={t(copied ? "report.inboxCopied" : "report.inboxCopy")} aria-label={t(copied ? "report.inboxCopied" : "report.inboxCopy")}
         onClick={async () => { try { await navigator.clipboard.writeText(details); setCopied(true); } catch { setCopied(false); } }}>
         {copied ? <Check size={15} aria-hidden="true" /> : <ClipboardCopy size={15} aria-hidden="true" />}
       </button>}

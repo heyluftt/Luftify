@@ -16,6 +16,11 @@ pub fn set_window_idle(window: tauri::WebviewWindow, idle: bool) {
 }
 
 #[tauri::command]
+pub async fn page_alive() {
+    crate::session_guard::page_alive();
+}
+
+#[tauri::command]
 pub fn dismiss_previous_session(state: State<'_, AppState>) {
     state.session.dismiss();
 }

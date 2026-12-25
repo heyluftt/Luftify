@@ -167,8 +167,8 @@
     contrast(var(--lyrics-ambient-contrast))
     saturate(var(--lyrics-ambient-saturation));
   transition:
-    opacity 520ms ease,
-    transform 720ms cubic-bezier(.2, .75, .24, 1);
+    opacity calc(520ms * var(--motion-scale)) ease,
+    transform calc(720ms * var(--motion-scale)) cubic-bezier(.2, .75, .24, 1);
 }
 
 .lyrics-artwork-wave.wave-one {

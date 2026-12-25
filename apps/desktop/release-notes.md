@@ -1,3 +1,23 @@
+# 0.1.43
+
+- Einheitlichere Oberfläche auf allen Seiten
+- Kompaktere Seitenleiste
+- Titel auf der Startseite nicht mehr abgeschnitten
+- Songtext läuft nicht mehr unter die Umschalter
+- Fehlermeldungen mit „Erneut versuchen“
+- Einheitliche Begriffe: Warteschlange, Konto, Librespot
+- Wiedergabe läuft nach einem Internet-Ausfall von selbst weiter
+- Seltenes Einfrieren mit dem Miniplayer behoben
+- Künftige Updates installieren sich wieder direkt in der App
+- Spotify-Verlauf in die Höranalyse importieren
+- Schon gehörte Songs starten auch bei Spotify-Störungen
+- Größerer Song-Zwischenspeicher (1 GB)
+- Freunde, Nachrichten und Zusammen hören sind zurück
+- Raum: ganze Playlists und Alben abspielen oder einreihen
+- Raum: Playlists mischen
+- Raum: einzelne Songs kommen vor der Playlist dran
+- Raum-Seite aufgeräumt, laufender Song groß zu sehen
+
 # 0.1.42
 
 - Lokale Musik mit Audio-Effekten und frei wählbaren Musikordnern

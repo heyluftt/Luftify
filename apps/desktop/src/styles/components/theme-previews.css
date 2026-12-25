@@ -8,7 +8,7 @@
   grid-template-rows: 1fr 17px;
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 8%);
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   background: #101722;
 }
 
@@ -41,7 +41,7 @@
   left: 38%;
   width: 42%;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: rgb(167 199 255 / 36%);
   box-shadow: 0 14px 0 rgb(167 199 255 / 14%);
 }
@@ -109,7 +109,7 @@
 
 .theme-option[data-theme-option="atelier"] .theme-preview {
   border-color: rgb(78 70 55 / 20%);
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   background:
     repeating-linear-gradient(0deg, transparent 0 14px, rgb(78 70 55 / 2%) 14px 15px),
     #efe9dd;
@@ -189,7 +189,7 @@
 
 .theme-option[data-theme-option="redline"] .theme-preview {
   border-color: rgb(255 91 78 / 42%);
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   background:
     radial-gradient(ellipse 64% 72% at 84% 112%, rgb(255 126 65 / 20%), transparent 67%),
     radial-gradient(ellipse 48% 50% at 10% 108%, rgb(215 47 61 / 15%), transparent 70%),

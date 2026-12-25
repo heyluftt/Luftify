@@ -11,7 +11,7 @@ html.miniplayer-root body.miniplayer-body #root {
   background: transparent;
   opacity: var(--miniplayer-opacity, .94);
   transform-origin: top left;
-  transition: opacity 180ms ease;
+  transition: opacity var(--duration-normal) ease;
 }
 
 /* The chosen transparency is for idling over a game; under the mouse the
@@ -36,7 +36,7 @@ html.miniplayer-root body.miniplayer-body #root {
   overflow: clip;
   isolation: isolate;
   border: 1px solid color-mix(in srgb, var(--text) 11%, transparent);
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 9%, var(--canvas)), var(--canvas) 65%);
   box-shadow: 0 4px 12px rgb(0 0 0 / 24%), inset 0 1px color-mix(in srgb, var(--text) 5%, transparent);
 }
@@ -98,7 +98,7 @@ html.miniplayer-root body.miniplayer-body #root {
   width: 64px;
   height: 64px;
   border-color: color-mix(in srgb, var(--text) 12%, transparent);
-  border-radius: 12px;
+  border-radius: var(--r-md);
   box-shadow: 0 4px 12px rgb(0 0 0 / 26%);
 }
 
@@ -120,7 +120,7 @@ html.miniplayer-root body.miniplayer-body #root {
 
 .miniplayer-copy strong {
   color: var(--text);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   font-weight: 650;
   line-height: 1.35;
   letter-spacing: -.015em;
@@ -156,11 +156,11 @@ html.miniplayer-root body.miniplayer-body #root {
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--text-2);
   line-height: 1;
-  transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+  transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease, opacity var(--duration-fast) ease;
 }
 
 .miniplayer-transport svg,
@@ -198,7 +198,7 @@ html.miniplayer-root body.miniplayer-body #root {
 }
 
 .miniplayer-transport button:hover:not(:disabled):not(.miniplayer-play-button),
-.miniplayer-lists button:hover,
+.miniplayer-lists button:hover:where(:not(:disabled)),
 .miniplayer-tools button:hover:not(:disabled) {
   background: var(--fill-1);
   color: var(--text);
@@ -263,13 +263,13 @@ html.miniplayer-root body.miniplayer-body #root {
 .miniplayer-progress {
   height: 4px;
   min-height: 0;
-  border-radius: 999px;
-  transition: height 120ms ease;
+  border-radius: var(--r-full);
+  transition: height var(--duration-fast) ease;
 }
 
 .miniplayer-progress .smooth-progress-rail,
 .miniplayer-progress .smooth-progress-fill {
-  border-radius: 999px;
+  border-radius: var(--r-full);
 }
 
 .miniplayer-progress input[type="range"] {
@@ -311,7 +311,7 @@ html.miniplayer-root body.miniplayer-body #root {
   color: var(--accent);
 }
 
-.miniplayer-tools .miniplayer-close:hover {
+.miniplayer-tools .miniplayer-close:hover:where(:not(:disabled)) {
   background: color-mix(in srgb, #e45b64 16%, var(--canvas));
   color: #e45b64;
 }
@@ -330,7 +330,7 @@ html.miniplayer-root body.miniplayer-body #root {
   color: var(--text-2);
   opacity: .6;
   pointer-events: none;
-  transition: opacity 160ms ease, color 160ms ease;
+  transition: opacity var(--duration-normal) ease, color var(--duration-normal) ease;
 }
 
 .miniplayer-lock-progress {
@@ -371,7 +371,7 @@ html.miniplayer-root body.miniplayer-body #root {
   left: 86px;
   overflow: hidden;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: color-mix(in srgb, var(--bg) 86%, transparent);
   color: var(--text-2);
   font-size: 10px;
@@ -428,7 +428,7 @@ html.miniplayer-root .miniplayer-app button:focus-visible:not(:disabled) {
   height: 22px;
   margin-left: auto;
   place-items: center;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   background: transparent;
   color: var(--text-2);
 }
@@ -442,7 +442,7 @@ html.miniplayer-root .miniplayer-app button:focus-visible:not(:disabled) {
   gap: 5px;
   padding: 0 7px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r-full);
   color: var(--text-2);
 }
 
@@ -473,7 +473,7 @@ html.miniplayer-root .miniplayer-app button:focus-visible:not(:disabled) {
   .miniplayer-browse-list { scrollbar-width: auto; scrollbar-color: auto; }
   .miniplayer-browse-list::-webkit-scrollbar { width: 7px; }
   .miniplayer-browse-list::-webkit-scrollbar-track { background: transparent; }
-  .miniplayer-browse-list::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 999px; background: var(--line-strong); background-clip: padding-box; }
+  .miniplayer-browse-list::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: var(--r-full); background: var(--line-strong); background-clip: padding-box; }
   .miniplayer-browse-list::-webkit-scrollbar-thumb:hover { background-color: var(--text-2); }
   .miniplayer-browse-list::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 }
@@ -494,7 +494,7 @@ html.miniplayer-root .miniplayer-app button:focus-visible:not(:disabled) {
   align-items: center;
   gap: 9px;
   padding: 4px 6px;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--text);
   text-align: left;
@@ -520,12 +520,12 @@ html.miniplayer-root .miniplayer-app button:focus-visible:not(:disabled) {
   flex: 0 0 auto;
   color: var(--accent);
   opacity: 0;
-  transition: opacity 120ms ease;
+  transition: opacity var(--duration-fast) ease;
 }
 
 .miniplayer-queue-row:hover:not(:disabled),
 .miniplayer-playlist-row:hover:not(:disabled),
-.miniplayer-browse header > button:hover {
+.miniplayer-browse header > button:hover:where(:not(:disabled)) {
   background: var(--fill-1);
 }
 
@@ -557,13 +557,13 @@ html.miniplayer-root .miniplayer-app button:focus-visible:not(:disabled) {
   flex: 0 0 28px;
   place-items: center;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
 }
 
 .miniplayer-row-art .album-art {
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
 }
 
 .miniplayer-liked-art {
@@ -585,7 +585,7 @@ html.miniplayer-root .miniplayer-app button:focus-visible:not(:disabled) {
 }
 
 .miniplayer-row-copy strong {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 550;
 }
 
@@ -674,7 +674,7 @@ html.miniplayer-root .miniplayer-app button:focus-visible:not(:disabled) {
   color: var(--text-2);
 }
 
-.miniplayer-quick-toggles button:hover {
+.miniplayer-quick-toggles button:hover:where(:not(:disabled)) {
   border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
   color: var(--text);
 }
@@ -713,14 +713,14 @@ html.miniplayer-root .miniplayer-app button:focus-visible:not(:disabled) {
 .miniplayer-settings-intro > div { min-width: 0; flex: 1; }
 .miniplayer-settings-intro strong, .miniplayer-settings-intro small { display: block; }
 .miniplayer-settings-intro strong { font-size: var(--fs-md); font-weight: var(--fw-semibold); }
-.miniplayer-settings-intro small, .miniplayer-range-row small { margin-top: 3px; color: var(--text-2); font-size: 11px; line-height: 1.35; }
+.miniplayer-settings-intro small, .miniplayer-range-row small { margin-top: 3px; color: var(--text-2); font-size: var(--fs-2xs); line-height: 1.35; }
 .miniplayer-settings-intro .secondary-button { flex: 0 0 auto; }
 .miniplayer-range-row { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(120px, .72fr) 42px; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .miniplayer-range-row span strong, .miniplayer-range-row span small { display: block; }
 .miniplayer-range-row span strong { font-size: 12px; }
 .miniplayer-range-row input { width: 100%; accent-color: var(--accent); }
-.miniplayer-range-row output { color: var(--text-2); font-size: 11px; text-align: right; }
-.miniplayer-settings-note { margin: 0; color: var(--text-2); font-size: 11px; line-height: 1.45; }
+.miniplayer-range-row output { color: var(--text-2); font-size: var(--fs-2xs); text-align: right; }
+.miniplayer-settings-note { margin: 0; color: var(--text-2); font-size: var(--fs-2xs); line-height: 1.45; }
 .miniplayer-settings-note + .miniplayer-settings-note { margin-top: 5px; }
 
 @media (max-width: 720px) { .miniplayer-range-row { grid-template-columns: 1fr auto; } .miniplayer-range-row input { grid-column: 1 / -1; grid-row: 2; } }

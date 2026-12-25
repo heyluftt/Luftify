@@ -12,7 +12,7 @@ export function PlaylistDialog({ id, title, onClose, children }: { id: string; t
     <section ref={dialog} className="playlist-dialog" role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1}>
       <header>
         <h2 id={id}>{title}</h2>
-        <button type="button" className="friends-icon-button" onClick={onClose} title={t("playlists.close")} aria-label={t("playlists.close")}>
+        <button type="button" className="icon-button" onClick={onClose} title={t("playlists.close")} aria-label={t("playlists.close")}>
           <X size={18} aria-hidden="true" />
         </button>
       </header>

@@ -192,6 +192,29 @@ pub(crate) async fn tracks(session: &Session, uris: &[String]) -> HashMap<String
     found
 }
 
+/// batches only, nothing remembered. None: no answer
+pub(crate) async fn tracks_in_passing(session: &Session, uris: &[String]) -> Option<HashMap<String, MediaItem>> {
+    let mut found = HashMap::with_capacity(uris.len());
+    let mut missing = Vec::new();
+    for uri in uris {
+        match known(uri) {
+            Some(item) => { found.insert(uri.clone(), item); }
+            None if is_track(uri) => missing.push(uri.clone()),
+            None => {}
+        }
+    }
+    missing.sort();
+    missing.dedup();
+    if !missing.is_empty() {
+        let (batched, answered) = load_batches(session, missing).await;
+        if !answered {
+            return None;
+        }
+        found.extend(batched);
+    }
+    Some(found)
+}
+
 /// The songs a batch answered, and whether every batch got an answer at all.
 async fn load_batches(session: &Session, uris: Vec<String>) -> (HashMap<String, MediaItem>, bool) {
     let mut found = HashMap::with_capacity(uris.len());

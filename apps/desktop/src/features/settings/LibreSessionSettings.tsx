@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { LogIn, LogOut } from "lucide-react";
 import { LibrespotOutputSettings } from "./LibrespotOutputSettings";
 import { LibrespotPlaybackQuality } from "./LibrespotPlaybackQuality";
@@ -84,9 +85,11 @@ export function LibreSessionSection({
         }
         onLogin={() => { logout.reset(); login.mutate(); }}
         onLogout={() => { login.reset(); logout.mutate(); }}
-      />
-      <LibrespotAccountSwitcher
-        disabled={login.isPending || logout.isPending || status?.phase === "authenticating" || status?.phase === "connecting"}
+        switcher={(
+          <LibrespotAccountSwitcher
+            disabled={login.isPending || logout.isPending || status?.phase === "authenticating" || status?.phase === "connecting"}
+          />
+        )}
       />
       <LibrespotOutputSettings
         enabled
@@ -116,7 +119,9 @@ function LibrespotStatusPanel({
   error,
   onLogin,
   onLogout,
+  switcher,
 }: {
+  switcher: ReactNode;
   status: LibrespotStatus | undefined;
   pending: boolean;
   error: string | null;
@@ -148,6 +153,7 @@ function LibrespotStatusPanel({
         <button type="button" className="secondary-button danger" disabled={pending || !canLogout} onClick={onLogout}>
           <LogOut size={16} />{t("settings.libre.signOut")}
         </button>
+        {switcher}
       </div>
     </div>
   );

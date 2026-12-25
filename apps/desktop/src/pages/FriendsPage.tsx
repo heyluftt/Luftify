@@ -1,4 +1,4 @@
-import { Headphones, Users } from "lucide-react";
+import { Headphones, MessageCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { t } from "../i18n";
@@ -17,7 +17,6 @@ import { FriendProfileDialog } from "../features/friends/profile/FriendProfileDi
 import { OwnProfileDialog } from "../features/friends/profile/OwnProfileDialog";
 import { managesRoles } from "../features/friends/roles";
 import { friendsErrorText, useFriends, useFriendsControls } from "../features/friends/useFriends";
-import { SERVER_AVAILABLE, ServerNotice } from "../features/server/ServerNotice";
 
 type Tab = "friends" | "achievements" | "visibility" | "luft";
 type OpenProfile = { kind: "friend"; id: string } | { kind: "own"; edit: boolean } | null;
@@ -50,11 +49,13 @@ export function FriendsPage() {
   const shown = tabs.some((entry) => entry.key === tab) ? tab : "friends";
 
   return <div className="page friends-page">
-    <header className="page-heading split"><div><span className="eyebrow"><Users size={14} aria-hidden="true" />{t("friends.eyebrow")}</span><h1>{t("friends.title")}</h1><p>{t("friends.subtitle")}</p></div>
-      <Link className="secondary-button" to="/listen"><Headphones size={17} aria-hidden="true" />{t("nav.listenTogether")}</Link>
+    <header className="page-heading split"><h1>{t("friends.title")}</h1>
+      <div className="page-heading-actions">
+        <Link className="secondary-button" to="/messages"><MessageCircle size={16} aria-hidden="true" />{t("chat.title")}</Link>
+        <Link className="secondary-button" to="/listen"><Headphones size={16} aria-hidden="true" />{t("nav.listenTogether")}</Link>
+      </div>
     </header>
-    <ServerNotice />
-    {error && !open && SERVER_AVAILABLE && <p className="friends-feedback" role="alert">{error}</p>}
+    {error && !open && <p className="friends-feedback" role="alert">{error}</p>}
     {mutation.isSuccess && mutation.variables?.type === "invite" && !open && <p className="friends-feedback" data-success="true" role="status">{t("friends.inviteSent")}</p>}
     {query.isPending && <p className="friends-muted" role="status">{t("friends.loading")}</p>}
     {status && !snapshot && <FriendsActivation status={status} controls={controls} />}

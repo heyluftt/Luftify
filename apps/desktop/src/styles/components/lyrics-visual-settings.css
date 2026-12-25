@@ -94,7 +94,7 @@
 
 .lyrics-visual-preview[data-mode="pulse"] .lyrics-visual-preview-aura {
   width: 64px;
-  border-radius: 22px;
+  border-radius: var(--r-xl);
   background:
     conic-gradient(
       var(--color-primary),
@@ -278,7 +278,7 @@
     box-shadow var(--duration-fast) ease;
 }
 
-.lyrics-visual-mode-option:hover {
+.lyrics-visual-mode-option:hover:where(:not(:disabled)) {
   background: var(--fill-2);
 }
 

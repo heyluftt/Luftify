@@ -6,7 +6,10 @@ use std::{
 use chrono::Utc;
 use luft_audio::{DspSettings, LoudnessNormalization, PlayerSetup, StreamingQuality};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
-use sqlx::{SqlitePool, sqlite::SqliteConnectOptions};
+use sqlx::{
+    Executor, SqlitePool,
+    sqlite::{SqliteConnectOptions, SqlitePoolOptions},
+};
 use thiserror::Error;
 use tokio::sync::OnceCell;
 
@@ -355,8 +358,18 @@ impl Database {
         let options = SqliteConnectOptions::new()
             .filename(path)
             .create_if_missing(true)
-            .foreign_keys(true);
-        let pool = SqlitePool::connect_with(options).await?;
+            .foreign_keys(true)
+            .pragma("cache_size", "-16000");
+        // all connections share one page budget, idle ones give theirs back
+        let pool = SqlitePoolOptions::new()
+            .after_release(|connection, _| {
+                Box::pin(async move {
+                    connection.execute("PRAGMA shrink_memory").await?;
+                    Ok(true)
+                })
+            })
+            .connect_with(options)
+            .await?;
         migrate(&pool).await?;
         Ok(Self { pool })
     }

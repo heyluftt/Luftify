@@ -1,4 +1,5 @@
 import type { PlaylistDetails } from "@luft/protocol-types";
+import { t } from "../../i18n";
 import { playlistPlaceholderCount } from "./playlistSnapshot";
 
 const MAX_SNAPSHOT_PASSES = 50;
@@ -71,7 +72,7 @@ export async function preparePlaylistAssets(
   const placeholders = playlistPlaceholderCount(snapshot);
   const preparedTracks = Math.max(0, snapshot.tracks.length - placeholders);
   if (!settled) {
-    throw new Error("Die Playlist ist noch nicht vollständig verfügbar.");
+    throw new Error(t("playlist.notReady"));
   }
 
   const covers = uniqueHttpsCovers(snapshot);

@@ -1,21 +1,25 @@
 import { useMutation } from "@tanstack/react-query";
-import { Check, Copy, Gauge, Headphones, SlidersHorizontal } from "lucide-react";
+import { Check, Copy, Gauge, LogOut, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { t } from "../../i18n";
 import { desktopApi } from "../../services/desktopApi";
 import type { ListenTogetherStatus, RoomControlMode } from "./listenTogetherTypes";
+import { ListenPeoplePanel } from "./ListenPeoplePanel";
 import { ListenQueueRule } from "./ListenQueueRule";
 
 /** Below this the guest's player counts as in step with the host. */
 const IN_SYNC_MS = 300;
 
-export function ListenRoomCard({ status }: { status: ListenTogetherStatus }) {
-  const isHost = status.role === "host";
+export function ListenRoomCard({ status, leaving, onLeave }: { status: ListenTogetherStatus; leaving: boolean; onLeave: () => void }) {
   return <section className="listen-panel listen-room-card" aria-labelledby="listen-room-title">
-    <span className="listen-panel-icon" aria-hidden="true"><Headphones size={24} /></span>
-    <h2 id="listen-room-title">{t("listen.roomTitle")}</h2>
-    <p>{t(isHost ? "listen.inviteHint" : "listen.guestLocked")}</p>
+    <div className="listen-panel-heading">
+      <h2 id="listen-room-title">{t("listen.roomTitle")}</h2>
+      <button type="button" className="text-button listen-leave" disabled={leaving} onClick={onLeave}>
+        <LogOut size={15} aria-hidden="true" />{t(leaving ? "listen.leaving" : "listen.leave")}
+      </button>
+    </div>
     <RoomCode code={status.joinCode ?? undefined} />
+    <ListenPeoplePanel status={status} />
     <RoomControl status={status} />
     <ListenQueueRule status={status} />
     <SyncLine status={status} />

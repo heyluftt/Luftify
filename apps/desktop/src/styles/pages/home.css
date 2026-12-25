@@ -1,23 +1,5 @@
 /* Home: greeting, continue listening, quick picks, shelves, the week. */
 
-.home-page {
-  padding-top: var(--sp-4);
-}
-
-.home-welcome {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-3);
-  margin-bottom: var(--sp-6);
-}
-
-.home-welcome h1 {
-  font-size: var(--fs-h1);
-  font-weight: var(--fw-semibold);
-  letter-spacing: var(--tracking-title);
-}
-
 .home-dashboard {
   margin-bottom: var(--sp-2);
 }
@@ -263,48 +245,6 @@
 
 .home-tile-skeleton {
   aspect-ratio: .78;
-}
-
-/* ---------- Setup notice ---------- */
-.home-setup-notice {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  margin-bottom: var(--sp-5);
-  padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--warning) 10%, transparent);
-}
-
-.home-setup-notice.is-info {
-  background: var(--fill-1);
-}
-
-.home-setup-icon {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  color: var(--warning);
-}
-
-.home-setup-notice.is-info .home-setup-icon {
-  color: var(--text-2);
-}
-
-.home-setup-copy {
-  min-width: 0;
-  flex: 1;
-  font-size: var(--fs-sm);
-}
-
-.home-setup-copy strong {
-  display: block;
-  font-size: var(--fs-md);
-}
-
-.home-setup-copy p {
-  color: var(--text-2);
 }
 
 /* ---------- The week ---------- */

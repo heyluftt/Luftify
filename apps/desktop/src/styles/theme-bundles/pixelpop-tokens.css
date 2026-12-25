@@ -19,6 +19,7 @@
   --pp-drop-lift: 8px 8px 0 rgb(0 0 0 / 55%);
   --pp-drop-xl: 8px 8px 0 rgb(0 0 0 / 60%);
   --pp-black: #000;
+  --tile-inset: 0px;
   --pp-drop-press: 1px 1px 0 rgb(0 0 0 / 55%);
   --pp-arrow: polygon(0 0, 2px 0, 2px 2px, 4px 2px, 4px 4px, 6px 4px, 6px 6px, 4px 6px, 4px 8px, 2px 8px, 2px 10px, 0 10px);
 

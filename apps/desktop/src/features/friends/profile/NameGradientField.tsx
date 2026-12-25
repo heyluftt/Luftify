@@ -55,7 +55,7 @@ export function NameGradientField({ on, from, to, base, disabled, onChange }: {
               {own ?? t(side === "from" ? "profileLook.gradientFromAuto" : "profileLook.nameColorAuto")}</span>
           </button>;
         })}
-        <button type="button" className="friends-icon-button look-gradient-swap" disabled={disabled}
+        <button type="button" className="icon-button look-gradient-swap" disabled={disabled}
           title={t("profileLook.gradientSwap")} aria-label={t("profileLook.gradientSwap")}
           onClick={() => onChange({ nameFrom: end, nameColor: start })}><ArrowLeftRight size={16} aria-hidden="true" /></button>
       </div>

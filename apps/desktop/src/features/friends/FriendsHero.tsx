@@ -58,7 +58,7 @@ export function FriendsHero({ status, snapshot, controls, refreshing, onView, on
       <dl className="friends-hero-facts">{facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>
       <p className="friends-hero-server">
         <span className="friends-connection" data-online={online} title={serverHost(status.serverUrl)}><i />{t(online ? "friends.connected" : "friends.disconnected")}</span>
-        <button type="button" className="friends-icon-button" disabled={refreshing || controls.pending} onClick={onRefresh}
+        <button type="button" className="icon-button" disabled={refreshing || controls.pending} onClick={onRefresh}
           title={t("friends.refresh")} aria-label={t("friends.refresh")}><RefreshCw size={15} aria-hidden="true" /></button>
       </p>
     </aside>

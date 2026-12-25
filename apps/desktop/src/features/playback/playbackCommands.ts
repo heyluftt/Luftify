@@ -14,6 +14,7 @@ import {
 import { volumeCoordinator } from "./VolumeCommandCoordinator";
 import { isListenTogetherGuestLock } from "../listen-together/guestLock";
 import { controlRoom, currentRoomTransport, skipRoomTrack } from "../listen-together/roomTransport";
+import { playListInRoomFromClick, roomTakesList } from "../listen-together/roomPlay";
 import { deferredPlaybackIntent } from "./DeferredPlaybackIntent";
 
 const SEEK_TIMEOUT_MS = 3_500;
@@ -126,6 +127,10 @@ export const playbackCommands = {
   playUri(uri: string, contextTracks?: MediaItem[], preserveQueue = false): void {
     const store = usePlayerStore.getState();
     store.markUserAction();
+    if (!preserveQueue && roomTakesList(uri, contextTracks)) {
+      playListInRoomFromClick({ uri, tracks: contextTracks });
+      return;
+    }
     if (store.connection !== "online") {
       if (!preserveQueue) deferredPlaybackIntent.enqueueUri(uri);
       return;
@@ -140,6 +145,10 @@ export const playbackCommands = {
   playContext(contextUri: string, trackUri: string, contextTracks?: MediaItem[]): void {
     const store = usePlayerStore.getState();
     store.markUserAction();
+    if (roomTakesList(contextUri, contextTracks, trackUri)) {
+      playListInRoomFromClick({ uri: contextUri, tracks: contextTracks, startUri: trackUri });
+      return;
+    }
     if (store.connection !== "online") {
       deferredPlaybackIntent.enqueueContext(contextUri, trackUri);
       return;

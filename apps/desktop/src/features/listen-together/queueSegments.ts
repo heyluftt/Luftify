@@ -24,13 +24,3 @@ export function queueSegments(entries: SharedQueueEntry[]): QueueSegment[] {
   return segments.map((segment) =>
     segment.kind === "group" && segment.items.length === 1 ? { kind: "song", item: segment.items[0]! } : segment);
 }
-
-/** The ids from `id` to the end of its block. */
-export function blockTail(entries: SharedQueueEntry[], id: string): string[] {
-  const start = entries.findIndex((entry) => entry.id === id);
-  const group = entries[start]?.group?.id;
-  if (start < 0 || !group) return [];
-  const ids: string[] = [];
-  for (let index = start; index < entries.length && entries[index]!.group?.id === group; index += 1) ids.push(entries[index]!.id);
-  return ids;
-}

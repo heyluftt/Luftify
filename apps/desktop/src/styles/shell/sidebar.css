@@ -30,7 +30,7 @@
 
 .sidebar-logo-copy {
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: var(--fs-h3);
   font-weight: var(--fw-semibold);
   letter-spacing: -.02em;
   white-space: nowrap;
@@ -47,7 +47,7 @@
   color: var(--text-2);
 }
 
-.sidebar-icon-button:hover {
+.sidebar-icon-button:hover:where(:not(:disabled)) {
   background: var(--fill-1);
   color: var(--text);
 }
@@ -66,7 +66,7 @@
 .nav-item {
   position: relative;
   display: flex;
-  min-height: 38px;
+  min-height: 34px;
   align-items: center;
   gap: 14px;
   padding: 0 var(--sp-3);
@@ -84,11 +84,6 @@
 .nav-item.active {
   background: var(--fill-1);
   color: var(--text);
-}
-
-/* Needs the sync server, which is switched off for now. */
-.nav-item.is-paused:not(.active):not(:hover) {
-  opacity: .5;
 }
 
 .nav-item.active svg {
@@ -161,6 +156,13 @@
   font-size: var(--fs-xs);
 }
 
+/* short window: the playlists need the room more */
+@media (max-height: 780px) {
+  .sidebar-library-scopes {
+    display: none;
+  }
+}
+
 .sidebar-library-search {
   display: flex;
   height: 32px;
@@ -196,7 +198,7 @@
   color: var(--text-2);
 }
 
-.sidebar-library-search button:hover {
+.sidebar-library-search button:hover:where(:not(:disabled)) {
   background: var(--fill-2);
   color: var(--text);
 }
@@ -316,7 +318,7 @@
   text-align: left;
 }
 
-.source-chip:hover {
+.source-chip:hover:where(:not(:disabled)) {
   background: var(--fill-1);
   color: var(--text);
 }

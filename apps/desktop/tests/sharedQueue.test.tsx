@@ -19,12 +19,12 @@ it("moves duplicate tracks by occurrence ID and waits for acknowledgement", asyn
   let finish!: () => void;
   const send = vi.spyOn(desktopApi, "listenTogetherQueueEdit").mockImplementation(() => new Promise<void>(resolve => { finish = resolve; }));
   show();
-  fireEvent.click(screen.getAllByRole("button", { name: t("listen.queueToNext") })[2]!);
+  // the first song is already next, so it has no such button
+  fireEvent.click(screen.getAllByRole("button", { name: t("listen.queueToNext") })[1]!);
   await waitFor(() => expect(send).toHaveBeenCalledWith("room", { type: "move", id: "three", beforeId: "one" }));
   expect(screen.getAllByRole("button", { name: t("listen.queueRemove") })[0]).toBeDisabled();
-  expect(screen.queryByText(t("listen.queueSaved"))).not.toBeInTheDocument();
   finish();
-  await screen.findByText(t("listen.queueSaved"));
+  await waitFor(() => expect(screen.getAllByRole("button", { name: t("listen.queueRemove") })[0]).toBeEnabled());
 });
 it("does not allow edits while reconnecting", () => {
   const send = vi.spyOn(desktopApi, "listenTogetherQueueEdit").mockResolvedValue();
@@ -43,9 +43,9 @@ it("shows cached covers, artists and the contributor even after leaving", async 
   const next = screen.getByRole("region", { name: t("listen.queueNext") });
   expect(within(current).getByText("Night Drive")).toBeInTheDocument();
   expect(within(current).getByText("Artist One")).toBeInTheDocument();
-  expect(within(current).getByText(t("listen.addedBy", { name: "Sam" }))).toBeInTheDocument();
+  expect(within(current).getByRole("img", { name: t("listen.addedBy", { name: "Sam" }) })).toBeInTheDocument();
   expect(within(next).getByText("Morning")).toBeInTheDocument();
-  expect(within(next).getByText(t("listen.addedBy", { name: "Sam" }))).toBeInTheDocument();
+  expect(within(next).getByRole("img", { name: t("listen.addedBy", { name: "Sam" }) })).toBeInTheDocument();
   await waitFor(() => expect(current.querySelector(".album-art")).toHaveStyle({ backgroundImage: 'url("' + data + '")' }));
   expect(loadCover).toHaveBeenCalledWith(track.coverUri);
   expect(loadCover).toHaveBeenCalledTimes(1);

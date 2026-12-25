@@ -42,7 +42,7 @@
   opacity: 1;
 }
 
-.playerbar-collapse-toggle:hover {
+.playerbar-collapse-toggle:hover:where(:not(:disabled)) {
   color: var(--text);
 }
 
@@ -160,7 +160,7 @@
 .listen-along-chip > svg { flex: 0 0 auto; animation: listen-along-beat 1.6s ease-in-out infinite; }
 .listen-along-chip[data-phase="paused"] > svg { animation: none; }
 .listen-along-chip > button { display: grid; flex: 0 0 auto; width: 16px; height: 16px; place-items: center; border-radius: var(--r-full); color: var(--text-3); }
-.listen-along-chip > button:hover { background: var(--fill-2); color: var(--text); }
+.listen-along-chip > button:hover:where(:not(:disabled)) { background: var(--fill-2); color: var(--text); }
 @keyframes listen-along-beat { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .listen-along-chip > svg { animation: none; } }
 

@@ -82,7 +82,7 @@
   color: var(--text-2);
 }
 
-.titlebar-actions button:hover {
+.titlebar-actions button:hover:where(:not(:disabled)) {
   background: var(--fill-2);
   color: var(--text);
 }
@@ -116,6 +116,12 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-padding-top: 64px;
+  scrollbar-gutter: stable;
+}
+
+/* the lyrics views fill the frame and never scroll */
+.page-scroll:has(> .lyrics-page) {
+  scrollbar-gutter: auto;
 }
 
 /* ---------- Top bar ---------- */

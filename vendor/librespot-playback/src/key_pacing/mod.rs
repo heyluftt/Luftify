@@ -18,7 +18,8 @@ use std::{
 use allowance::{Allowance, CAPACITY, PRELOAD_RESERVE, REFILL};
 use notice::WaitNotice;
 
-pub(crate) use cache::{known, remember};
+pub use cache::{KeptKey, kept_keys, observe_kept_keys, restore_kept_keys};
+pub(crate) use cache::{forget, known, remember};
 pub use notice::observe_key_waits;
 
 /// The allowance at a moment, for the app to keep across restarts.

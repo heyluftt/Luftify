@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { matchesEveryWord } from "../textMatch";
 import { SettingsSelect } from "../settings/SettingsSelect";
 import { TrackList } from "../../components/TrackList";
+import { StateView } from "../../components/ui/StateView";
 import { LibraryLoadMore } from "./LibraryLoadMore";
 import { LibraryPlaceholder, LibraryStatus } from "./LibraryStatus";
 import { formatFilteredTrackCount, formatTrackCount } from "./libraryPresentation";
@@ -166,16 +167,13 @@ export function SavedTracksSection({
 
       {data ? (
         tracks.length === 0 ? (
-          <div className="library-empty">
-            <p>{t("libraryUi.emptySaved")}</p>
-          </div>
+          <StateView compact title={t("libraryUi.emptySaved")} />
         ) : filtering && visibleTracks.length === 0 && !loadingAll ? (
-          <div className="library-empty">
-            <p>{t("libraryUi.noTrackMatch", { query: query.trim() })}</p>
+          <StateView compact title={t("libraryUi.noTrackMatch", { query: query.trim() })}>
             <button type="button" className="text-button" onClick={() => setQuery("")}>
               {t("libraryUi.clearFilter")}
             </button>
-          </div>
+          </StateView>
         ) : (
           <>
             <TrackList

@@ -20,8 +20,8 @@ export function QueuePage() {
   if (query.data?.roomId) return <div className="page listen-together-page"><SharedQueuePanel key={query.data.roomId} status={query.data} /></div>;
   if (localSelection) return (
     <div className="page queue-page">
-      <header className="queue-page-header">
-        <div className="queue-page-heading"><h1>{t("queue.title")}</h1></div>
+      <header className="page-heading">
+        <h1>{t("queue.title")}</h1>
       </header>
       <LocalQueueContent selection={localSelection} />
     </div>
@@ -77,12 +77,10 @@ function SpotifyQueuePage() {
 
   return (
     <div className="page queue-page">
-      <header className="queue-page-header">
-        <div className="queue-page-heading">
-          <h1>{t("queue.title")}</h1>
-        </div>
+      <header className="page-heading split">
+        <h1>{t("queue.title")}</h1>
 
-        <div className="queue-header-actions">
+        <div className="page-heading-actions">
           {connected && canRead && (
             <span className="queue-count-badge">
               {itemCountLabel}
@@ -91,7 +89,7 @@ function SpotifyQueuePage() {
 
           <button
             type="button"
-            className="queue-refresh-button"
+            className="secondary-button"
             disabled={
               !connected
               || !canRead

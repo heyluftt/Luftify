@@ -33,7 +33,7 @@ export function CrashPrompt() {
     <span className="app-notice-icon" aria-hidden="true"><MessageSquareWarning size={17} /></span>
     <strong>{t(hang ? "crash.titleHang" : "crash.title")}</strong>
     <button type="button" className="secondary-button" onClick={() => setOpen(true)}>{t("report.title")}</button>
-    <button type="button" className="friends-icon-button" onClick={dismiss} title={t("update.close")} aria-label={t("update.close")}>
+    <button type="button" className="icon-button" onClick={dismiss} title={t("update.close")} aria-label={t("update.close")}>
       <X size={15} aria-hidden="true" />
     </button>
   </aside>;

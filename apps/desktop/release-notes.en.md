@@ -1,3 +1,23 @@
+# 0.1.43
+
+- More consistent interface on every page
+- More compact sidebar
+- Titles on the home page are no longer cut off
+- Lyrics no longer run under the view switch
+- Error messages with “Try again”
+- Consistent wording across the app
+- Playback continues on its own after a connection drop
+- Fixed a rare freeze with the mini player
+- Future updates install right inside the app again
+- Import your Spotify history into the listening stats
+- Songs you've heard before also start during Spotify hiccups
+- Larger song cache (1 GB)
+- Friends, messages and listening together are back
+- Rooms: play or queue whole playlists and albums
+- Rooms: shuffle playlists
+- Rooms: single songs play ahead of the playlist
+- Tidier room page with the current song up front
+
 # 0.1.42
 
 - Play local music with audio effects and choose your music folders

@@ -53,8 +53,7 @@ export function MiniPlayer() {
       setSettingsOpen(false);
       return;
     }
-    const target = event.target as HTMLElement;
-    if (target.closest("input, textarea, [role='slider']")) return;
+    if (event.target instanceof Element && event.target.closest("input, textarea, [role='slider']")) return;
     if (event.code === "Space" && connected) {
       event.preventDefault();
       command({ command: playback?.isPlaying ? "pause" : "play" });

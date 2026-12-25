@@ -212,7 +212,7 @@ impl LibrespotService {
     pub(super) async fn capture_session_recovery(&self) -> SessionRecoverySnapshot {
         let snapshot = self.shared.playback.read().await;
         SessionRecoverySnapshot {
-            resume: snapshot.is_playing,
+            resume: snapshot.is_playing || recovery_load::still_wants_playback(&snapshot),
             track_uri: snapshot.current_item.as_ref().map(|item| item.uri.clone()),
             context_uri: snapshot.context_uri.clone(),
             position_ms: interpolated_position(&snapshot),

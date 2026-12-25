@@ -46,10 +46,10 @@ export interface RoomAddResult { added: number; skipped: number }
  * member gets a handful of queue updates instead of one per song. With
  * `next`, batches go in reverse so the selection keeps its order up front.
  */
-export async function addTracksToRoom(status: ListenTogetherStatus, items: MediaItem[], next: boolean, group?: SharedQueueGroup): Promise<RoomAddResult> {
+export async function addTracksToRoom(status: ListenTogetherStatus, items: MediaItem[], next: boolean, group?: SharedQueueGroup,
+  free = Math.max(0, ROOM_QUEUE_LIMIT - (status.queue?.items.length ?? 0))): Promise<RoomAddResult> {
   if (!status.roomId) throw new Error("listen.queueUnavailable");
   const tracks = items.map(sharedTrack).filter((track): track is SharedTrack => Boolean(track));
-  const free = Math.max(0, ROOM_QUEUE_LIMIT - (status.queue?.items.length ?? 0));
   const taken = tracks.slice(0, free);
   if (!taken.length) throw new Error(tracks.length ? "listen.queueFull" : "listen.queueNothingPlayable");
   const batches = batchTracks(taken);
@@ -60,17 +60,30 @@ export async function addTracksToRoom(status: ListenTogetherStatus, items: Media
   return { added: taken.length, skipped: items.length - taken.length };
 }
 
-/** A playlist's or album's songs, at most `limit`. Uses caches where the app has them. */
-export async function collectionTracks(uri: string, limit = ROOM_QUEUE_LIMIT): Promise<MediaItem[]> {
+export interface RoomCollection { name?: string | undefined; tracks: MediaItem[] }
+
+/** playlist or album with its songs, cached where we have it */
+export async function collection(uri: string): Promise<RoomCollection> {
   if (uri.startsWith("spotify:album:")) {
     const tracks: MediaItem[] = [];
-    for (let offset = 0; tracks.length < limit; offset += 50) {
+    let name: string | undefined;
+    for (let offset = 0; offset < 1000; offset += 50) {
       const page = await desktopApi.album(uri, { offset, limit: 50 });
+      name = page.name;
       tracks.push(...page.tracks);
       if (!page.hasMore || !page.tracks.length) break;
     }
-    return tracks.slice(0, limit);
+    return { name, tracks };
   }
   const snapshot = await desktopApi.cachedPlaylistSnapshot(uri).catch(() => null) ?? await desktopApi.playlistSnapshot(uri);
-  return snapshot.tracks.slice(0, limit);
+  return { name: snapshot.name, tracks: snapshot.tracks };
+}
+
+export function shuffled<T>(items: T[], random = Math.random): T[] {
+  const mixed = [...items];
+  for (let index = mixed.length - 1; index > 0; index -= 1) {
+    const other = Math.floor(random() * (index + 1));
+    [mixed[index], mixed[other]] = [mixed[other]!, mixed[index]!];
+  }
+  return mixed;
 }

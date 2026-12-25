@@ -33,7 +33,7 @@ export function ProblemReportDialog({ initialMessage = "", onClose, onSent }: { 
     <section ref={dialog} className="problem-report" role="dialog" aria-modal="true" aria-labelledby="problem-report-title" tabIndex={-1}>
       <header>
         <h2 id="problem-report-title">{t("report.title")}</h2>
-        <button type="button" className="friends-icon-button" onClick={onClose} title={t("update.close")} aria-label={t("update.close")}><X size={18} aria-hidden="true" /></button>
+        <button type="button" className="icon-button" onClick={onClose} title={t("update.close")} aria-label={t("update.close")}><X size={18} aria-hidden="true" /></button>
       </header>
       {send.isSuccess
         ? <div className="problem-report-sent" role="status">

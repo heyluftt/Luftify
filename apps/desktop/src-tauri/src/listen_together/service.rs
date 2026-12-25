@@ -78,7 +78,10 @@ enum Command {
         edit: QueueEdit,
         completion: oneshot::Sender<Result<(), String>>,
     },
-    Create(oneshot::Sender<Result<ListenTogetherStatus, String>>),
+    Create {
+        queue_name: Option<String>,
+        completion: oneshot::Sender<Result<ListenTogetherStatus, String>>,
+    },
     Join {
         code: String,
         completion: oneshot::Sender<Result<ListenTogetherStatus, String>>,
@@ -150,10 +153,10 @@ impl ListenTogetherService {
         Self { tx }
     }
 
-    pub async fn create_room(&self) -> Result<ListenTogetherStatus, String> {
+    pub async fn create_room(&self, queue_name: Option<String>) -> Result<ListenTogetherStatus, String> {
         let (tx, rx) = oneshot::channel();
         self.tx
-            .send(Command::Create(tx))
+            .send(Command::Create { queue_name, completion: tx })
             .await
             .map_err(|_| "listen-together unavailable".to_owned())?;
         rx.await.map_err(|_| "listen-together stopped".to_owned())?
@@ -482,8 +485,9 @@ async fn run(
                         }
                         let _ = completion.send(session.status());
                     }
-                    Command::Create(reply) => {
-                        session.pending = Some(Pending::Create(reply));
+                    Command::Create { queue_name, completion } => {
+                        session.queue_runtime.seed_name = queue_name;
+                        session.pending = Some(Pending::Create(completion));
                         if let Err(error) = ensure_connected(&mut session, &mut sink, &mut incoming).await {
                             finish_pending(&mut session, Err(error));
                         } else {
@@ -523,7 +527,7 @@ async fn run(
                             let created = matches!(message, ServerMessage::RoomCreated { .. });
                             if created {
                                 // Read before the room is accepted, which pauses an empty room.
-                                session.queue_runtime.seed = room_seed::prepare(provider.as_ref()).await;
+                                session.queue_runtime.seed = room_seed::prepare(provider.as_ref(), session.queue_runtime.seed_name.take()).await;
                             }
                             handle_server(&app, provider.as_ref(), &mut session, message, at_ms).await;
                             if joined {

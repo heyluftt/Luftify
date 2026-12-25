@@ -54,10 +54,12 @@
 }
 
 /* ---------- Tiles ---------- */
+/* covers line up with headings; themes with solid tiles set --tile-inset: 0px */
 .ds-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--tile-min, 164px), 1fr));
   gap: var(--sp-2) var(--sp-3);
+  margin-inline: calc(var(--tile-inset, var(--sp-2)) * -1);
 }
 
 .ds-grid.is-dense {
@@ -70,7 +72,7 @@
   grid-auto-columns: minmax(var(--tile-min, 164px), calc((100% - 5 * var(--sp-3)) / 6));
   grid-auto-flow: column;
   gap: var(--sp-3);
-  margin: 0 calc(var(--sp-2) * -1);
+  margin: 0 calc(var(--sp-2) * -1 - var(--tile-inset, var(--sp-2)));
   padding: 0 var(--sp-2) var(--sp-2);
   overflow-x: auto;
   scroll-snap-type: x proximity;
@@ -175,7 +177,7 @@
   transform: none;
 }
 
-.ds-tile-play:hover {
+.ds-tile-play:hover:where(:not(:disabled)) {
   transform: scale(1.05) !important;
 }
 
@@ -205,9 +207,8 @@
   position: relative;
   display: grid;
   min-width: 0;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  gap: var(--sp-2);
   padding-right: var(--sp-3);
   overflow: hidden;
   border-radius: var(--r-sm);
@@ -262,16 +263,25 @@
   white-space: nowrap;
 }
 
+/* the play button lies over the text and only takes its room while shown */
 .ds-row-tile .ds-tile-play {
-  position: static;
+  top: 50%;
+  right: var(--sp-3);
   width: 36px;
   height: 36px;
+  translate: 0 -50%;
   transform: none;
 }
 
 .ds-row-tile:hover .ds-tile-play,
-.ds-row-tile:focus-within .ds-tile-play {
+.ds-row-tile:focus-within .ds-tile-play,
+.ds-row-tile .ds-tile-play.is-playing {
   opacity: 1;
+}
+
+.ds-row-tile:is(:hover, :focus-within) .ds-row-tile-copy,
+.ds-row-tile:has(.ds-tile-play.is-playing) .ds-row-tile-copy {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent calc(100% - 40px));
 }
 
 /* Covers in a 2×2 grid (mixes, folders). */

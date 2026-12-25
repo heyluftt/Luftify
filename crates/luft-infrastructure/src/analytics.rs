@@ -11,6 +11,8 @@ mod play_count;
 mod recap;
 mod recap_preview;
 mod recent;
+mod spotify_export;
+pub use spotify_export::{ExportFile, ExportImport, ExportPlay, ExportStatus, parse_export_file};
 pub use recap::{ListeningRecap, RecapAlbum, RecapDiscovery, RecapRequest, RecapTrackDay};
 pub use recap_preview::{RecapPreview, RecapPreviewRange};
 pub use feedback::{MAX_FEEDBACK_URIS, TrackListeningFeedback};
@@ -850,6 +852,9 @@ async fn upsert_track_snapshot(
             .bind(i64::try_from(ordinal).unwrap_or(i64::MAX))
             .execute(&mut **transaction)
             .await?;
+            if let Some(uri) = creator_uri {
+                spotify_export::adopt_named_artist(transaction, uri, creator_name).await?;
+            }
         }
     }
     Ok(())

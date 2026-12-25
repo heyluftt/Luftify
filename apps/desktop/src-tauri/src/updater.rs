@@ -9,6 +9,8 @@ use tokio::sync::Mutex;
 
 use crate::error::CommandError;
 
+const CHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
 #[derive(Default)]
 pub struct PendingUpdate(Mutex<Option<Update>>);
 
@@ -36,11 +38,13 @@ struct UpdateProgress {
 #[tauri::command]
 pub async fn app_update_check(app: AppHandle, pending: State<'_, PendingUpdate>) -> Result<UpdateInfo, CommandError> {
     let current_version = app.package_info().version.to_string();
-    let checked = app
+    let updater = app
         .updater()
-        .map_err(|_| CommandError::internal("update.error.unavailable"))?
-        .check()
-        .await;
+        .map_err(|_| CommandError::internal("update.error.unavailable"))?;
+    let checked = match tokio::time::timeout(CHECK_TIMEOUT, updater.check()).await {
+        Ok(checked) => checked.map_err(|error| error.to_string()),
+        Err(_) => Err("no answer in time".to_owned()),
+    };
     let update = match checked {
         Ok(update) => update,
         Err(error) => {

@@ -18,10 +18,11 @@ export function trackWindowActivity(): void {
   if (!isTauri()) return;
   const window = getCurrentWindow();
   let checking = false;
+  let again = false;
   let wasIdle: boolean | null = null;
   let release: ReturnType<typeof setTimeout> | undefined;
   const update = async () => {
-    if (checking) return;
+    if (checking) { again = true; return; }
     checking = true;
     try {
       const idle = document.visibilityState === "hidden" || await window.isMinimized() || !(await window.isVisible());
@@ -38,6 +39,7 @@ export function trackWindowActivity(): void {
       // A failing window query must never freeze the page.
     } finally {
       checking = false;
+      if (again) { again = false; void update(); }
     }
   };
   void window.onResized(() => void update());

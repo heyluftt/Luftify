@@ -69,7 +69,7 @@
   transition: transform var(--duration-fast) var(--ease-spring);
 }
 
-.profile-song-play:hover { transform: scale(1.08); }
+.profile-song-play:hover:where(:not(:disabled)) { transform: scale(1.08); }
 
 .friends-hero-copy > .profile-song { margin-top: var(--sp-1); }
 
@@ -180,7 +180,7 @@
 /* ---------- Editor: sections, chips, emojis, sticky actions ---------- */
 .own-profile-sections { display: flex; gap: var(--sp-1); margin-bottom: var(--sp-1); padding-bottom: var(--sp-2); box-shadow: inset 0 -1px 0 var(--line); }
 .own-profile-sections > button { min-height: 32px; padding: 0 var(--sp-4); border-radius: var(--r-full); color: var(--text-2); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
-.own-profile-sections > button:hover { background: var(--fill-1); color: var(--text); }
+.own-profile-sections > button:hover:where(:not(:disabled)) { background: var(--fill-1); color: var(--text); }
 .own-profile-sections > button[aria-selected="true"] { background: var(--fill-2); color: var(--text); }
 
 .own-profile-fields legend label { margin: 0; color: inherit; font-size: inherit; }
@@ -188,12 +188,12 @@
 
 .own-profile-bio-row { display: flex; align-items: center; gap: var(--sp-2); }
 .own-profile-bio-row > input { flex: 1; }
-.own-profile-bio-emoji { display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; border-radius: var(--r-sm); background: var(--fill-2); color: var(--text-2); font-size: 18px; transition: background var(--duration-fast) ease; }
+.own-profile-bio-emoji { display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; border-radius: var(--r-sm); background: var(--fill-2); color: var(--text-2); font-size: var(--fs-h3); transition: background var(--duration-fast) ease; }
 .own-profile-bio-emoji:hover:not(:disabled), .own-profile-bio-emoji[aria-expanded="true"] { background: var(--fill-3); color: var(--text); }
 
 .own-profile-emojis { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 4px; padding: var(--sp-2); border-radius: var(--r-md); background: var(--fill-1); animation: own-profile-emojis-in var(--duration-fast) ease-out; }
 @keyframes own-profile-emojis-in { from { opacity: 0; transform: translateY(-4px); } }
-.own-profile-emojis > button { display: grid; aspect-ratio: 1; place-items: center; border-radius: var(--r-sm); background: var(--fill-1); color: var(--text-2); font-size: 17px; transition: background var(--duration-fast) ease, transform var(--duration-fast) var(--ease-spring); }
+.own-profile-emojis > button { display: grid; aspect-ratio: 1; place-items: center; border-radius: var(--r-sm); background: var(--fill-1); color: var(--text-2); font-size: var(--fs-h3); transition: background var(--duration-fast) ease, transform var(--duration-fast) var(--ease-spring); }
 .own-profile-emojis > button:hover:not(:disabled) { background: var(--fill-2); transform: scale(1.08); }
 .own-profile-emojis > button[aria-checked="true"] { background: var(--fill-3); box-shadow: inset 0 0 0 1.5px var(--profile-accent, var(--accent)); }
 

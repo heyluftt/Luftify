@@ -23,7 +23,7 @@ export function NoticeCard({ notice }: { notice: AppNotice }) {
     <NoticeFace notice={notice} />
     <strong>{notice.title}</strong>
     {notice.action && <Link className="secondary-button" to={notice.action.to} onClick={leave}>{notice.action.label}</Link>}
-    <button type="button" className="friends-icon-button" onClick={leave} title={t("update.close")} aria-label={t("update.close")}>
+    <button type="button" className="icon-button" onClick={leave} title={t("update.close")} aria-label={t("update.close")}>
       <X size={15} aria-hidden="true" />
     </button>
     <i className="app-notice-timer" aria-hidden="true" onAnimationEnd={(event) => { event.stopPropagation(); leave(); }} />

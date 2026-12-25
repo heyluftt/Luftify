@@ -171,13 +171,8 @@
   gap: 6px;
   padding: 0 6px 0 10px;
   border-radius: var(--r-full);
-  background: var(--fill-1);
-  color: var(--text-2);
-}
-
-.playlist-track-search:focus-within {
   background: var(--fill-2);
-  color: var(--text);
+  color: var(--text-2);
 }
 
 .playlist-track-search input {
@@ -204,7 +199,7 @@
   color: var(--text-2);
 }
 
-.playlist-track-search-clear:hover {
+.playlist-track-search-clear:hover:where(:not(:disabled)) {
   background: var(--fill-2);
   color: var(--text);
 }

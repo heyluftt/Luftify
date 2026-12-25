@@ -1,8 +1,6 @@
 export const friendsDe = {
   "nav.friends": "Freunde",
-  "friends.eyebrow": "Musik verbindet",
   "friends.title": "Freunde",
-  "friends.subtitle": "Entdecke, was deine Freunde hören, und teile den nächsten Song.",
   "friends.connected": "Verbunden",
   "friends.disconnected": "Server nicht erreichbar",
   "friends.refresh": "Freundesstatus aktualisieren",
@@ -126,9 +124,7 @@ export const friendsDe = {
 
 export const friendsEn: Record<keyof typeof friendsDe, string> = {
   "nav.friends": "Friends",
-  "friends.eyebrow": "Music brings us together",
   "friends.title": "Friends",
-  "friends.subtitle": "Discover what your friends are listening to, and share the next song.",
   "friends.connected": "Connected",
   "friends.disconnected": "Server unreachable",
   "friends.refresh": "Refresh friends",

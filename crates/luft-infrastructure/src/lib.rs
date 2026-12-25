@@ -8,11 +8,12 @@ mod paths;
 mod product;
 
 pub use analytics::{
-    AnalyticsRangeRequest, ArtistListeningStat, Creator, DailyListeningActivity, HourlyListeningActivity,
+    AnalyticsRangeRequest, ArtistListeningStat, Creator, DailyListeningActivity, ExportFile, ExportImport,
+    ExportPlay, ExportStatus, HourlyListeningActivity,
     ListeningBehavior,
     ListeningOverview, ListeningRecap, ListeningSessionRecord, MAX_FEEDBACK_URIS, PlaylistListeningStat,
     RecapAlbum, RecapDiscovery, RecapPreview, RecapPreviewRange, RecapRequest, RecapTrackDay,
-    TrackListeningFeedback, TrackListeningStat, TrackSnapshot,
+    TrackListeningFeedback, TrackListeningStat, TrackSnapshot, parse_export_file,
 };
 pub use cover::{CoverCache, CoverCacheUsage};
 pub use database::{

@@ -1006,6 +1006,14 @@ async fn request_key_with_retry(
     }
 }
 
+// Luftify: decrypted Ogg starts with "OggS". a failed read says nothing about the key
+fn lacks_ogg_start(file: &mut (impl Read + Seek)) -> bool {
+    let mut start = [0; 4];
+    file.seek(SeekFrom::Start(0))
+        .and_then(|_| file.read_exact(&mut start))
+        .is_ok_and(|()| &start != b"OggS")
+}
+
 struct PlayerTrackLoader {
     session: Session,
     config: PlayerConfig,
@@ -1221,6 +1229,8 @@ impl PlayerTrackLoader {
             let mut decrypted_file = AudioDecrypt::new(key, encrypted_file);
 
             let is_ogg_vorbis = AudioFiles::is_ogg_vorbis(format);
+            // Luftify: only Ogg has a start to check
+            let key_in_doubt = key.is_some() && (!is_ogg_vorbis || lacks_ogg_start(&mut decrypted_file));
             let (offset, mut normalisation_data) = if is_ogg_vorbis {
                 // Spotify stores normalisation data in a custom Ogg packet instead of Vorbis comments.
                 let normalisation_data =
@@ -1272,6 +1282,12 @@ impl PlayerTrackLoader {
                 warn!("Unable to get normalisation data, continuing with defaults.");
                 NormalisationData::default()
             });
+
+            // Luftify: wrong key, ask again next time
+            if decoder_type.is_err() && key_in_doubt {
+                warn!("luft-patch: audio key of <{}> dropped, the file did not open with it", audio_item.uri);
+                crate::key_pacing::forget(file_id);
+            }
 
             let mut decoder = match decoder_type {
                 Ok(decoder) => decoder,
@@ -2906,6 +2922,16 @@ where
 #[cfg(test)]
 mod luftify_retry_tests {
     use super::*;
+
+    #[test]
+    fn only_a_readable_wrong_start_puts_the_key_in_doubt() {
+        let mut ogg = io::Cursor::new(b"OggS\0\x02rest".to_vec());
+        ogg.set_position(7);
+        assert!(!lacks_ogg_start(&mut ogg));
+        assert!(lacks_ogg_start(&mut io::Cursor::new(vec![0x4f, 0x67, 0x67, 0x00, 1, 2])));
+        // too short to tell
+        assert!(!lacks_ogg_start(&mut io::Cursor::new(vec![1, 2])));
+    }
 
     #[test]
     fn hiccups_retry_and_refusals_do_not() {

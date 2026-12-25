@@ -5,7 +5,6 @@ import { t } from "../i18n";
 import { ChatAvatar } from "../features/chat/ChatAvatar";
 import { ChatThread } from "../features/chat/ChatThread";
 import { useChatAccount, useChatInbox } from "../features/chat/useChat";
-import { ServerNotice } from "../features/server/ServerNotice";
 
 export function MessagesPage() {
   const { peer } = useParams();
@@ -16,14 +15,13 @@ export function MessagesPage() {
   const chats = inbox.data ?? friends.map(({ profile }) => ({ profile, lastMessage: null, unread: 0 }));
   const visible = chats.filter(({ profile }) => profile.displayName.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   return <div className="page chat-page">
-    <header className="chat-page-heading"><MessageCircle size={23} aria-hidden="true" /><h1>{t("chat.title")}</h1></header>
-    <ServerNotice />
+    <header className="page-heading"><h1>{t("chat.title")}</h1></header>
     {!account ? <div className="chat-empty"><Link className="secondary-button" to="/friends">{t("nav.friends")}</Link></div> :
       <div className="chat-layout" data-selected={Boolean(peer)}>
         <aside className="chat-conversations" aria-label={t("chat.title")}>
           <label className="chat-search"><Search size={16} aria-hidden="true" /><input type="search" value={search} maxLength={64}
             placeholder={t("chat.search")} aria-label={t("chat.search")} onChange={(event) => setSearch(event.currentTarget.value)} /></label>
-          {inbox.isError && <div className="chat-error"><span>{t("chat.loadFailed")}</span><button type="button" className="friends-icon-button"
+          {inbox.isError && <div className="chat-error"><span>{t("chat.loadFailed")}</span><button type="button" className="icon-button"
             title={t("chat.retry")} aria-label={t("chat.retry")} onClick={() => void inbox.refetch()}><RotateCcw size={16} /></button></div>}
           <div className="chat-conversation-list">
             {visible.map((chat) => {

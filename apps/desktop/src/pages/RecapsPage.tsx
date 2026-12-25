@@ -1,5 +1,6 @@
-import { Gift, RefreshCw } from "lucide-react";
+import { Gift } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
+import { StateView } from "../components/ui/StateView";
 import { t } from "../i18n";
 import { AnalyticsDisabledState } from "../features/analytics/AnalyticsStates";
 import { recapYears } from "../features/recap/page/recapArchive";
@@ -32,23 +33,13 @@ export function RecapsPage() {
     content = <AnalyticsDisabledState />;
   } else if (query.isError) {
     content = (
-      <div className="recaps-state">
-        <Gift aria-hidden="true" />
-        <h2>{t("recap.page.unavailable")}</h2>
-        <button type="button" className="secondary-button" onClick={() => void query.refetch()}>
-          <RefreshCw size={15} aria-hidden="true" />{t("miniplayer.retry")}
-        </button>
-      </div>
+      <StateView kind="error" icon={Gift} title={t("recap.page.unavailable")} onRetry={() => void query.refetch()} />
     );
   } else if (!query.isSuccess) {
     content = <div className="recaps-loading" aria-label={t("recap.story.loading")}><span /><span /><span /><span /></div>;
   } else if (!featured || !year) {
     content = (
-      <div className="recaps-state">
-        <Gift aria-hidden="true" />
-        <h2>{t("recap.page.emptyTitle")}</h2>
-        <p>{t("recap.page.emptyBody")}</p>
-      </div>
+      <StateView icon={Gift} title={t("recap.page.emptyTitle")} detail={t("recap.page.emptyBody")} />
     );
   } else {
     content = (
@@ -77,9 +68,8 @@ export function RecapsPage() {
 
   return (
     <div className="page recaps-page">
-      <header className="page-heading recaps-heading">
+      <header className="page-heading">
         <h1>{t("nav.recaps")}</h1>
-        <p>{t("recap.page.subtitle")}</p>
       </header>
       {content}
     </div>

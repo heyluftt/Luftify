@@ -22,7 +22,7 @@ export const commandPaletteDe = {
   "command.intent.back": "{seconds} s zurückspulen",
   "command.action.play": "Abspielen",
   "command.action.open": "Öffnen",
-  "command.action.queue": "Queue",
+  "command.action.queue": "Warteschlange",
   "command.action.run": "Ausführen",
   "command.searching": "Spotify wird durchsucht …",
   "command.tip": "„1:30“ springt, „+30“ spult vor, „laut 40“ stellt die Lautstärke",

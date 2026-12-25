@@ -2,6 +2,7 @@ import { AudioLines, EyeOff, Headphones, MessageCircle, Search, Users } from "lu
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import { AlbumArt } from "../../components/AlbumArt";
+import { StateView } from "../../components/ui/StateView";
 import { t } from "../../i18n";
 import { matchesEveryWord } from "../textMatch";
 import { activityOf, friendStatus, isActive } from "./profile/friendStatus";
@@ -46,8 +47,8 @@ export function FriendsList({ friends, controls, disabled, onOpen }: {
       </div>}
     </div>
     {!visible.length ? words && friends.length ? <p className="friends-muted">{t("friends.noMatch")}</p>
-      : <div className="friends-empty"><Users size={28} aria-hidden="true" /><strong>{t(friends.length ? "friends.noOnline" : "friends.emptyTitle")}</strong>
-      <p>{t(friends.length ? "friends.noOnlineHint" : "friends.emptyHint")}</p></div>
+      : <StateView className="friends-empty" icon={Users} title={t(friends.length ? "friends.noOnline" : "friends.emptyTitle")}
+        detail={t(friends.length ? "friends.noOnlineHint" : "friends.emptyHint")} />
       : <ul className="friends-grid">{visible.map((friend, index) =>
         <FriendRow key={friend.profile.id} index={index} friend={friend} controls={controls} disabled={disabled} onOpen={() => onOpen(friend.profile.id)} />)}</ul>}
   </section>;
@@ -84,11 +85,11 @@ function FriendRow({ friend, index, controls, disabled, onOpen }: { friend: Frie
       {profile.bio && <small className="friends-card-bio">{profile.style?.emoji && <span className="profile-emoji">{profile.style.emoji}</span>}{profile.bio}</small>}
     </button>
     <span className="friends-card-actions">
-    <Link className="friends-icon-button" to={`/messages/${profile.id}`} title={t("chat.messageName", { name: profile.displayName })} aria-label={t("chat.messageName", { name: profile.displayName })}>
+    <Link className="icon-button" to={`/messages/${profile.id}`} title={t("chat.messageName", { name: profile.displayName })} aria-label={t("chat.messageName", { name: profile.displayName })}>
       <MessageCircle size={17} aria-hidden="true" />
     </Link>
     <ListenAlongButton friend={friend} controls={controls} disabled={disabled} compact />
-    <button type="button" className="friends-icon-button friends-invite-button" disabled={disabled || controls.pending}
+    <button type="button" className="icon-button friends-invite-button" disabled={disabled || controls.pending}
       onClick={() => controls.send({ type: "invite", profileId: profile.id })}
       title={t("friends.inviteHint")} aria-label={t("friendProfile.inviteName", { name: profile.displayName })}>
       <Headphones size={17} aria-hidden="true" />

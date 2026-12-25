@@ -29,9 +29,9 @@ export function ChatLinkCard({ link }: { link: SpotifyLink }) {
   return <div className="chat-link-card" data-kind={link.kind}>
     <AlbumArt title={title} image={cover} size="small" />
     <span className="chat-link-copy"><strong>{title}</strong><small>{[kind, detail].filter(Boolean).join(" · ")}</small></span>
-    {link.kind !== "artist" && <button type="button" className="friends-icon-button" title={t("chat.play")} aria-label={t("chat.play")}
+    {link.kind !== "artist" && <button type="button" className="icon-button" title={t("chat.play")} aria-label={t("chat.play")}
       onClick={() => void playUri(link.uri)}><Play size={16} aria-hidden="true" /></button>}
-    {page && <button type="button" className="friends-icon-button" title={t("chat.open")} aria-label={t("chat.open")}
+    {page && <button type="button" className="icon-button" title={t("chat.open")} aria-label={t("chat.open")}
       onClick={() => navigate(page)}><ExternalLink size={16} aria-hidden="true" /></button>}
   </div>;
 }

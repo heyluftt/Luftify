@@ -7,6 +7,7 @@ import { queryClient } from "./queryClient";
 import { persistQueries, restorePersistedQueries } from "./queryPersistence";
 import { enableMotionAfterFirstPaint } from "./features/motion/motionRuntime";
 import { trackWindowActivity } from "./features/motion/windowActivity";
+import { startPageHeartbeat } from "./features/problem-report/pageHeartbeat";
 // Also applies the "Animationen" setting to the root, in every window.
 import { trackCoverLaunches } from "./features/motion/coverFlight";
 import { suppressWebPageControls } from "./layouts/webPageControls";
@@ -33,6 +34,7 @@ void Promise.race([themeReady, new Promise((resolve) => window.setTimeout(resolv
   if (!isMiniPlayerWindow()) {
     prefetchPages();
     trackWindowActivity();
+    startPageHeartbeat();
     trackCoverLaunches();
   }
 });

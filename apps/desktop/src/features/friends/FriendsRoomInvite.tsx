@@ -28,7 +28,7 @@ export function FriendsRoomInvite() {
             <RoleAvatar name={friend.profile.displayName} uri={friend.profile.avatarUri} roles={friend.profile.roles} size="sm" /><i />
           </span>
           <span className="friends-person-copy"><strong>{friend.profile.displayName}</strong><small>{friendStatus(friend, offline)}</small></span>
-          <button type="button" className="friends-icon-button" data-sent={sent || undefined} disabled={offline || controls.pending || sent}
+          <button type="button" className="icon-button" data-sent={sent || undefined} disabled={offline || controls.pending || sent}
             title={t(sent ? "friendProfile.invited" : "friendProfile.inviteName", { name: friend.profile.displayName })}
             aria-label={t(sent ? "friendProfile.invited" : "friendProfile.inviteName", { name: friend.profile.displayName })}
             onClick={() => controls.send({ type: "invite", profileId: friend.profile.id }, () => setInvited((ids) => [...ids, friend.profile.id]))}>

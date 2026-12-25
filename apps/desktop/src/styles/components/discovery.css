@@ -74,34 +74,3 @@
   color: var(--accent-text);
 }
 
-.discovery-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--sp-2) var(--sp-5);
-  margin: var(--sp-3) 0;
-  color: var(--text-2);
-  font-size: var(--fs-xs);
-}
-
-.discovery-info {
-  max-width: 620px;
-}
-
-.discovery-info summary {
-  width: fit-content;
-  cursor: pointer;
-}
-
-.discovery-info summary:hover {
-  color: var(--text);
-}
-
-.discovery-info p {
-  margin: var(--sp-2) 0;
-  line-height: 1.6;
-}
-
-.discovery-source-note {
-  font-size: var(--fs-2xs);
-}

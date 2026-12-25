@@ -24,5 +24,6 @@ pub mod session;
 pub mod client_log;
 pub mod search;
 pub mod settings;
+pub mod spotify_export;
 pub mod setup;
 pub mod visualizer;

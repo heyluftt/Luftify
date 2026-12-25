@@ -19,7 +19,6 @@ export const recoveryDe = {
   "recovery.restoreSubmit": "Wiederherstellen",
   "recovery.restored": "Profil wiederhergestellt",
   "recovery.haveProfile": "Ich habe schon ein Profil",
-  "recovery.newProfile": "Neues Profil anlegen",
   "friends.error.invalidRecoveryCode": "Dieser Wiederherstellungscode passt zu keinem Profil.",
 } as const;
 
@@ -43,6 +42,5 @@ export const recoveryEn: Record<keyof typeof recoveryDe, string> = {
   "recovery.restoreSubmit": "Restore",
   "recovery.restored": "Profile restored",
   "recovery.haveProfile": "I already have a profile",
-  "recovery.newProfile": "Create a new profile",
   "friends.error.invalidRecoveryCode": "This recovery code does not match any profile.",
 };

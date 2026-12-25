@@ -12,7 +12,10 @@ pub mod decoder;
 pub mod dither;
 // Luftify: audio keys kept and paced (key_pacing/).
 mod key_pacing;
-pub use key_pacing::{KeyBudget, observe_key_budget, observe_key_waits, restore_key_budget};
+pub use key_pacing::{
+    KeptKey, KeyBudget, kept_keys, observe_kept_keys, observe_key_budget, observe_key_waits,
+    restore_kept_keys, restore_key_budget,
+};
 mod local_file;
 pub mod mixer;
 pub mod player;

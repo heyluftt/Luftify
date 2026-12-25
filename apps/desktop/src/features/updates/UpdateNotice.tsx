@@ -72,7 +72,7 @@ export function UpdateNotice() {
       <div className="update-notice-copy">
         <strong id="update-notice-title">{t("update.whatsNew", { version: BUNDLED_NOTES.version ?? "" })}</strong>
       </div>
-      <button type="button" className="friends-icon-button" onClick={whatsNew.close} title={t("update.close")} aria-label={t("update.close")}>
+      <button type="button" className="icon-button" onClick={whatsNew.close} title={t("update.close")} aria-label={t("update.close")}>
         <X size={16} aria-hidden="true" />
       </button>
     </header>

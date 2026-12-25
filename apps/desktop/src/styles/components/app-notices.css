@@ -1,7 +1,7 @@
 /* In-app notices, bottom right above the player; newest at the bottom. */
 .app-notices {
   position: fixed;
-  z-index: 100;
+  z-index: var(--z-toast);
   right: var(--sp-6);
   bottom: calc(var(--player-height) + var(--sp-6));
   display: flex;
@@ -89,7 +89,7 @@
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
 }
-.app-notices-clear:hover { color: var(--text); }
+.app-notices-clear:hover:where(:not(:disabled)) { color: var(--text); }
 
 /* ---------- The bell in the top bar ---------- */
 .notice-center { position: relative; }

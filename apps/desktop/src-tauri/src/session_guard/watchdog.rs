@@ -7,12 +7,13 @@ use std::{
 };
 use tauri::AppHandle;
 
-use super::{GUARD, now_ms};
+use super::{GUARD, liveness, now_ms};
 
 const CHECK_EVERY: Duration = Duration::from_secs(2);
 /// Windows itself calls a window hung after 5 s without messages.
 const HUNG_AFTER_MS: i64 = 8_000;
 const ALIVE_EVERY_MS: i64 = 30_000;
+const SLEPT_AFTER_MS: i64 = 30_000;
 
 pub fn start_watchdog(app: AppHandle) {
     let _ = std::thread::Builder::new().name("luftify-watchdog".into()).spawn(move || {
@@ -20,6 +21,9 @@ pub fn start_watchdog(app: AppHandle) {
         let mut posted_at = 0;
         let mut hung_since: Option<i64> = None;
         let mut alive_at = now_ms();
+        let mut last_tick = alive_at;
+        let mut page = liveness::PageWatch::new(alive_at);
+        let mut runtime = liveness::RuntimeProbe::default();
         loop {
             std::thread::sleep(CHECK_EVERY);
             let Some(guard) = GUARD.get() else { return };
@@ -27,6 +31,8 @@ pub fn start_watchdog(app: AppHandle) {
                 return;
             }
             let now = now_ms();
+            let slept = now - std::mem::replace(&mut last_tick, now) > SLEPT_AFTER_MS;
+            runtime.check(now, slept);
             if pending.load(Ordering::Acquire) {
                 let waiting = now - posted_at;
                 if waiting > HUNG_AFTER_MS && hung_since.is_none() {
@@ -37,6 +43,7 @@ pub fn start_watchdog(app: AppHandle) {
                 }
                 continue;
             }
+            page.check(now, slept || hung_since.is_some());
             if let Some(since) = hung_since.take() {
                 let length = now - since;
                 tracing::warn!(hang_ms = length, "main thread responding again");
@@ -52,7 +59,12 @@ pub fn start_watchdog(app: AppHandle) {
             pending.store(true, Ordering::Release);
             posted_at = now;
             let answered = Arc::clone(&pending);
-            if app.run_on_main_thread(move || answered.store(false, Ordering::Release)).is_err() {
+            let main = app.clone();
+            let probe = move || {
+                liveness::note_view(&main);
+                answered.store(false, Ordering::Release);
+            };
+            if app.run_on_main_thread(probe).is_err() {
                 return;
             }
         }

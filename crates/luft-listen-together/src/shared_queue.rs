@@ -40,7 +40,7 @@ impl Hub {
                     if room.queue.items.len() >= MAX_QUEUE_ITEMS {
                         return Err(RoomError::InvalidQueue);
                     }
-                    room.queue.items.push(QueueEntry {
+                    let entry = QueueEntry {
                         id: Uuid::new_v4().to_string(),
                         track,
                         added_by_id: Some(participant.to_owned()),
@@ -49,7 +49,9 @@ impl Hub {
                             .get(participant)
                             .map(|member| member.participant.display_name.clone()),
                         group: None,
-                    });
+                    };
+                    let at = after_wishes(&room.queue.items);
+                    room.queue.items.insert(at, entry);
                 }
                 QueueEdit::AddMany { tracks, next, group } => {
                     let group = group.and_then(sanitize_group);
@@ -79,8 +81,32 @@ impl Hub {
                     }
                     if next {
                         room.queue.items.splice(0..0, entries);
+                    } else if group.is_none() {
+                        let at = after_wishes(&room.queue.items);
+                        room.queue.items.splice(at..at, entries);
                     } else {
                         room.queue.items.extend(entries);
+                    }
+                }
+                QueueEdit::ShuffleGroup { id } => {
+                    let slots: Vec<usize> = room
+                        .queue
+                        .items
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, entry)| entry.group.as_ref().is_some_and(|group| group.id == id))
+                        .map(|(index, _)| index)
+                        .collect();
+                    if slots.is_empty() {
+                        return Err(RoomError::StaleRevision);
+                    }
+                    if slots.iter().any(|&slot| !room.may_edit(participant, &room.queue.items[slot])) {
+                        return Err(RoomError::HostOnly);
+                    }
+                    let mut block: Vec<_> = slots.iter().map(|&slot| room.queue.items[slot].clone()).collect();
+                    block.shuffle(&mut rand::rng());
+                    for (slot, entry) in slots.into_iter().zip(block) {
+                        room.queue.items[slot] = entry;
                     }
                 }
                 QueueEdit::Shuffle | QueueEdit::Clear if !room.may_control(participant) => {
@@ -247,6 +273,11 @@ fn start_entry(room: &mut Room, participant: &str, entry: Option<QueueEntry>) {
     room.playback.repeat = RepeatMode::One;
     room.playback.origin_id = participant.to_owned();
     room.playback.server_time_ms = server_now_ms();
+}
+
+// single songs go ahead of the playlists waiting at the end
+fn after_wishes(items: &[QueueEntry]) -> usize {
+    items.iter().rposition(|entry| entry.group.is_none()).map_or(0, |index| index + 1)
 }
 
 fn sanitize_group(group: QueueGroup) -> Option<QueueGroup> {

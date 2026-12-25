@@ -42,7 +42,7 @@ export function NoticeCenter() {
       <header>
         <h2>{t("notice.center")}</h2>
         {history.length > 0 && <button type="button" className="text-button" onClick={clear}>{t("notice.clear")}</button>}
-        <Link className="friends-icon-button" to="/settings?focus=notifications" onClick={() => setOpen(false)}
+        <Link className="icon-button" to="/settings?focus=notifications" onClick={() => setOpen(false)}
           title={t("settingsUi.nav.notifications")} aria-label={t("settingsUi.nav.notifications")}><Settings2 size={15} aria-hidden="true" /></Link>
       </header>
       {quiet && <p className="notice-center-quiet"><BellOff size={13} aria-hidden="true" />{t("notice.quiet")}</p>}

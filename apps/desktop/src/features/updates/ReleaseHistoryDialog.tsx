@@ -15,7 +15,7 @@ export function ReleaseHistoryDialog({ onClose }: { onClose: () => void }) {
     <section ref={dialog} className="release-history" role="dialog" aria-modal="true" aria-labelledby="release-history-title" tabIndex={-1}>
       <header>
         <h2 id="release-history-title">{t("update.history")}</h2>
-        <button type="button" className="friends-icon-button" onClick={onClose} title={t("update.close")} aria-label={t("update.close")}><X size={18} aria-hidden="true" /></button>
+        <button type="button" className="icon-button" onClick={onClose} title={t("update.close")} aria-label={t("update.close")}><X size={18} aria-hidden="true" /></button>
       </header>
       <ol className="release-history-list">
         {history.map((section) => <li key={section.version} data-current={section.version === BUNDLED_NOTES.version || undefined}>

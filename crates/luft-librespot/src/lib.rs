@@ -7,6 +7,7 @@ mod canvas;
 mod catalog;
 mod collection;
 mod dsp_output;
+mod kept_keys;
 mod key_budget;
 mod lossless_probe;
 mod local_audio;

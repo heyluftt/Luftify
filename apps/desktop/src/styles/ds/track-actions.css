@@ -48,15 +48,15 @@
 
 .track-actions-close {
   display: grid;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   flex: 0 0 auto;
   place-items: center;
   border-radius: var(--r-xs);
   color: var(--text-2);
 }
 
-.track-actions-close:hover {
+.track-actions-close:hover:where(:not(:disabled)) {
   background: var(--fill-2);
   color: var(--text);
 }

@@ -169,6 +169,9 @@ pub enum QueueEdit {
     /// Steering: host, or everyone when the room allows it.
     Shuffle,
     Clear,
+    ShuffleGroup {
+        id: String,
+    },
 }
 
 /// A transport change asked for by anyone allowed to steer; the relay turns

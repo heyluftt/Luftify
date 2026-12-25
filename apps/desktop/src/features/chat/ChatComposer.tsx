@@ -39,7 +39,7 @@ export function ChatComposer({ account, peer, disabled }: { account: ChatAccount
     <textarea ref={field} value={body} rows={1} maxLength={4000} aria-label={t("chat.placeholder")} placeholder={t("chat.placeholder")}
       onChange={(event) => useChatDrafts.getState().draft(key, event.currentTarget.value)}
       onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(); } }} />
-    <button type="button" className="friends-icon-button chat-share-song" disabled={disabled || !playing}
+    <button type="button" className="icon-button chat-share-song" disabled={disabled || !playing}
       title={t("chat.shareSong")} aria-label={t("chat.shareSong")} onClick={shareSong}><Music2 size={18} aria-hidden="true" /></button>
     <div><small data-over={count > 2000 || undefined}>{count > 1800 ? `${count}/2000` : ""}</small>
       <button type="submit" className="primary-button" disabled={disabled || sending || !body.trim() || count > 2000} aria-label={t("chat.send")} title={t("chat.send")}>

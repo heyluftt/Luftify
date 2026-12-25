@@ -190,6 +190,44 @@ fn shuffle_and_clear_are_steering() {
     assert!(uris(&hub).is_empty());
 }
 #[test]
+fn wishes_wait_ahead_of_the_playlists_at_the_end() {
+    let (mut hub, room) = setup();
+    let block = |name: &str| Some(QueueGroup { id: Uuid::new_v4().to_string(), name: name.into() });
+    edit(&mut hub, &room, QueueEdit::AddMany { tracks: tracks(&["p1", "p2"]), next: false, group: block("One") }).unwrap();
+    edit(&mut hub, &room, QueueEdit::Add { track: tracks(&["w1"]).remove(0) }).unwrap();
+    assert_eq!(uris(&hub), ["w1", "p1", "p2"]);
+    edit(&mut hub, &room, QueueEdit::AddMany { tracks: tracks(&["q1"; 2]), next: false, group: block("Two") }).unwrap();
+    edit(&mut hub, &room, QueueEdit::AddMany { tracks: tracks(&["w2", "w3"]), next: false, group: None }).unwrap();
+    assert_eq!(uris(&hub), ["w1", "w2", "w3", "p1", "p2", "q1", "q1"]);
+    // a wish someone dragged behind a playlist keeps later wishes behind it too
+    let items = hub.snapshot_for("host").unwrap().queue.items;
+    edit(&mut hub, &room, QueueEdit::Move { id: items[0].id.clone(), before_id: Some(items[5].id.clone()) }).unwrap();
+    edit(&mut hub, &room, QueueEdit::Add { track: tracks(&["w4"]).remove(0) }).unwrap();
+    assert_eq!(uris(&hub), ["w2", "w3", "p1", "p2", "w1", "w4", "q1", "q1"]);
+}
+#[test]
+fn a_playlist_block_is_mixed_where_it_stands() {
+    let (mut hub, room) = setup();
+    let group = QueueGroup { id: Uuid::new_v4().to_string(), name: "Mix".into() };
+    let songs: Vec<String> = (10..40).map(|n| n.to_string()).collect();
+    let songs: Vec<&str> = songs.iter().map(String::as_str).collect();
+    hub.edit_queue("host", &room, &Uuid::new_v4().to_string(), QueueEdit::AddMany { tracks: tracks(&songs), next: false, group: Some(group.clone()) }).unwrap();
+    edit(&mut hub, &room, QueueEdit::Add { track: tracks(&["w"]).remove(0) }).unwrap();
+    hub.edit_queue("host", &room, &Uuid::new_v4().to_string(), QueueEdit::AddMany { tracks: tracks(&["z"]), next: false, group: None }).unwrap();
+    let before = uris(&hub);
+    edit(&mut hub, &room, QueueEdit::ShuffleGroup { id: group.id.clone() }).unwrap();
+    let after = uris(&hub);
+    assert_eq!(after[..2], ["w", "z"]);
+    assert_ne!(after, before);
+    let mut sorted = after[2..].to_vec();
+    sorted.sort();
+    assert_eq!(sorted, songs);
+    assert!(hub.snapshot_for("host").unwrap().queue.items[2..].iter().all(|entry| entry.group.as_ref() == Some(&group)));
+    assert_eq!(edit(&mut hub, &room, QueueEdit::ShuffleGroup { id: Uuid::new_v4().to_string() }).unwrap_err(), RoomError::StaleRevision);
+    hub.set_queue_policy("host", crate::QueuePolicy::OwnSongs).unwrap();
+    assert_eq!(edit(&mut hub, &room, QueueEdit::ShuffleGroup { id: group.id }).unwrap_err(), RoomError::HostOnly);
+}
+#[test]
 fn a_playlist_block_moves_and_trims_as_one_and_guests_keep_to_their_own() {
     let (mut hub, room) = setup();
     let group = QueueGroup { id: Uuid::new_v4().to_string(), name: " Late\nNight ".into() };

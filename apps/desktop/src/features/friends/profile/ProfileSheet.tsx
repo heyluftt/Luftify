@@ -41,7 +41,7 @@ export function ProfileSheet({ profile, activity, status, glow, hero, wide = fal
   return createPortal(<div className="friend-profile-layer" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section ref={dialog} className="friend-profile" role="dialog" aria-modal="true" aria-labelledby="friend-profile-name"
       tabIndex={-1} data-role={mainRole(profile.roles)} data-accent={look.accent} style={accentColor(look.color)} data-wide={wide || undefined} data-editing={hero ? true : undefined}>
-      <button type="button" className="friends-icon-button friend-profile-close" onClick={onClose} aria-label={t("friendProfile.close")} title={t("friendProfile.close")}>
+      <button type="button" className="icon-button friend-profile-close" onClick={onClose} aria-label={t("friendProfile.close")} title={t("friendProfile.close")}>
         <X size={18} aria-hidden="true" />
       </button>
       {hero ?? <div className="friend-profile-scroll">

@@ -59,7 +59,7 @@ export function SearchPage() {
 
   return (
     <div className="page search-page">
-      <header className="search-page-header">
+      <header className="page-heading">
         <h1>{t("nav.search")}</h1>
       </header>
 

@@ -2,12 +2,11 @@
 
 .audio-control-page {
   display: grid;
-  width: min(1120px, 100%);
   gap: var(--sp-4);
 }
 
 .audio-control-page > .page-heading {
-  margin-bottom: var(--sp-4);
+  margin-bottom: var(--sp-2);
 }
 
 .audio-master-toggle {
@@ -161,7 +160,7 @@
   font-size: .6em;
 }
 
-.audio-preset button:hover {
+.audio-preset button:hover:where(:not(:disabled)) {
   background: var(--fill-2);
 }
 

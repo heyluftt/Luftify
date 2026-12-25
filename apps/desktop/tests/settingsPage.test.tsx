@@ -190,7 +190,7 @@ describe("Settings page", () => {
     const save = vi.spyOn(desktopApi, "saveSettings").mockResolvedValue();
     renderSettings();
 
-    const toggle = await screen.findByRole("checkbox", { name: /Libre-Song-Videos \(experimentell\)/ });
+    const toggle = await screen.findByRole("checkbox", { name: /Librespot-Song-Videos \(experimentell\)/ });
     expect(toggle).not.toBeChecked();
     fireEvent.click(toggle);
     await waitFor(() => expect(save).toHaveBeenCalledOnce());

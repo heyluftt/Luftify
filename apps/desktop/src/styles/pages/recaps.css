@@ -6,13 +6,8 @@
   --recap-ink-soft: color-mix(in srgb, var(--recap-ink) 76%, transparent);
   --recap-ink-faint: color-mix(in srgb, var(--recap-ink) 16%, transparent);
   --recap-shade: #000;
-  width: min(1500px, 100%);
-  padding-top: 19px;
 }
 
-.page-heading.recaps-heading { margin-bottom: 26px; }
-.recaps-heading h1 { max-width: none; margin: 0 0 6px; font-size: clamp(30px, 2.5vw, 40px); }
-.recaps-heading p { margin: 0; color: var(--text-2); }
 .recaps-page button { font: inherit; }
 
 .recaps-content { display: grid; gap: 44px; }
@@ -124,7 +119,7 @@
   box-shadow: inset 0 0 0 1px var(--recap-ink-faint);
 }
 .recap-featured-stats dt { color: var(--recap-ink-soft); font-size: var(--fs-2xs); font-weight: var(--fw-bold); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
-.recap-featured-stats dd { margin: 0; overflow: hidden; font-size: 17px; font-weight: var(--fw-bold); letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
+.recap-featured-stats dd { margin: 0; overflow: hidden; font-size: var(--fs-h3); font-weight: var(--fw-bold); letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
 
 .recap-featured-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); margin-top: 4px; }
 
@@ -158,13 +153,13 @@
   font-weight: var(--fw-semibold);
   transition: background var(--duration-fast) ease;
 }
-.recap-featured-more button:hover { background: color-mix(in srgb, var(--recap-ink) 24%, transparent); }
+.recap-featured-more button:hover:where(:not(:disabled)) { background: color-mix(in srgb, var(--recap-ink) 24%, transparent); }
 
 .recap-featured-covers { justify-self: center; width: min(330px, 100%); padding: 0; border: 0; background: transparent; }
 
 .recap-cover-stack { position: relative; width: 100%; aspect-ratio: 1; }
-.recap-cover-slot { position: absolute; display: block; transition: transform 420ms var(--ease-out); }
-.recap-cover-slot .album-art { border: 0; border-radius: 16px; box-shadow: 0 26px 50px -12px color-mix(in srgb, var(--recap-shade) 55%, transparent); }
+.recap-cover-slot { position: absolute; display: block; transition: transform calc(420ms * var(--motion-scale)) var(--ease-out); }
+.recap-cover-slot .album-art { border: 0; border-radius: var(--r-lg); box-shadow: 0 26px 50px -12px color-mix(in srgb, var(--recap-shade) 55%, transparent); }
 .recap-cover-slot[data-position="0"], .recap-cover-slot.is-placeholder { z-index: 4; top: 12%; left: 17%; width: 66%; transform: rotate(-3deg); }
 .recap-cover-slot[data-position="1"] { z-index: 3; top: 2%; right: 0; width: 46%; transform: rotate(9deg); }
 .recap-cover-slot[data-position="2"] { z-index: 2; bottom: 3%; left: 0; width: 44%; transform: rotate(-12deg); }
@@ -195,7 +190,7 @@
   transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
 }
 .recaps-years button small { color: var(--text-3); font-size: var(--fs-2xs); font-weight: var(--fw-medium); }
-.recaps-years button:hover { color: var(--text); }
+.recaps-years button:hover:where(:not(:disabled)) { color: var(--text); }
 .recaps-years button[aria-selected="true"] { background: var(--fill-3); color: var(--text); }
 .recaps-years button[aria-selected="true"] small { color: var(--text-2); }
 
@@ -225,7 +220,7 @@
 [data-level="3"]:is(.recap-heat-cell, i) { background: color-mix(in srgb, var(--accent) 74%, var(--fill-2)); }
 [data-level="4"]:is(.recap-heat-cell, i) { background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent); }
 button.recap-heat-cell { cursor: pointer; transition: transform var(--duration-fast) var(--ease-spring); }
-button.recap-heat-cell:hover { transform: scale(1.35); outline: 2px solid var(--text); outline-offset: 1px; }
+button.recap-heat-cell:hover:where(:not(:disabled)) { transform: scale(1.35); outline: 2px solid var(--text); outline-offset: 1px; }
 
 .recap-year-facts { display: grid; gap: var(--sp-3); margin: 0; }
 .recap-year-facts div { display: grid; gap: 3px; }
@@ -243,7 +238,7 @@ button.recap-heat-cell:hover { transform: scale(1.35); outline: 2px solid var(--
   overflow: clip;
   isolation: isolate;
   border: 0;
-  border-radius: 22px;
+  border-radius: var(--r-xl);
   background: var(--fill-2);
   box-shadow: inset 0 0 0 1px var(--recap-ink-faint);
   color: var(--recap-ink);
@@ -257,17 +252,17 @@ button.recap-heat-cell:hover { transform: scale(1.35); outline: 2px solid var(--
   inset: 0;
   background: linear-gradient(180deg, color-mix(in srgb, var(--recap-shade) 12%, transparent), color-mix(in srgb, var(--recap-shade) 62%, transparent));
 }
-.recap-tile-art { position: absolute; z-index: -2; inset: -35%; transition: transform 600ms var(--ease-out); }
+.recap-tile-art { position: absolute; z-index: -2; inset: -35%; transition: transform calc(600ms * var(--motion-scale)) var(--ease-out); }
 .recap-tile-art .album-art { width: 100%; height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; filter: blur(34px) saturate(1.45); }
-.recap-tile:hover { box-shadow: 0 24px 48px -24px color-mix(in srgb, var(--recap-shade) 60%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--recap-ink) 22%, transparent); transform: translateY(-3px); }
+.recap-tile:hover { box-shadow: 0 24px 48px -24px color-mix(in srgb, var(--recap-shade) 60%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--recap-ink) 22%, transparent); transform: translateY(-4px); }
 .recap-tile:hover .recap-tile-art { transform: scale(1.08) rotate(3deg); }
 .recap-tile:hover .recap-tile-play { transform: scale(1.1); }
 
 .recap-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.recap-tile-icon { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--recap-ink) 16%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.recap-tile-icon { display: grid; width: 38px; height: 38px; place-items: center; border-radius: var(--r-md); background: color-mix(in srgb, var(--recap-ink) 16%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .recap-tile-copy { display: grid; align-content: end; gap: 3px; min-width: 0; }
 .recap-tile-copy small { color: var(--recap-ink-soft); font-size: var(--fs-xs); font-weight: var(--fw-bold); }
-.recap-tile-copy strong { overflow: hidden; font-size: 22px; font-weight: 800; line-height: 1.08; letter-spacing: -.03em; text-overflow: ellipsis; }
+.recap-tile-copy strong { overflow: hidden; font-size: var(--fs-h2); font-weight: 800; line-height: 1.08; letter-spacing: -.03em; text-overflow: ellipsis; }
 .recap-tile-copy span { overflow: hidden; color: var(--recap-ink-soft); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
 .recap-tile-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid var(--recap-ink-faint); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
 .recap-tile-play { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border-radius: var(--r-full); background: var(--recap-ink); color: var(--recap-shade); transition: transform var(--duration-normal) var(--ease-spring); }
@@ -277,7 +272,7 @@ button.recap-heat-cell:hover { transform: scale(1.35); outline: 2px solid var(--
 .recap-moment { min-height: 196px; }
 /* Each kind keeps its own light over the cover colours. */
 .recap-moment[data-kind="year"] { grid-column: span 2; background: linear-gradient(135deg, color-mix(in srgb, var(--warning) 55%, var(--fill-2)), var(--fill-2)); }
-.recap-moment[data-kind="year"] .recap-tile-copy strong { font-size: 30px; }
+.recap-moment[data-kind="year"] .recap-tile-copy strong { font-size: var(--fs-h1); }
 .recap-moment[data-kind="year"] .recap-tile-icon { background: color-mix(in srgb, var(--warning) 40%, transparent); }
 .recap-moment[data-season]::before {
   content: "";
@@ -296,20 +291,20 @@ button.recap-heat-cell:hover { transform: scale(1.35); outline: 2px solid var(--
 /* Twelve months like a wall calendar. */
 .recap-month-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .recap-month { min-height: 168px; }
-.recap-month[data-state="recap"] .recap-tile-copy strong { font-size: 20px; }
+.recap-month[data-state="recap"] .recap-tile-copy strong { font-size: var(--fs-h2); }
 .recap-month-mosaic { width: 56px; }
-.recap-month-mosaic .recap-cover-mosaic { border-radius: 11px; box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--recap-shade) 60%, transparent), 0 0 0 1px var(--recap-ink-faint); }
+.recap-month-mosaic .recap-cover-mosaic { border-radius: var(--r-md); box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--recap-shade) 60%, transparent), 0 0 0 1px var(--recap-ink-faint); }
 .recap-month:not([data-state="recap"]) {
   display: grid;
   align-content: end;
   gap: 4px;
   padding: 18px;
-  border-radius: 22px;
+  border-radius: var(--r-xl);
   background: var(--fill-1);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--text-2);
 }
-.recap-month:not([data-state="recap"]) strong { color: var(--text-2); font-size: 18px; font-weight: var(--fw-bold); letter-spacing: -.02em; }
+.recap-month:not([data-state="recap"]) strong { color: var(--text-2); font-size: var(--fs-h3); font-weight: var(--fw-bold); letter-spacing: -.02em; }
 .recap-month:not([data-state="recap"]) small { color: var(--text-3); font-size: var(--fs-xs); }
 .recap-month[data-state="future"] { background: transparent; box-shadow: inset 0 0 0 1px var(--line); opacity: .55; }
 .recap-month[data-state="running"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
@@ -331,7 +326,7 @@ button.recap-heat-cell:hover { transform: scale(1.35); outline: 2px solid var(--
   align-items: center;
   gap: 18px;
   padding: 10px 14px 10px 12px;
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   background: var(--fill-1);
   color: var(--text);
   text-align: left;
@@ -340,13 +335,13 @@ button.recap-heat-cell:hover { transform: scale(1.35); outline: 2px solid var(--
 .recap-week:hover { background: var(--fill-2); }
 
 .recap-cover-row { display: flex; align-items: center; width: 96px; padding-left: 22px; }
-.recap-cover-row .album-art { width: 48px; margin-left: -22px; border: 2px solid var(--canvas); border-radius: 12px; box-shadow: 6px 0 16px -6px color-mix(in srgb, var(--recap-shade) 55%, transparent); }
+.recap-cover-row .album-art { width: 48px; margin-left: -22px; border: 2px solid var(--canvas); border-radius: var(--r-md); box-shadow: 6px 0 16px -6px color-mix(in srgb, var(--recap-shade) 55%, transparent); }
 .recap-cover-row .album-art:nth-child(1) { z-index: 3; }
 .recap-cover-row .album-art:nth-child(2) { z-index: 2; transform: scale(.88); }
 .recap-cover-row .album-art:nth-child(3) { z-index: 1; transform: scale(.76); opacity: .85; }
 
 .recap-week-copy { display: grid; gap: 3px; min-width: 0; }
-.recap-week-copy strong { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: var(--fw-bold); }
+.recap-week-copy strong { display: flex; align-items: center; gap: 8px; font-size: var(--fs-lg); font-weight: var(--fw-bold); }
 .recap-week-copy small { overflow: hidden; color: var(--text-2); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
 .recap-week-meter { height: 6px; overflow: hidden; border-radius: var(--r-full); background: var(--fill-2); }
 .recap-week-meter i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
@@ -368,18 +363,13 @@ button.recap-heat-cell:hover { transform: scale(1.35); outline: 2px solid var(--
   font-size: var(--fs-sm);
   font-weight: var(--fw-semibold);
 }
-.recap-more:hover { background: var(--fill-3); }
+.recap-more:hover:where(:not(:disabled)) { background: var(--fill-3); }
 .recap-more svg { transition: transform var(--duration-normal) ease; }
 .recap-more[aria-expanded="true"] svg { transform: rotate(180deg); }
 
 /* ---------- States ---------- */
-.recaps-state { display: grid; justify-items: center; gap: 10px; padding: 80px 20px; color: var(--text-2); text-align: center; }
-.recaps-state svg { width: 40px; height: 40px; color: var(--accent); }
-.recaps-state h2 { margin: 6px 0 0; color: var(--text); font-size: 20px; }
-.recaps-state p { max-width: 42ch; margin: 0; font-size: var(--fs-sm); line-height: 1.5; }
-
 .recaps-loading { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.recaps-loading span { height: 200px; border-radius: 22px; background: var(--fill-1); animation: recaps-pulse 1.4s ease-in-out infinite alternate; }
+.recaps-loading span { height: 200px; border-radius: var(--r-xl); background: var(--fill-1); animation: recaps-pulse 1.4s ease-in-out infinite alternate; }
 .recaps-loading span:first-child { grid-column: 1 / -1; height: 360px; border-radius: 30px; }
 
 @keyframes recaps-rise { from { opacity: 0; transform: translateY(14px); } }

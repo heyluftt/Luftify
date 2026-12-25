@@ -3,6 +3,7 @@ use super::*;
 /// Cancels only recovery work, including a restore currently preparing its load.
 /// Ordinary playback commands retain their existing behavior outside recovery.
 pub(super) fn cancel_session_recovery(snapshot: &mut PlaybackSnapshot) {
+    snapshot.gave_up_load = None;
     if snapshot.pending_session_recovery.take().is_some() {
         snapshot.load_intent_epoch = snapshot.load_intent_epoch.saturating_add(1);
         snapshot.play_generation = snapshot.play_generation.saturating_add(1);

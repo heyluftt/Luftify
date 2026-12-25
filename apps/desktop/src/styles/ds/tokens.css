@@ -118,6 +118,12 @@
   --shell-gap: 8px;
   --page-gutter: clamp(24px, 2.8vw, 44px);
   --content-width: 1480px;
+  --content-narrow: 1120px;
+
+  --z-overlay: 900;
+  --z-dialog: 1000;
+  --z-menu: 1100;
+  --z-toast: 1200;
   --reading-width: 720px;
   --control-height: 36px;
   --track-row-height: 56px;

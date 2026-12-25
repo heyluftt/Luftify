@@ -1,0 +1,59 @@
+name: Sign update
+
+# Signs the installer of a new release and adds latest.json, which installed
+# apps read to update themselves.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, for example v0.1.43"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sign-update
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Fetch the installer
+        run: |
+          set -euo pipefail
+          mkdir work
+          gh release download "$TAG" --pattern '*_x64-update.exe' --dir work
+          gh release view "$TAG" --json body --jq .body > work/body.md
+          raw() { gh api "repos/$GH_REPO/contents/$1?ref=$2" -H "Accept: application/vnd.github.raw+json"; }
+          raw apps/desktop/src-tauri/tauri.conf.json "$TAG" > work/tauri.conf.json
+          raw .github/scripts/update-manifest.mjs "$BRANCH" > work/update-manifest.mjs
+
+      - name: Sign
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEY" ]; then
+            echo "::error::The secret TAURI_SIGNING_PRIVATE_KEY is not set."
+            exit 1
+          fi
+          export TAURI_SIGNING_PRIVATE_KEY="$(printf '%s' "$KEY" | tr -d '[:space:]')"
+          export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(printf '%s' "$PASSWORD" | tr -d '\r\n')"
+          npx --yes @tauri-apps/cli@2.11.4 signer sign work/*_x64-update.exe > /dev/null
+
+      - name: Check the signature and publish latest.json
+        run: |
+          set -euo pipefail
+          node work/update-manifest.mjs work/*_x64-update.exe work/tauri.conf.json "$TAG" "$GH_REPO" work/body.md work/latest.json
+          gh release upload "$TAG" work/latest.json --clobber

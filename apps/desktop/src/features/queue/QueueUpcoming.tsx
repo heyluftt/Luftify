@@ -76,7 +76,7 @@ export function QueueUpcoming({ controller, compact = false }: {
   const clearButton = canClear && (
     <button
       type="button"
-      className="queue-refresh-button queue-clear-button"
+      className="text-button queue-clear-button"
       title={t("queue.clearHint")}
       disabled={clear.isPending || reorder.isPending}
       onClick={() => clear.mutate()}

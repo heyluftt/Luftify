@@ -1,4 +1,5 @@
 :root[data-theme="luft.aeris"] {
+  --tile-inset: 0px;
   color-scheme: light;
   --aeris-white: var(--color-surface-elevated);
   --aeris-cloud: #647D96;

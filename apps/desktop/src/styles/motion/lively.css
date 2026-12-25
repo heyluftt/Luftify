@@ -136,18 +136,20 @@
   transform: scale(1);
 }
 
-.ds-tile-play:hover {
+.ds-tile-play:hover:where(:not(:disabled)) {
   transform: scale(1.1) !important;
 }
 
-.ds-row-tile {
+.ds-row-tile,
+.mix-card {
   transition:
     translate calc(320ms * var(--motion-scale)) var(--ease-bounce),
     scale calc(200ms * var(--motion-scale)) var(--ease-bounce),
     background-color calc(200ms * var(--motion-scale)) ease;
 }
 
-.ds-row-tile:hover {
+.ds-row-tile:hover,
+.mix-card:hover {
   translate: 0 -2px;
 }
 

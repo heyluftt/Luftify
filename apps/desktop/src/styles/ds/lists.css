@@ -217,7 +217,7 @@
   color: var(--text-2);
 }
 
-.row-actions button:hover {
+.row-actions button:hover:where(:not(:disabled)) {
   background: var(--fill-2);
   color: var(--text);
 }
@@ -254,10 +254,10 @@
 /* Empty and loading inline states used by lists. */
 .empty-inline {
   display: flex;
-  min-height: 96px;
+  min-height: var(--sp-16);
   align-items: center;
-  justify-content: center;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-md);
   background: var(--fill-1);
   color: var(--text-2);

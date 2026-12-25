@@ -8,7 +8,7 @@ import { useChatInbox } from "../features/chat/useChat";
 import { t } from "../i18n";
 import { desktopApi } from "../services/desktopApi";
 import { useUiStore } from "../stores/uiStore";
-import { SERVER_AVAILABLE } from "../features/server/ServerNotice";
+import { useListenRoomState } from "../features/listen-together/guestLock";
 import { useNavGlide } from "../features/motion/useNavGlide";
 import { SidebarLibrary } from "./sidebar/SidebarLibrary";
 import { SidebarSourceStatus } from "./sidebar/SidebarSourceStatus";
@@ -21,11 +21,11 @@ interface NavEntry {
   /** Something new waits there (a fresh recap). */
   fresh?: boolean;
   count?: number;
-  /** Needs the sync server, which is switched off for now. */
-  paused?: boolean;
+  /** people in your room */
+  live?: number;
 }
 
-function primaryNav(recapFresh: boolean, friendsPending: number, messagesUnread: number): NavEntry[] {
+function primaryNav(recapFresh: boolean, friendsPending: number, messagesUnread: number, inRoom: number): NavEntry[] {
   return [
     { to: "/", label: t("nav.home"), icon: Home },
     { to: "/search", label: t("nav.search"), icon: Search },
@@ -33,9 +33,9 @@ function primaryNav(recapFresh: boolean, friendsPending: number, messagesUnread:
     { to: "/insights", label: t("nav.insights"), icon: BarChart3 },
     { to: "/recaps", label: t("nav.recaps"), icon: Gift, fresh: recapFresh },
     { to: "/local-music", label: t("localMusic.title"), icon: HardDrive },
-    { to: "/listen", label: t("nav.listenTogether"), icon: Headphones, paused: !SERVER_AVAILABLE },
-    { to: "/friends", label: t("nav.friends"), icon: Users, count: friendsPending, paused: !SERVER_AVAILABLE },
-    { to: "/messages", label: t("chat.title"), icon: MessageCircle, count: messagesUnread, paused: !SERVER_AVAILABLE },
+    { to: "/listen", label: t("nav.listenTogether"), icon: Headphones, live: inRoom },
+    { to: "/friends", label: t("nav.friends"), icon: Users, count: friendsPending },
+    { to: "/messages", label: t("chat.title"), icon: MessageCircle, count: messagesUnread },
   ];
 }
 
@@ -55,6 +55,7 @@ export function Sidebar() {
   const recapFresh = useRecapCatalog().fresh.length > 0;
   const social = useFriends().data;
   const messagesUnread = useChatInbox().data?.reduce((sum, chat) => sum + chat.unread, 0) ?? 0;
+  const inRoom = useListenRoomState((state) => state.status?.roomId ? Math.max(1, state.status.participants.length) : 0);
   const friendsPending = social?.connection === "online"
     ? (social.snapshot?.incomingRequests.length ?? 0) + (social.snapshot?.invitations.length ?? 0) : 0;
   return (
@@ -79,7 +80,7 @@ export function Sidebar() {
 
       <nav ref={navRef} id="sidebar-navigation" className="sidebar-nav" aria-label={t("nav.main")}>
         <span className="nav-glide" aria-hidden="true" />
-        {primaryNav(recapFresh, friendsPending, messagesUnread).map((entry) => <NavItem key={entry.to} entry={entry} />)}
+        {primaryNav(recapFresh, friendsPending, messagesUnread, inRoom).map((entry) => <NavItem key={entry.to} entry={entry} />)}
       </nav>
 
       <SidebarLibrary collapsed={collapsed} />
@@ -107,18 +108,18 @@ export function Sidebar() {
   );
 }
 
-function NavItem({ entry: { to, label, icon: Icon, fresh, count, paused } }: { entry: NavEntry }) {
+function NavItem({ entry: { to, label, icon: Icon, fresh, count, live } }: { entry: NavEntry }) {
   return (
     <NavLink
       to={to}
       end={to === "/"}
-      title={paused ? `${label} – ${t("server.unavailable")}` : label}
-      aria-label={paused ? `${label} – ${t("server.unavailable")}` : count ? `${label} – ${t(to === "/messages" ? "chat.unread" : "friends.pendingCount", { n: count })}` : fresh ? `${label} – ${t("recap.page.new")}` : label}
-      className={({ isActive }) => `nav-item${isActive ? " active" : ""}${paused ? " is-paused" : ""}`}
+      title={label}
+      aria-label={count ? `${label} – ${t(to === "/messages" ? "chat.unread" : "friends.pendingCount", { n: count })}` : fresh ? `${label} – ${t("recap.page.new")}` : live ? `${label} – ${t("listen.chip", { n: live })}` : label}
+      className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}
     >
       <Icon size={20} strokeWidth={1.9} aria-hidden="true" />
       <span>{label}</span>
-      {fresh && <i className="nav-fresh-dot" aria-hidden="true" />}
+      {(fresh || !!live) && <i className="nav-fresh-dot" aria-hidden="true" />}
       {!!count && <i className="nav-friends-count" aria-hidden="true">{count > 99 ? "99+" : count}</i>}
     </NavLink>
   );

@@ -23,6 +23,9 @@ import { t } from "../../i18n";
 import { formatTime } from "./formatTime";
 import { useListenRoomState } from "../listen-together/guestLock";
 import { useRoomTransport } from "../listen-together/roomTransport";
+import { RoomChip } from "../listen-together/RoomChip";
+import { useRoomSelectionIntent } from "../listen-together/roomSelectionIntent";
+import { setRoomShuffle, useRoomShuffle } from "../listen-together/roomShuffle";
 import { useCoverLanding } from "../motion/useCoverLanding";
 
 export function PlayerBar() {
@@ -35,6 +38,8 @@ export function PlayerBar() {
   const roomTransport = useRoomTransport();
   const inRoom = roomTransport.inRoom;
   const canRoomSkip = roomTransport.canSkip;
+  const roomSteer = useRoomSelectionIntent() === "now";
+  const roomShuffle = useRoomShuffle((state) => state.on);
   const roomLockedTitle = t("listen.controlLocked");
   const settings = useAudioControlSettings();
   const [audioOpen, setAudioOpen] = useState(false);
@@ -206,6 +211,7 @@ export function PlayerBar() {
             />
           )}
           <ListenAlongChip />
+          <RoomChip />
         </div>
         {like.show && (
           <button type="button" disabled={!connected || !like.enabled} className={playback.isSaved ? "icon-button player-like-button active" : "icon-button player-like-button"} aria-pressed={playback.isSaved} aria-label={playback.isSaved ? t("player.unlike") : t("player.like")} title={playback.isSaved ? t("player.liked") : t("player.like")} onClick={() => run({ command: "toggleLike" })}><Heart size={18} fill={playback.isSaved ? "currentColor" : "none"} /></button>
@@ -213,6 +219,12 @@ export function PlayerBar() {
       </section>
       <section className="transport" aria-hidden={collapsed} inert={collapsed}>
         <div className="transport-buttons">
+          {inRoom && roomSteer && (
+            <button type="button" className={roomShuffle ? "icon-button active player-command-button transport-toggle" : "icon-button player-command-button transport-toggle"}
+              aria-label={t("listen.picker.shuffleHint")} title={t("listen.picker.shuffleHint")} aria-pressed={roomShuffle} onClick={() => setRoomShuffle(!roomShuffle)}>
+              <Shuffle size={17} />
+            </button>
+          )}
           {!inRoom && shuffle.show && (
             <button type="button" className={playback.shuffleEnabled ? "icon-button active player-command-button transport-toggle" : "icon-button player-command-button transport-toggle"} aria-label={t("player.shuffle")} title={playback.shuffleEnabled ? t("player.shuffleOn") : t("player.shuffleOff")} aria-pressed={playback.shuffleEnabled} aria-busy={pending.shuffle !== null} disabled={!connected || !shuffle.enabled || pending.shuffle !== null} onClick={() => run({ command: "setShuffle", enabled: !playback.shuffleEnabled })}><Shuffle size={17} /></button>
           )}

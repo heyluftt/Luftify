@@ -29,7 +29,7 @@ export function FriendsPlaylistShares({ snapshot, controls, disabled }: { snapsh
         <small>{t("playlists.sharesFrom", { name: share.from.displayName })}</small></div>
       <div className="friends-row-actions">
         <button type="button" className="primary-button" disabled={busy} onClick={() => void join(share).catch(() => undefined)}>{t("playlists.join")}</button>
-        <button type="button" className="friends-icon-button" disabled={busy} title={t("playlists.decline")}
+        <button type="button" className="icon-button" disabled={busy} title={t("playlists.decline")}
           aria-label={t("playlists.declineFrom", { name: share.from.displayName })} onClick={() => dismiss(share)}><X size={18} aria-hidden="true" /></button>
       </div>
     </li>)}</ul>

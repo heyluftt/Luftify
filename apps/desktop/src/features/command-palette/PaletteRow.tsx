@@ -67,7 +67,7 @@ function RowHint({ item, active }: { item: PaletteItem; active: boolean }) {
       : t("command.action.run");
     return (
       <span className="command-palette-row-hint">
-        {mediaCanQueue(item) && <span className="command-palette-row-secondary"><kbd>Ctrl</kbd><kbd>↵</kbd> {t("command.action.queue")}</span>}
+        {mediaCanQueue(item) && <span className="command-palette-row-secondary"><kbd>{t("key.ctrl")}</kbd><kbd>↵</kbd> {t("command.action.queue")}</span>}
         <span><kbd>↵</kbd> {primary}</span>
       </span>
     );

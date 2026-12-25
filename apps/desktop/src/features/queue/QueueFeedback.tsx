@@ -1,10 +1,6 @@
+import { CircleAlert, ListMusic } from "lucide-react";
+import { StateView } from "../../components/ui/StateView";
 import { t } from "../../i18n";
-import {
-  CircleAlert,
-  ListMusic,
-  LoaderCircle,
-  RefreshCw,
-} from "lucide-react";
 
 type QueueFeedbackKind =
   | "connecting"
@@ -28,46 +24,19 @@ function feedbackCopy(kind: QueueFeedbackKind): { title: string; detail?: string
 
 export function QueueFeedback({
   kind,
-  compact = false,
   onRetry,
 }: QueueFeedbackProps) {
   const copy = feedbackCopy(kind);
   const loading = kind === "connecting" || kind === "loading";
 
   return (
-    <div
-      className={[
-        "queue-feedback",
-        compact ? "queue-panel-empty" : "",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      role={loading ? "status" : "group"}
-      aria-live={loading ? "polite" : undefined}
-    >
-      <span className="queue-feedback-icon" aria-hidden="true">
-        {loading ? (
-          <LoaderCircle className="queue-track-spinner" size={21} />
-        ) : kind === "empty" ? (
-          <ListMusic size={21} />
-        ) : (
-          <CircleAlert size={21} />
-        )}
-      </span>
-
-      <h2 className="queue-feedback-title">{copy.title}</h2>
-      {copy.detail && <p className="queue-feedback-copy">{copy.detail}</p>}
-
-      {onRetry && (
-        <button
-          type="button"
-          className="queue-refresh-button"
-          onClick={onRetry}
-        >
-          <RefreshCw size={15} />
-          <span>{t("queue.retry")}</span>
-        </button>
-      )}
-    </div>
+    <StateView
+      className="queue-feedback"
+      kind={loading ? "loading" : kind === "empty" ? "empty" : "error"}
+      icon={kind === "empty" ? ListMusic : CircleAlert}
+      title={copy.title}
+      detail={copy.detail}
+      onRetry={onRetry}
+    />
   );
 }

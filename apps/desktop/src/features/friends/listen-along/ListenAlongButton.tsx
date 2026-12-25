@@ -19,7 +19,7 @@ export function ListenAlongButton({ friend, controls, disabled, compact = false 
   const Icon = active ? Square : AudioLines;
   const run = () => controls.send(active ? { type: "stopListenAlong" } : { type: "listenAlong", profileId: friend.profile.id });
   if (compact) {
-    return <button type="button" className="friends-icon-button listen-along-button" data-active={active || undefined}
+    return <button type="button" className="icon-button listen-along-button" data-active={active || undefined}
       disabled={disabled || controls.pending} onClick={run} title={label} aria-label={label} aria-pressed={active}>
       <Icon size={17} aria-hidden="true" />
     </button>;

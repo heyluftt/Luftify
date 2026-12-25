@@ -125,5 +125,5 @@ function playlistSubtitle(playlist: EntitySummary): string {
   const subtitle = playlist.subtitle?.trim();
   return subtitle && normalizePlaylistName(subtitle) !== "playlist"
     ? subtitle
-    : "Playlist aus deiner Bibliothek";
+    : t("home.feature.fromLibrary");
 }

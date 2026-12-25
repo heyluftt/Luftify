@@ -12,7 +12,7 @@
 }
 
 .update-notice > header { display: flex; align-items: center; gap: var(--sp-3); }
-.update-notice > header > .friends-icon-button { align-self: start; margin: -6px -6px 0 0; }
+.update-notice > header > .icon-button { align-self: start; margin: -6px -6px 0 0; }
 
 .update-notice-icon {
   display: grid;

@@ -1,8 +1,7 @@
-import { UserRound } from "lucide-react";
 import { AlbumArt } from "../../components/AlbumArt";
 import { t } from "../../i18n";
 import { ProfileAvatar } from "./ProfileAvatar";
-import type { ListenTogetherParticipant, SharedQueueEntry, SharedTrack } from "./listenTogetherTypes";
+import type { SharedTrack } from "./listenTogetherTypes";
 
 export function SharedTrackCover({ track, featured = false }: { track: SharedTrack; featured?: boolean }) {
   return <span className="shared-track-cover" data-featured={featured} aria-hidden="true">
@@ -17,12 +16,11 @@ export function SharedTrackDetails({ track }: { track: SharedTrack }) {
   </div>;
 }
 
-export function SharedTrackAttribution({ entry, participants }: { entry: SharedQueueEntry; participants: ListenTogetherParticipant[] }) {
-  const person = participants.find(person => person.id === entry.addedById);
-  const name = participants.find(person => person.id === entry.addedById)?.displayName || entry.addedByName;
-  return <span className="shared-track-attribution">
-    {person?.avatarUri ? <ProfileAvatar name={person.displayName} uri={person.avatarUri} /> : <UserRound size={13} aria-hidden="true" />}
-    {name ? t("listen.addedBy", { name }) : t("listen.addedByUnknown")}
+export function AddedBy({ name, avatar, named = false }: { name: string | undefined; avatar?: string | null | undefined; named?: boolean }) {
+  if (!name) return null;
+  const label = t("listen.addedBy", { name });
+  return <span className="shared-track-attribution" role="img" aria-label={label} title={label}>
+    <ProfileAvatar name={name} uri={avatar} />{named && <span aria-hidden="true">{name}</span>}
   </span>;
 }
 

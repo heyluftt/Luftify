@@ -24,9 +24,9 @@ export function FriendsBadgeEditor({ badges, controls, disabled }: { badges: Bad
         <button type="button" className="text-button danger" disabled={busy}
           onClick={() => controls.send({ type: "action", action: { type: "deleteBadge", id: badge.id } }, () => setConfirmDelete(null))}>{t("badges.delete")}</button>
       </span> : <span>
-        <button type="button" className="friends-icon-button" disabled={busy} onClick={() => setDraft({ ...badge })}
+        <button type="button" className="icon-button" disabled={busy} onClick={() => setDraft({ ...badge })}
           title={t("badges.edit")} aria-label={t("badges.editName", { name: badge.label })}><Pencil size={15} aria-hidden="true" /></button>
-        <button type="button" className="friends-icon-button" disabled={busy} onClick={() => setConfirmDelete(badge.id)}
+        <button type="button" className="icon-button" disabled={busy} onClick={() => setConfirmDelete(badge.id)}
           title={t("badges.delete")} aria-label={t("badges.deleteName", { name: badge.label })}><Trash2 size={15} aria-hidden="true" /></button>
       </span>}
     </li>)}</ul>}

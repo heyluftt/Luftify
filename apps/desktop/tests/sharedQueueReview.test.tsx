@@ -34,7 +34,7 @@ it("the playerbar drawer displays and removes shared entries instead of local en
   const send = vi.spyOn(desktopApi, "listenTogetherQueueEdit").mockResolvedValue();
   render(<QueryClientProvider client={new QueryClient()}><QueuePanel /></QueryClientProvider>);
   const drawer = screen.getByRole("dialog");
-  expect(within(drawer).getAllByText("Shared title")).toHaveLength(2);
+  expect(within(drawer).getByText("Shared title")).toBeInTheDocument();
   // A host-only guest sees neither the local clear nor room steering controls.
   expect(within(drawer).queryByRole("button", { name: t("listen.queueClear") })).not.toBeInTheDocument();
   expect(localQueue).toHaveBeenLastCalledWith(false, 2500);

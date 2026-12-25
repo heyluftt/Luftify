@@ -42,7 +42,7 @@
 :root[data-start-library] .sidebar-library-head,
 :root[data-start-library] .sidebar-library-tools,
 :root[data-start-library]:not([data-start-setup]) .sidebar-library-list > li:nth-child(-n + 14),
-:root[data-start-main] .page-scroll :is(.home-welcome, .page-heading, .home-feature, .ds-section-head, .ds-row-tile, .ds-tile, .mix-card) {
+:root[data-start-main] .page-scroll :is(.home-welcome, .page-heading, .home-feature, .ds-row-tile, .ds-tile, .mix-card) {
   animation: start-pop calc(480ms * var(--motion-scale)) var(--ease-bounce) backwards;
   animation-delay: calc(var(--start-order, 0) * 55ms * var(--motion-scale));
 }

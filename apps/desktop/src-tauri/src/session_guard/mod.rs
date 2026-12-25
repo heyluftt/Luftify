@@ -2,6 +2,7 @@
 //! runs (marker.rs), a watchdog notes when the window stops responding
 //! (watchdog.rs), and a panic notes where. At the next start the page offers
 //! "Report a problem" with these facts in the diagnostics.
+mod liveness;
 mod marker;
 mod watchdog;
 
@@ -11,6 +12,7 @@ use std::{
     sync::{Arc, Mutex, OnceLock, atomic::{AtomicBool, Ordering}},
 };
 
+pub use liveness::page_alive;
 pub use watchdog::start_watchdog;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -24,6 +26,8 @@ pub struct PreviousSession {
     pub cause: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hang_ms: Option<i64>,
+    #[serde(skip)]
+    pub page_silent: bool,
     /// Only for the diagnostics; the page does not show it.
     #[serde(skip)]
     pub panic: Option<String>,
@@ -81,6 +85,7 @@ impl SessionGuard {
                 "durationMs": previous.ended_at_ms - previous.started_at_ms,
                 "endedAgoMs": now_ms() - previous.ended_at_ms,
                 "hangMs": previous.hang_ms,
+                "pageSilent": previous.page_silent,
                 "panic": previous.panic,
             }),
             None => serde_json::json!({ "endedUnexpectedly": false }),
@@ -109,14 +114,14 @@ impl SessionGuard {
 fn classify(old: marker::Marker, boot_ms: Option<i64>) -> Option<PreviousSession> {
     let cause = if old.panic.is_some() {
         "panic"
-    } else if old.hung_since_ms.is_some() {
+    } else if old.hung_since_ms.is_some() || old.page_silent_since_ms.is_some() {
         "hang"
     } else if boot_ms.is_some_and(|boot| old.alive_at_ms < boot) {
         return None;
     } else {
         "unknown"
     };
-    let hang_ms = match old.hung_since_ms {
+    let hang_ms = match old.hung_since_ms.or(old.page_silent_since_ms) {
         Some(since) => Some(old.alive_at_ms - since),
         None => (old.longest_hang_ms > 0).then_some(old.longest_hang_ms),
     };
@@ -126,6 +131,7 @@ fn classify(old: marker::Marker, boot_ms: Option<i64>) -> Option<PreviousSession
         ended_at_ms: old.alive_at_ms,
         cause,
         hang_ms,
+        page_silent: old.page_silent_since_ms.is_some(),
         panic: old.panic,
     })
 }
@@ -179,6 +185,9 @@ mod tests {
         let hung = marker::Marker { hung_since_ms: Some(4_000), ..old(5_000) };
         let hung = classify(hung, Some(9_000)).unwrap();
         assert_eq!((hung.cause, hung.hang_ms), ("hang", Some(1_000)));
+        let silent = marker::Marker { page_silent_since_ms: Some(2_000), ..old(5_000) };
+        let silent = classify(silent, Some(9_000)).unwrap();
+        assert_eq!((silent.cause, silent.hang_ms), ("hang", Some(3_000)));
         let panicked = marker::Marker { panic: Some("src/x.rs:1 on thread main".into()), ..old(5_000) };
         assert_eq!(classify(panicked, None).unwrap().cause, "panic");
     }

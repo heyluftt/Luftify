@@ -75,7 +75,7 @@ export function PictureField({ name, picture, roles, frame, accent, color, disab
         <Camera size={15} aria-hidden="true" />
         {t(media.phase === "preparing" ? "profileLook.preparing" : media.phase === "uploading" ? "profileLook.uploading" : "listen.profileChoose")}
       </button>
-      {picture.avatar && <button type="button" className="friends-icon-button" disabled={disabled || working}
+      {picture.avatar && <button type="button" className="icon-button" disabled={disabled || working}
         onClick={() => { media.reset(); onChange({ avatar: null, motion: null }); }}
         title={t("listen.profileRemove")} aria-label={t("listen.profileRemove")}><Trash2 size={16} aria-hidden="true" /></button>}
     </div>

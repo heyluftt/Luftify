@@ -47,7 +47,7 @@ export function useListenTogether(subscribe = false) {
   }, [client, subscribe]);
 
   const createRoom = useMutation({
-    mutationFn: desktopApi.listenTogetherCreateRoom,
+    mutationFn: (queueName: string | undefined) => desktopApi.listenTogetherCreateRoom(queueName),
     onSuccess: (status) => { setListenTogetherStatus(cacheRoomStatus(client, status)); },
   });
   const joinRoom = useMutation({

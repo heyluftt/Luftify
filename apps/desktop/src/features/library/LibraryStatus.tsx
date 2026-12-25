@@ -1,4 +1,5 @@
 import { Library, LoaderCircle } from "lucide-react";
+import { StateView } from "../../components/ui/StateView";
 import { libraryPhaseLabel, type LibraryPhase } from "./libraryState";
 
 export function LibraryStatus({ phase }: { phase: LibraryPhase }) {
@@ -14,18 +15,8 @@ export function LibraryStatus({ phase }: { phase: LibraryPhase }) {
 
 export function LibraryPlaceholder({ phase }: { phase: LibraryPhase }) {
   if (phase === "error" || phase === "needs-login") {
-    return (
-      <div className="empty-inline">
-        <Library size={20} />
-        {libraryPhaseLabel(phase)}
-      </div>
-    );
+    return <StateView compact kind={phase === "error" ? "error" : "empty"} icon={Library} title={libraryPhaseLabel(phase)} />;
   }
 
-  return (
-    <div className="library-loading" role="status">
-      <LoaderCircle size={20} />
-      {libraryPhaseLabel(phase)}
-    </div>
-  );
+  return <StateView compact kind="loading" title={libraryPhaseLabel(phase)} />;
 }

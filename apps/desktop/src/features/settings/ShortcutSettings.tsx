@@ -20,14 +20,14 @@ function keys(shortcut: string | undefined): string[] {
 
 export function ShortcutSettings({ audio }: { audio: Settings["audioControl"] }) {
   const general: Array<[string[], string]> = [
-    [["Ctrl", "K"], t("command.searchOrRun")],
+    [[t("key.ctrl"), "K"], t("command.searchOrRun")],
     [["/"], t("settings.shortcut.searchJump")],
     [[t("settings.shortcut.space")], t("settings.shortcut.playPause")],
     [["Alt", "←", "→"], t("settings.shortcut.history")],
-    [["Ctrl", "L"], t("nav.library")],
-    [["Ctrl", "Q"], t("settingsUi.shortcut.queue")],
-    [["Ctrl", ","], t("nav.settings")],
-    [["Ctrl", "Shift", "F10"], t("settingsUi.shortcut.clickThrough")],
+    [[t("key.ctrl"), "L"], t("nav.library")],
+    [[t("key.ctrl"), "Q"], t("settingsUi.shortcut.queue")],
+    [[t("key.ctrl"), ","], t("nav.settings")],
+    [[t("key.ctrl"), t("key.shift"), "F10"], t("settingsUi.shortcut.clickThrough")],
   ];
   const volume: Array<[string[], string]> = [
     [keys(audio.volumeUpShortcut), t("settingsUi.shortcut.volumeUp")],

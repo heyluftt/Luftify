@@ -6,6 +6,21 @@ const CHECKS: [Duration; 3] = [
     Duration::from_secs(8),
 ];
 
+const RESUME_WINDOW: Duration = Duration::from_secs(600);
+
+#[derive(Debug, Clone, Copy)]
+pub(super) struct GaveUp {
+    intent: u64,
+    at: Instant,
+}
+
+// paused by us, not by the listener
+pub(super) fn still_wants_playback(snapshot: &PlaybackSnapshot) -> bool {
+    snapshot.gave_up_load.is_some_and(|gave_up| {
+        gave_up.intent == snapshot.load_intent_epoch && gave_up.at.elapsed() < RESUME_WINDOW
+    })
+}
+
 pub(super) struct LoadWatch {
     uri: String,
     generation: u64,
@@ -98,6 +113,7 @@ async fn finish_lost_load(shared: &Shared, watch: &LoadWatch) {
         warn!(error = %error, adapter = "librespot", phase = "load-watch", "pause of lost load failed");
     }
     park_lost_load(&mut snapshot, &watch.uri, watch.position_ms);
+    snapshot.gave_up_load = Some(GaveUp { intent: snapshot.load_intent_epoch, at: Instant::now() });
     log_transition(&snapshot, "load-watch", "gave-up", Some(&watch.uri), None);
     drop(snapshot);
     drop(session);
@@ -158,5 +174,21 @@ mod tests {
         assert!(snapshot.expected_track_uri.is_none());
         assert_eq!(snapshot.current_item.as_ref().unwrap().uri, SONG);
         assert!(decide_play_start(&snapshot).should_reload());
+    }
+
+    #[test]
+    fn giving_up_is_remembered_until_the_listener_does_something() {
+        let (_, mut snapshot, _) = sent_load();
+        park_lost_load(&mut snapshot, SONG, 0);
+        assert!(!still_wants_playback(&snapshot), "a pause parks too");
+        snapshot.gave_up_load = Some(GaveUp { intent: snapshot.load_intent_epoch, at: Instant::now() });
+        assert!(still_wants_playback(&snapshot));
+
+        let mut paused = PlaybackSnapshot { gave_up_load: snapshot.gave_up_load, ..PlaybackSnapshot::default() };
+        cancel_session_recovery(&mut paused);
+        assert!(!still_wants_playback(&paused));
+
+        reserve_snapshot_load_intent(&mut snapshot);
+        assert!(!still_wants_playback(&snapshot));
     }
 }

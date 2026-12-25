@@ -11,6 +11,7 @@ impl Database {
                     SUM(qualified_play) AS play_count, SUM(completed) AS completed_count
                 FROM listening_sessions
                 WHERE listened_ms >= 4000 AND track_uri LIKE 'spotify:track:%'
+                  AND source <> 'spotifyExport'
                 GROUP BY track_uri
                 ORDER BY last_played_at_ms DESC, track_uri ASC LIMIT 100
              )

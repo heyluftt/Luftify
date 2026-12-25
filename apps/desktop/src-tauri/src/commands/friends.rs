@@ -89,7 +89,7 @@ pub async fn friends_invite(
         state.friends.stop_listen_along(None).await;
         state
             .listen_together
-            .create_room()
+            .create_room(None)
             .await
             .map_err(CommandError::internal)?;
         state.friends.announce_room();

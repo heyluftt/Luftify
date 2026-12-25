@@ -4,16 +4,19 @@ import { Link } from "react-router-dom";
 import { FriendsRoomInvite } from "../features/friends/FriendsRoomInvite";
 import { useListenTogether } from "../features/listen-together/useListenTogether";
 import { ListenRoomCard } from "../features/listen-together/ListenRoomCard";
-import { ListenPeoplePanel } from "../features/listen-together/ListenPeoplePanel";
 import { listenErrorText } from "../features/listen-together/listenTexts";
 import { SharedQueuePanel } from "../features/listen-together/SharedQueuePanel";
-import { SERVER_AVAILABLE, ServerNotice } from "../features/server/ServerNotice";
+import { usePlaybackPlaylistContext } from "../features/playback/usePlaybackPlaylistContext";
+import { usePlayerStore } from "../stores/playerStore";
 
 import { t } from "../i18n";
 
 export function ListenTogetherPage() {
   const { query, createRoom, joinRoom, leave } = useListenTogether();
   const [code, setCode] = useState("");
+  const playback = usePlayerStore((store) => store.playback);
+  const playlist = usePlaybackPlaylistContext(playback?.contextUri, usePlayerStore((store) => store.connection) === "online");
+  const album = playback?.currentItem?.albumUri && playback.currentItem.albumUri === playback.contextUri ? playback.currentItem.albumName : undefined;
   const status = query.data;
   const inRoom = Boolean(status?.roomId);
   const connecting = status?.connection === "connecting" || status?.connection === "reconnecting";
@@ -31,15 +34,15 @@ export function ListenTogetherPage() {
     : inRoom ? t("listen.online") : t("listen.idle");
 
   return <div className="page listen-together-page">
-    <header className="listen-heading">
-      <span className="listen-heading-icon" aria-hidden="true"><Headphones size={26} /></span>
-      <div><h1>{t("listen.title")}</h1><p>{t("listen.subtitle")}</p></div>
-      <Link className="secondary-button" to="/friends"><Users size={16} aria-hidden="true" />{t("nav.friends")}</Link>
-      <span className="listen-status" data-state={inRoom && status?.connection === "online" && status.hostConnected ? "online" : connecting ? "busy" : "idle"}
-        role="status"><span aria-hidden="true" />{label}</span>
+    <header className="page-heading split">
+      <h1>{t("listen.title")}</h1>
+      <div className="page-heading-actions">
+        <span className="listen-status" data-state={inRoom && status?.connection === "online" && status.hostConnected ? "online" : connecting ? "busy" : "idle"}
+          role="status"><span aria-hidden="true" />{label}</span>
+        <Link className="secondary-button" to="/friends"><Users size={16} aria-hidden="true" />{t("nav.friends")}</Link>
+      </div>
     </header>
-    <ServerNotice />
-    {error && SERVER_AVAILABLE && <p className="listen-feedback" role="alert">{error}</p>}
+    {error && <p className="listen-feedback" role="alert">{error}</p>}
 
     {!inRoom ? <>
       <div className="listen-lobby">
@@ -48,7 +51,7 @@ export function ListenTogetherPage() {
           <h2 id="listen-host-title">{t("listen.hostTitle")}</h2>
           <p>{t("listen.hostHint")}</p>
           <button type="button" className="primary-button" disabled={disabled}
-            onClick={() => { resetErrors(); createRoom.mutate(); }}>
+            onClick={() => { resetErrors(); createRoom.mutate(playlist?.name ?? album ?? t("listen.seed.name")); }}>
             <Headphones size={17} aria-hidden="true" />{t(createRoom.isPending ? "listen.creating" : "listen.create")}
           </button>
         </section>
@@ -74,12 +77,11 @@ export function ListenTogetherPage() {
       </div>
       <FriendsRoomInvite />
     </> : <div className="listen-room-layout">
+      <SharedQueuePanel key={status!.roomId} status={status!} />
       <div className="listen-room-side">
-        <ListenRoomCard status={status!} />
-        <ListenPeoplePanel status={status!} leaving={leave.isPending} onLeave={() => { resetErrors(); leave.mutate(); }} />
+        <ListenRoomCard status={status!} leaving={leave.isPending} onLeave={() => { resetErrors(); leave.mutate(); }} />
         <FriendsRoomInvite />
       </div>
-      <SharedQueuePanel key={status!.roomId} status={status!} />
     </div>}
   </div>;
 }

@@ -16,6 +16,7 @@ pub(super) struct QueueRuntime {
     last_reconcile: Option<Instant>,
     /// What a new room takes over from the host (room_seed.rs).
     pub seed: Option<super::room_seed::Seed>,
+    pub seed_name: Option<String>,
 }
 
 impl QueueRuntime {

@@ -1,5 +1,6 @@
-import { BarChart3, RefreshCw, ShieldOff } from "lucide-react";
+import { BarChart3, ShieldOff } from "lucide-react";
 import { Link } from "react-router-dom";
+import { StateView } from "../../components/ui/StateView";
 import { t } from "../../i18n";
 
 export function AnalyticsLoadingState() {
@@ -12,32 +13,20 @@ export function AnalyticsLoadingState() {
 
 export function AnalyticsEmptyState() {
   return (
-    <div className="analytics-state">
-      <BarChart3 aria-hidden="true" />
-      <h2>{t("analytics.empty")}</h2>
-    </div>
+    <StateView icon={BarChart3} title={t("analytics.empty")} />
   );
 }
 
 export function AnalyticsDisabledState() {
   return (
-    <div className="analytics-state">
-      <ShieldOff aria-hidden="true" />
-      <h2>{t("analytics.disabled")}</h2>
+    <StateView icon={ShieldOff} title={t("analytics.disabled")}>
       <Link className="secondary-button" to="/settings">{t("nav.settings")}</Link>
-    </div>
+    </StateView>
   );
 }
 
 export function AnalyticsErrorState({ retry }: { retry: () => void }) {
   return (
-    <div className="analytics-state">
-      <BarChart3 aria-hidden="true" />
-      <h2>{t("analytics.unavailable")}</h2>
-      <button type="button" className="secondary-button" onClick={retry}>
-        <RefreshCw size={15} aria-hidden="true" />
-        {t("miniplayer.retry")}
-      </button>
-    </div>
+    <StateView kind="error" icon={BarChart3} title={t("analytics.unavailable")} onRetry={retry} />
   );
 }

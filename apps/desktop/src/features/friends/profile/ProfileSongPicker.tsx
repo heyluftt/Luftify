@@ -31,7 +31,7 @@ export function ProfileSongPicker({ value, disabled, onChange }: { value: Shared
   return <div className="profile-song-picker">
     {value ? <div className="profile-song-choice">
       <TrackLine track={value} />
-      <button type="button" className="friends-icon-button" disabled={disabled} onClick={() => onChange(null)}
+      <button type="button" className="icon-button" disabled={disabled} onClick={() => onChange(null)}
         title={t("appearance.songRemove")} aria-label={t("appearance.songRemove")}><X size={16} aria-hidden="true" /></button>
     </div> : <p className="profile-song-empty">{t("appearance.songEmpty")}</p>}
     {current && current.uri !== value?.uri && <button type="button" className="secondary-button profile-song-current" disabled={disabled} onClick={() => onChange(current)}>

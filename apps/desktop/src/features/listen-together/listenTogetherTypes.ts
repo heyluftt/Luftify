@@ -61,4 +61,5 @@ export type SharedQueueEdit =
   | { type: "removeMany"; ids: string[] }
   | { type: "moveMany"; ids: string[]; beforeId: string | null }
   | { type: "shuffle" }
+  | { type: "shuffleGroup"; id: string }
   | { type: "clear" };

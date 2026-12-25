@@ -156,7 +156,7 @@ export function AudioControlPage() {
   return (
     <div className="page audio-control-page">
       <div className="page-heading split">
-        <div><span className="eyebrow">{t("audio.page.eyebrow")}</span><h1>{t("audio.page.title")}</h1></div>
+        <h1>{t("audio.page.title")}</h1>
         <label className="audio-master-toggle">
           <span>{t(settings.enabled ? "audio.page.active" : "audio.page.inactive")}</span>
           <span className="switch">

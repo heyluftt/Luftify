@@ -2,8 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { MediaItem } from "@luft/protocol-types";
-import { SharedQueueTrackResult } from "../src/features/listen-together/SharedQueueTrackResult";
-import { SharedQueueLibrary } from "../src/features/listen-together/SharedQueueLibrary";
+import { RoomCollectionRow, RoomSongRow } from "../src/features/listen-together/RoomPickRows";
+import { RoomMusicPicker } from "../src/features/listen-together/RoomMusicPicker";
 import { SharedQueuePanel } from "../src/features/listen-together/SharedQueuePanel";
 import { roomSelectionIntent } from "../src/features/listen-together/roomSelectionIntent";
 import type { ListenTogetherStatus } from "../src/features/listen-together/listenTogetherTypes";
@@ -22,21 +22,35 @@ function show(element: React.ReactNode) {
   return render(element, { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
 }
 
-it("keeps immediate, next and end distinct, and allows immediate play at capacity", () => {
-  const onPlay = vi.fn(), onAdd = vi.fn(), onAddMany = vi.fn();
-  const props = { item, disabled: false, canAdd: true, canPlay: true, onPlay, onAdd, onAddMany };
-  const view = show(<ul><SharedQueueTrackResult {...props} /></ul>);
-  fireEvent.click(screen.getByRole("button", { name: t("listen.selection.now") }));
+it("a found song queues or plays at once, and still plays when the queue is full", () => {
+  const onPlay = vi.fn(), onAdd = vi.fn();
+  const props = { item, disabled: false, full: false, steer: true, onPlay, onAdd };
+  const now = t("listen.selection.nowName", { name: item.title });
+  const queue = t("listen.picker.queueName", { name: item.title });
+  const view = show(<ul><RoomSongRow {...props} /></ul>);
+  fireEvent.click(screen.getByRole("button", { name: now }));
   expect(onPlay).toHaveBeenCalledWith(expect.objectContaining({ uri: item.uri }));
   expect(onAdd).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: t("listen.queueNextOne") }));
-  expect(onAddMany).toHaveBeenCalledWith({ tracks: [item] }, true);
-  fireEvent.click(screen.getByRole("button", { name: t("listen.selection.end") }));
+  fireEvent.click(screen.getByRole("button", { name: queue }));
   expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ uri: item.uri }));
-  view.rerender(<ul><SharedQueueTrackResult {...props} canAdd={false} /></ul>);
-  expect(screen.getByRole("button", { name: t("listen.selection.now") })).toBeEnabled();
-  expect(screen.getByRole("button", { name: t("listen.queueNextOne") })).toBeDisabled();
-  expect(screen.getByRole("button", { name: t("listen.selection.end") })).toBeDisabled();
+  view.rerender(<ul><RoomSongRow {...props} full /></ul>);
+  expect(screen.getByRole("button", { name: now })).toBeEnabled();
+  expect(screen.getByRole("button", { name: queue })).toBeDisabled();
+  view.rerender(<ul><RoomSongRow {...props} steer={false} /></ul>);
+  expect(screen.queryByRole("button", { name: now })).not.toBeInTheDocument();
+});
+
+it("a playlist is put on by whoever steers and only queued by guests", () => {
+  const onPick = vi.fn();
+  const entity = { uri: "spotify:playlist:one", kind: "playlist" as const, name: "Road trip", creators: [] };
+  const props = { entity, disabled: false, full: false, onPick };
+  const view = show(<ul><RoomCollectionRow {...props} steer /></ul>);
+  fireEvent.click(screen.getByRole("button", { name: t("listen.picker.playName", { name: "Road trip" }) }));
+  expect(onPick).toHaveBeenLastCalledWith({ uri: entity.uri, name: "Road trip" }, true);
+  fireEvent.click(screen.getByRole("button", { name: t("listen.picker.queueName", { name: "Road trip" }) }));
+  expect(onPick).toHaveBeenLastCalledWith({ uri: entity.uri, name: "Road trip" }, false);
+  view.rerender(<ul><RoomCollectionRow {...props} steer={false} /></ul>);
+  expect(screen.queryByRole("button", { name: t("listen.picker.playName", { name: "Road trip" }) })).not.toBeInTheDocument();
 });
 
 it("plays a queued occurrence by ID and exposes steering only with permission", async () => {
@@ -54,17 +68,15 @@ it("plays a queued occurrence by ID and exposes steering only with permission", 
   expect(roomSelectionIntent({ ...room, connection: "reconnecting" })).toBe("offline");
 });
 
-it("pages the library without hiding playlists and resets the page when filtering", async () => {
+it("shows a short shelf of your playlists, all of them on request, and filters as you type", async () => {
   vi.spyOn(desktopApi, "cachedPlaylists").mockResolvedValue({ items: Array.from({ length: 17 }, (_, index) => ({ uri: `spotify:playlist:${index}`, kind: "playlist", name: `Playlist ${String(index + 1).padStart(2, "0")}`, creators: [] })), total: 17, offset: 0, limit: 200 } as never);
-  show(<SharedQueueLibrary disabled={false} onAddMany={vi.fn()} />);
+  vi.spyOn(desktopApi, "search").mockResolvedValue({ tracks: [], albums: [], artists: [], playlists: [] } as never);
+  show(<RoomMusicPicker status={room} disabled={false} onEdit={vi.fn()} />);
   await screen.findByText("Playlist 01");
-  expect(screen.queryByText("Playlist 09")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: t("listen.sources.next") }));
-  expect(screen.getByText("Playlist 09")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: t("listen.sources.next") }));
+  expect(screen.queryByText("Playlist 05")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: t("listen.picker.more", { n: 17 }) }));
   expect(screen.getByText("Playlist 17")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: t("listen.sources.next") })).toBeDisabled();
-  fireEvent.change(screen.getByRole("textbox", { name: t("listen.sources.filter") }), { target: { value: "01" } });
-  await screen.findByText("Playlist 01");
-  expect(screen.queryByText("Playlist 17")).not.toBeInTheDocument();
+  fireEvent.change(screen.getByRole("textbox", { name: t("listen.picker.search") }), { target: { value: "17" } });
+  await screen.findByText("Playlist 17");
+  expect(screen.queryByText("Playlist 01")).not.toBeInTheDocument();
 });

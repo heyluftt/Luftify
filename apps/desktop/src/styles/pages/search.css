@@ -1,14 +1,5 @@
 /* Search: one big field, quiet suggestions, then top result, songs and shelves. */
 
-.search-page-header {
-  margin-bottom: var(--sp-5);
-}
-
-.search-page-header h1 {
-  font-size: var(--fs-h1);
-  letter-spacing: var(--tracking-title);
-}
-
 /* ---------- Field ---------- */
 .search-page .search-field {
   width: min(720px, 100%);
@@ -167,7 +158,7 @@
   opacity: 1;
 }
 
-.search-pick-remove:hover {
+.search-pick-remove:hover:where(:not(:disabled)) {
   background: var(--fill-2);
   color: var(--text);
 }
@@ -194,7 +185,7 @@
   padding: 0 var(--sp-4);
 }
 
-.search-suggestion-list > button:hover,
+.search-suggestion-list > button:hover:where(:not(:disabled)),
 .search-history-item:hover {
   background: var(--fill-3);
 }
@@ -217,7 +208,7 @@
   color: var(--text-2);
 }
 
-.search-history-item button + button:hover {
+.search-history-item button + button:hover:where(:not(:disabled)) {
   background: var(--fill-2);
   color: var(--text);
 }
@@ -231,7 +222,7 @@
   font-size: var(--fs-sm);
 }
 
-.search-history-clear:hover {
+.search-history-clear:hover:where(:not(:disabled)) {
   color: var(--danger);
 }
 
@@ -273,7 +264,7 @@
   font-weight: var(--fw-medium);
 }
 
-.search-library-matches button:hover {
+.search-library-matches button:hover:where(:not(:disabled)) {
   background: var(--fill-2);
 }
 
@@ -343,7 +334,7 @@
   font-weight: var(--fw-semibold);
 }
 
-.search-message button:hover {
+.search-message button:hover:where(:not(:disabled)) {
   background: var(--fill-3);
 }
 
@@ -603,7 +594,7 @@
   margin-top: var(--sp-3);
   overflow: hidden;
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: var(--fs-h1);
   font-weight: var(--fw-bold);
   letter-spacing: var(--tracking-title);
   text-overflow: ellipsis;

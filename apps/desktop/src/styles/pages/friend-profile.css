@@ -6,7 +6,7 @@
 /* ---------- Dialog ---------- */
 .friend-profile-layer {
   position: fixed;
-  z-index: 110;
+  z-index: var(--z-dialog);
   inset: 0;
   display: grid;
   place-items: center;
@@ -244,20 +244,6 @@
 .friend-recent-copy small { color: var(--text-2); font-size: var(--fs-xs); }
 .friend-recent time { color: var(--text-3); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.friend-listening-empty {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-4);
-  border-radius: var(--r-lg);
-  background: var(--fill-1);
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-  line-height: 1.5;
-}
-
-.friend-listening-empty > svg { flex: 0 0 auto; }
-
 /* ---------- Listening now strip ---------- */
 .friends-now > h2 {
   display: flex;
@@ -367,11 +353,10 @@
 .friends-owner-team { margin-top: var(--sp-5); }
 .friends-owner-team ul { display: grid; margin: 0; padding: 0; list-style: none; }
 .friends-owner-team li > :is(button, div) { display: flex; width: 100%; align-items: center; gap: var(--sp-3); padding: 6px; border-radius: var(--r-sm); text-align: left; }
-.friends-owner-team li > button:hover { background: var(--fill-1); }
+.friends-owner-team li > button:hover:where(:not(:disabled)) { background: var(--fill-1); }
 .friends-owner-team .friends-person-copy { display: grid; gap: 3px; }
 .friends-owner-team .friends-person-copy strong { font-size: var(--fs-sm); }
 .friends-owner-team > small { display: block; margin-top: var(--sp-2); color: var(--text-2); font-size: var(--fs-2xs); }
-
 
 /* ---------- Room invite list ---------- */
 .friends-room-people { display: grid; margin: 0 0 var(--sp-2); padding: 0; list-style: none; }
@@ -421,13 +406,13 @@
 
 .badge-editor-icons { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
 .badge-editor-icons > button { display: grid; aspect-ratio: 1; place-items: center; border-radius: var(--r-xs); background: var(--fill-1); color: var(--text-2); transition: background var(--duration-fast) ease, color var(--duration-fast) ease; }
-.badge-editor-icons > button:hover { background: var(--fill-2); color: var(--text); }
+.badge-editor-icons > button:hover:where(:not(:disabled)) { background: var(--fill-2); color: var(--text); }
 .badge-editor-icons > button[aria-checked="true"] { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
 
 .badge-editor-colors { display: flex; flex-wrap: wrap; gap: 6px; }
 .badge-editor-colors > button { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; }
 .badge-editor-colors > button > i { width: 18px; height: 18px; border-radius: 50%; background: var(--role-a); transition: transform var(--duration-fast) var(--ease-spring); }
-.badge-editor-colors > button:hover > i { transform: scale(1.12); }
+.badge-editor-colors > button:hover:where(:not(:disabled)) > i { transform: scale(1.12); }
 .badge-editor-colors > button[aria-checked="true"] { box-shadow: 0 0 0 2px var(--role-a); }
 
 .badge-editor-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-2); }

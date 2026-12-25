@@ -1,4 +1,5 @@
 import type { EntitySummary, MediaItem } from "@luft/protocol-types";
+import { t } from "../../i18n";
 
 export type MediaDestination = {
   path: string;
@@ -43,7 +44,7 @@ export function contextDestination(contextUri: string | undefined): MediaDestina
   if (uri.startsWith("spotify:playlist:") || uri.startsWith("mock:playlist:")) {
     return {
       path: `/playlist/${encodeURIComponent(uri)}`,
-      label: "Aktuelle Playlist",
+      label: t("destination.playlist"),
       summary: {
         uri,
         name: "Playlist",
@@ -55,7 +56,7 @@ export function contextDestination(contextUri: string | undefined): MediaDestina
   if (isAlbumUri(uri)) {
     return {
       path: `/album/${encodeURIComponent(uri)}`,
-      label: "Aktuelles Album",
+      label: t("destination.album"),
       summary: {
         uri,
         name: "Album",
@@ -67,11 +68,11 @@ export function contextDestination(contextUri: string | undefined): MediaDestina
   if (isArtistUri(uri)) {
     return {
       path: `/artist/${encodeURIComponent(uri)}`,
-      label: "Aktuelles Künstlerprofil",
+      label: t("destination.artist"),
       summary: {
         uri,
-        name: "Künstler",
-        subtitle: "Künstler",
+        name: t("destination.artistName"),
+        subtitle: t("destination.artistName"),
       },
     };
   }

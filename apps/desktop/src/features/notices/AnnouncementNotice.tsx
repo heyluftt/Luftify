@@ -21,7 +21,7 @@ export function AnnouncementNotice() {
   return <aside className="app-notice app-announcement" data-kind="announcement" role="status">
     <span className="app-notice-icon" aria-hidden="true"><Megaphone size={17} /></span>
     <strong><small>{t("announcement.title")}</small>{text}</strong>
-    <button type="button" className="friends-icon-button" onClick={close} title={t("update.close")} aria-label={t("update.close")}>
+    <button type="button" className="icon-button" onClick={close} title={t("update.close")} aria-label={t("update.close")}>
       <X size={15} aria-hidden="true" />
     </button>
   </aside>;

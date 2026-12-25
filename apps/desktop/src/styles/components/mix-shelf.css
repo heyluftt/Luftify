@@ -225,7 +225,7 @@
 .mix-card-skeleton .mix-card-copy > * {
   display: block;
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
 }
 
 .mix-card-skeleton .mix-card-copy small {
