@@ -1,3 +1,10 @@
+# 0.1.49
+
+- New theme Glass, replaces Deep Sea
+- Glass: own motion styles Spectrum and Caustics
+- Flames without the thin line at the top
+- Invisible also hides newly played songs
+
 # 0.1.48
 
 - Flames and name effects redrawn, Lightning with forks

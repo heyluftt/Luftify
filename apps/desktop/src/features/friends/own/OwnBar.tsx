@@ -40,7 +40,8 @@ export function OwnBar({ snapshot, controls, offline, panel, onPanel, focusId, o
   const shown = panel === "edit" && draft ? draft : me;
   const look = profileLook(shown);
   const playback = usePlayerStore((state) => state.playback);
-  const track = !offline && options.shareListening && playback?.isPlaying && playback.currentItem ? sharedTrack(playback.currentItem) : null;
+  const shares = options.shareListening && options.presenceMode !== "invisible";
+  const track = !offline && shares && playback?.isPlaying && playback.currentItem ? sharedTrack(playback.currentItem) : null;
   const listeners = listenersText(snapshot);
   const presence = presenceOf(options);
   const dot = offline || !options.shareOnline ? "offline" : presence.dot;
@@ -74,7 +75,7 @@ export function OwnBar({ snapshot, controls, offline, panel, onPanel, focusId, o
             <i data-activity={dot} aria-hidden="true" />{t(offline ? "friends.disconnected" : presence.label)}
           </button>
           {track ? <span className="me-track"><AlbumArt title={trackTitle(track)} image={track.coverUri} size="tiny" />{trackTitle(track)} · {trackArtists(track)}</span>
-            : !options.shareListening && <span className="me-private"><EyeOff size={13} aria-hidden="true" />{t("friendsPage.privateListening")}</span>}
+            : !shares && <span className="me-private"><EyeOff size={13} aria-hidden="true" />{t("friendsPage.privateListening")}</span>}
           {listeners && <span className="me-listeners"><AudioLines size={13} aria-hidden="true" />{listeners}</span>}
         </div>
       </div>

@@ -15,7 +15,7 @@ const STYLES: Record<ThemeMode, () => Promise<unknown>> = {
   polaris: () => import("../styles/theme-bundles/polaris.css"),
   prisma: () => import("../styles/theme-bundles/prisma.css"),
   calamus: () => import("../styles/theme-bundles/calamus.css"),
-  abyss: () => import("../styles/theme-bundles/abyss.css"),
+  glass: () => import("../styles/theme-bundles/glass.css"),
   aeris: () => import("../styles/theme-bundles/aeris.css"),
   pixelpop: () => import("../styles/theme-bundles/pixelpop.css"),
   modular: () => import("../styles/theme-bundles/modular.css"),

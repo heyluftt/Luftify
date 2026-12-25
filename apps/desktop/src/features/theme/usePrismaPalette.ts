@@ -12,6 +12,9 @@ import {
 import { intensifyPrismaPalette, normalizePrismaPalette, prismaPigments } from "./prismaMaterial";
 
 const PRISMA_THEME_ID = "luft.prisma";
+// Glas takes its light from the cover too
+const LIT = new Set([PRISMA_THEME_ID, "luft.glass"]);
+const lit = () => LIT.has(document.documentElement.dataset.theme ?? "");
 const PALETTE_TRANSITION_MS = 1_500;
 
 interface PaletteTransition {
@@ -21,9 +24,8 @@ interface PaletteTransition {
 }
 
 export function usePrismaPalette(crossfade = false) {
-  const [active, setActive] = useState(
-    () => document.documentElement.dataset.theme === PRISMA_THEME_ID,
-  );
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme);
+  const active = LIT.has(theme ?? "");
   const coverUri = usePlayerStore((store) => store.playback?.currentItem?.coverUri);
   const remoteCover = coverUri?.startsWith("https://") ? coverUri : undefined;
   const directCover = coverUri?.startsWith("data:image/") ? coverUri : undefined;
@@ -42,7 +44,7 @@ export function usePrismaPalette(crossfade = false) {
 
   useEffect(() => {
     const root = document.documentElement;
-    const sync = () => setActive(root.dataset.theme === PRISMA_THEME_ID);
+    const sync = () => setTheme(root.dataset.theme);
     const observer = new MutationObserver(sync);
     observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
     sync();
@@ -59,7 +61,7 @@ export function usePrismaPalette(crossfade = false) {
     }
     let cancelled = false;
     void extractCoverPalette(imageSource, coverUri ?? imageSource).then((palette) => {
-      if (!cancelled && document.documentElement.dataset.theme === PRISMA_THEME_ID) {
+      if (!cancelled && lit()) {
         setNextPalette(setTransition, normalizePrismaPalette(intensifyPrismaPalette(palette)), crossfade);
       }
     });
@@ -81,7 +83,7 @@ export function usePrismaPalette(crossfade = false) {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (!active || root.dataset.theme !== PRISMA_THEME_ID) {
+    if (!active || !lit()) {
       removePrismaProperties(root);
       return;
     }
@@ -113,7 +115,7 @@ export function usePrismaPalette(crossfade = false) {
     removePrismaProperties(document.documentElement);
   }, []);
 
-  return { active, transition };
+  return { active, prisma: theme === PRISMA_THEME_ID, glass: theme === "luft.glass", transition };
 }
 
 function setNextPalette(

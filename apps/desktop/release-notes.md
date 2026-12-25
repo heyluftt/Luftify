@@ -1,3 +1,10 @@
+# 0.1.49
+
+- Neues Theme Glas, ersetzt Tiefsee
+- Glas: eigene Bewegungsstile Spektrum und Lichtspiel
+- Flammen ohne feine Linie oben
+- Unsichtbar verbirgt auch neu gehörte Songs
+
 # 0.1.48
 
 - Flammen und Namenseffekte neu gezeichnet, Blitz mit Verästelungen

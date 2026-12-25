@@ -12,9 +12,20 @@ const MODULAR: AmbientLabels = {
   hint: "settings.lyricsView.modularHint",
 };
 
+const GLASS: AmbientLabels = {
+  pulse: "settings.lyricsView.glassSpectrum",
+  waves: "settings.lyricsView.glassCaustics",
+  pulseOn: "settings.lyricsView.glassSpectrumOn",
+  wavesOn: "settings.lyricsView.glassCausticsOn",
+  pulseFollow: "settings.lyricsView.glassSpectrumFollow",
+  wavesFollow: "settings.lyricsView.glassCausticsFollow",
+  hint: "settings.lyricsView.glassHint",
+};
+
 /** Pixelpop and Modular draw their own two ambients in the same two slots, with own names. */
 export function ambientModeLabels(themeId: string | undefined) {
   if (themeId === "luft.modular") return MODULAR;
+  if (themeId === "luft.glass") return GLASS;
   const pixel = themeId === "luft.pixelpop";
   const labels: AmbientLabels = pixel
     ? {

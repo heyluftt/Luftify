@@ -19,6 +19,7 @@ mod tray;
 mod updater;
 mod webview_failures;
 mod webview_memory;
+mod window_glass;
 
 use std::{sync::Arc, time::Instant};
 
@@ -229,6 +230,7 @@ pub fn run() {
             commands::library::reorder_queue,
             commands::lyrics::get_lyrics,
             commands::modules::get_modules,
+            window_glass::set_window_glass,
             commands::miniplayer::show_miniplayer,
             commands::miniplayer::show_main_window,
             commands::miniplayer::set_miniplayer_expanded,

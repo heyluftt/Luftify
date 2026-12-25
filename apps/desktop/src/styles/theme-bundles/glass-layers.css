@@ -1,0 +1,21 @@
+/* dickes glas: mitte matt, am rand bricht es (GlassLens.tsx) */
+:root[data-theme="luft.glass"] :is(.track-actions-menu, .settings-select-menu, .audio-quick-settings, .command-palette, .ds-dialog, .close-confirm, .app-notice) {
+  border-color: transparent;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 14%), rgb(255 255 255 / 2%) 38%, rgb(255 255 255 / 6%)),
+    rgb(var(--glass-ink) / 58%);
+  box-shadow:
+    var(--glass-bevel),
+    inset 0 0 0 1px rgb(255 255 255 / 7%),
+    inset 0 0 22px rgb(255 255 255 / 5%),
+    0 30px 80px -20px rgb(0 0 0 / 70%);
+  -webkit-backdrop-filter: url(#luft-glass-lens) saturate(1.5);
+  backdrop-filter: url(#luft-glass-lens) saturate(1.5);
+}
+:root[data-theme="luft.glass"] :is(.queue-panel, .recent-panel) {
+  border-color: transparent;
+  background: linear-gradient(170deg, rgb(255 255 255 / 9%), transparent 40%), rgb(var(--glass-ink) / 66%);
+  box-shadow: var(--glass-bevel), 0 30px 80px -20px rgb(0 0 0 / 70%);
+  -webkit-backdrop-filter: blur(26px) saturate(1.5);
+  backdrop-filter: blur(26px) saturate(1.5);
+}

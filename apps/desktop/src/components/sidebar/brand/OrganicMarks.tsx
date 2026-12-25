@@ -12,20 +12,15 @@ export function OrganicMarks({ paint }: { paint: BrandPaint }) {
       </g>
       <g className="brand-redline-ember brand-motion"><circle cx="39" cy="19" r="1" fill="var(--brand-secondary)" /></g>
     </g>
-    <g className="brand-mark-variant brand-mark-abyss">
-      <path d="M14 20a24 24 0 0 1 39 22M10 39a24 24 0 0 0 34 16" stroke={paint("rim")} strokeWidth=".65" />
-      <g className="brand-abyss-jelly brand-motion">
-        <g className="brand-abyss-bell brand-motion">
-          <path d="M17 31c0-10 7-17 15-17s15 7 15 17c-4 3-7 2-10 0-3 3-7 3-10 0-3 2-6 3-10 0Z" fill={paint("orb")} stroke={paint("rim")} strokeWidth=".65" />
-          <path d="M23 27c0-5 4-9 9-9m0 1c5 0 9 4 9 9" className="brand-orbit-glint" />
-          <path d="M20 30c8-3 16-3 24 0" stroke="var(--brand-secondary)" strokeWidth="1" opacity=".7" />
-        </g>
-        <g className="brand-abyss-tentacles brand-motion">
-          <path d="M22 34c-3 8 4 11-1 18M28 35c-2 7 4 10 1 20M35 35c2 7-4 10-1 20M42 34c3 8-4 11 1 18" stroke={paint("rim")} strokeWidth="1.1" strokeLinecap="round" />
-          <path d="M31 35c-1 6 2 10 0 16" stroke="var(--brand-secondary)" strokeWidth=".7" opacity=".6" />
-        </g>
+    <g className="brand-mark-variant brand-mark-glass">
+      <circle cx="32" cy="32" r="17" fill={paint("orb")} stroke={paint("rim")} strokeWidth=".8" />
+      <path d="M21 27a12 12 0 0 1 14-8" className="brand-orbit-glint" />
+      <path d="M8 21 27 30" stroke="var(--brand-light)" strokeWidth="1" strokeLinecap="round" opacity=".85" />
+      <g className="brand-glass-fan brand-motion">
+        <path d="M37 32 57 34" stroke="var(--brand-secondary)" strokeWidth="1.3" strokeLinecap="round" />
+        <path d="M37 34 56 40" stroke="var(--accent)" strokeWidth="1.3" strokeLinecap="round" opacity=".85" />
+        <path d="M36 36 53 46" stroke="var(--brand-light)" strokeWidth="1.3" strokeLinecap="round" opacity=".6" />
       </g>
-      <g className="brand-abyss-plankton brand-motion"><circle cx="52" cy="37" r="1.3" fill="var(--brand-secondary)" /><circle cx="12" cy="49" r="1" fill="var(--brand-light)" /></g>
     </g>
     <g className="brand-mark-variant brand-mark-rose">
       <OrbitTrack d={ROUND_TRACK} paint={paint} small phase={.35} />

@@ -1,0 +1,52 @@
+@import "./glass-scene.css";
+@import "./glass-surfaces.css";
+@import "./glass-layers.css";
+@import "./glass-ambient.css";
+
+/* rauchglas; data-glass="through" heißt, das fenster selbst ist durchsichtig */
+:root[data-theme="luft.glass"] {
+  color-scheme: dark;
+  --glass-ink: 12 15 21;
+  --glass-floor-a: 1;
+  --glass-sheet-a: .5;
+  --glass-light: rgb(255 255 255 / 26%);
+  --glass-light-soft: rgb(255 255 255 / 9%);
+  --glass-shade: rgb(0 0 0 / 40%);
+  --glass-c1: var(--prisma-pigment-1, #7fb7ff);
+  --glass-c2: var(--prisma-pigment-2, #b79bff);
+  --glass-c3: var(--prisma-pigment-3, #ff9ec4);
+  --glass-c4: var(--prisma-pigment-4, #8fe3d0);
+  --glass-bevel:
+    inset 0 1px 0 var(--glass-light),
+    inset 1px 0 0 var(--glass-light-soft),
+    inset 0 -1px 0 var(--glass-shade),
+    inset -1px 0 0 rgb(0 0 0 / 16%);
+  --glass-chip: linear-gradient(180deg, rgb(255 255 255 / 13%), rgb(255 255 255 / 4%));
+
+  --sidebar-bg: transparent;
+  --on-accent: var(--prisma-on-accent, #0b1016);
+  --accent-soft: color-mix(in srgb, var(--accent) 20%, transparent);
+  --text-3: #8e97a5;
+  --fill-1: rgb(255 255 255 / 5%);
+  --fill-2: rgb(255 255 255 / 9%);
+  --fill-3: rgb(255 255 255 / 14%);
+  --line: rgb(255 255 255 / 9%);
+  --line-strong: rgb(255 255 255 / 18%);
+  --canvas-edge: transparent;
+  --shadow-1: 0 14px 34px -12px rgb(0 0 0 / 52%), inset 0 1px 0 var(--glass-light-soft);
+  --shadow-2: 0 28px 80px -18px rgb(0 0 0 / 64%), inset 0 1px 0 var(--glass-light);
+  --shadow-cover: 0 16px 34px -12px rgb(0 0 0 / 58%), 0 0 0 1px rgb(255 255 255 / 10%);
+  --r-md: 13px;
+  --r-lg: 20px;
+  --r-xl: 26px;
+  --r-cover: 10px;
+}
+
+:root[data-theme="luft.glass"][data-glass="through"] {
+  --glass-floor-a: .36;
+  --glass-sheet-a: .44;
+}
+:root[data-theme="luft.glass"][data-glass="through"],
+:root[data-theme="luft.glass"][data-glass="through"] :is(body, #root) {
+  background: transparent;
+}

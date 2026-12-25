@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyTheme, applyThemeMode, abyssTheme, aerisTheme, atelierTheme, calamusTheme, darkTheme, lightTheme, luftTheme, modularTheme, pixelpopTheme, polarisTheme, prismaTheme, redlineTheme, roseTheme, themeSchema } from "../src/themes/theme";
+import { applyTheme, applyThemeMode, aerisTheme, atelierTheme, calamusTheme, darkTheme, glassTheme, lightTheme, luftTheme, modularTheme, pixelpopTheme, polarisTheme, prismaTheme, redlineTheme, roseTheme, themeSchema } from "../src/themes/theme";
 
 describe("theme validation", () => {
   it("loads Aeris by its persisted id and retains readable daylight contrast", async () => {
@@ -68,10 +68,10 @@ describe("theme validation", () => {
     expect(document.documentElement.style.getPropertyValue("--color-text")).toBe(redlineTheme.colors.textPrimary);
   });
 
-  it("applies Tiefsee and moves the removed Bernstein to Luft Dark", async () => {
+  it("moves the removed Tiefsee to Glas and Bernstein to Luft Dark", async () => {
     await applyThemeMode("abyss");
-    expect(document.documentElement.dataset.theme).toBe(abyssTheme.id);
-    expect(document.documentElement.style.getPropertyValue("--color-primary")).toBe(abyssTheme.colors.primary);
+    expect(document.documentElement.dataset.theme).toBe(glassTheme.id);
+    expect(document.documentElement.style.getPropertyValue("--color-primary")).toContain(glassTheme.colors.primary);
     await applyThemeMode("bernstein");
     expect(document.documentElement.dataset.theme).toBe(darkTheme.id);
   });

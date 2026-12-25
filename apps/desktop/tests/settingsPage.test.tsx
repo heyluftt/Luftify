@@ -77,18 +77,18 @@ describe("Settings page", () => {
     }));
   });
 
-  it("previews and saves the Tiefsee theme", async () => {
+  it("previews and saves the Glas theme", async () => {
     vi.spyOn(desktopApi, "settings").mockResolvedValue(settings());
     const save = vi.spyOn(desktopApi, "saveSettings").mockResolvedValue();
     renderSettings();
 
-    fireEvent.click(await screen.findByRole("button", { name: /Tiefsee/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Glas/ }));
     // The theme switches as soon as its stylesheet is loaded.
-    await waitFor(() => expect(document.documentElement.dataset.theme).toBe("luft.abyss"));
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe("luft.glass"));
 
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
     expect(save.mock.calls[0]?.[0]).toEqual(expect.objectContaining({
-      theme: "abyss",
+      theme: "glass",
     }));
   });
 

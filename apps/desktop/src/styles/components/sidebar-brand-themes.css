@@ -1,7 +1,7 @@
 /* Theme-specific materials and silhouettes. */
 :root:is(
   [data-theme="luft.light"], [data-theme="luft.atelier"], [data-theme="luft.violet"],
-  [data-theme="luft.redline"], [data-theme="luft.abyss"], [data-theme="luft.rose"],
+  [data-theme="luft.redline"], [data-theme="luft.glass"], [data-theme="luft.rose"],
   [data-theme="luft.polaris"], [data-theme="luft.prisma"], [data-theme="luft.calamus"], [data-theme="luft.aeris"],
   [data-theme="luft.pixelpop"], [data-theme="luft.modular"]
 ) .brand-mark-dark {
@@ -12,7 +12,7 @@
 :root[data-theme="luft.atelier"] .brand-mark-atelier,
 :root[data-theme="luft.violet"] .brand-mark-violet,
 :root[data-theme="luft.redline"] .brand-mark-redline,
-:root[data-theme="luft.abyss"] .brand-mark-abyss,
+:root[data-theme="luft.glass"] .brand-mark-glass,
 :root[data-theme="luft.rose"] .brand-mark-rose,
 :root[data-theme="luft.polaris"] .brand-mark-polaris,
 :root[data-theme="luft.prisma"] .brand-mark-prisma,
@@ -42,8 +42,8 @@
   --brand-orbit-period: 12s;
 }
 
-:root[data-theme="luft.abyss"] .sidebar-brand-orbit {
-  --brand-secondary: var(--abyss-magenta, var(--accent));
+:root[data-theme="luft.glass"] .sidebar-brand-orbit {
+  --brand-secondary: var(--glass-c2, var(--accent));
   --brand-light: color-mix(in srgb, var(--accent) 45%, var(--text));
   --brand-orbit-period: 28s;
 }

@@ -1,6 +1,6 @@
-import { Cable, Check, Feather, Gamepad2, Gauge, Gem, Leaf, ListMusic, Moon, Palette, Sparkles, Star, Sun, Waves, Wind, Zap, type LucideIcon } from "lucide-react";
+import { Cable, Check, Feather, Gamepad2, Gauge, Gem, Layers2, Leaf, ListMusic, Moon, Palette, Sparkles, Star, Sun, Wind, Zap, type LucideIcon } from "lucide-react";
 import { t, type MessageKey } from "../../i18n";
-import { useAbyssMusic } from "../theme/abyss/abyssMusic";
+import { useGlassThrough } from "../theme/glass/glassThrough";
 import { AerisPreview } from "../theme/aeris/AerisPreview";
 import { usePixelpopMusic } from "../theme/pixelpop/pixelpopMusic";
 import { PixelpopPreview } from "../theme/pixelpop/PixelpopPreview";
@@ -19,7 +19,7 @@ const themes: Array<[string, MessageKey, LucideIcon]> = [
   ["polaris", "settings.theme.polaris", Star],
   ["prisma", "settings.theme.prisma", Gem],
   ["calamus", "settings.theme.calamus", Feather],
-  ["abyss", "settings.theme.abyss", Waves],
+  ["glass", "settings.theme.glass", Layers2],
   ["aeris", "settings.theme.aeris", Wind],
   ["pixelpop", "settings.theme.pixelpop", Gamepad2],
   ["modular", "settings.theme.modular", Cable],
@@ -48,7 +48,7 @@ export function AppearanceSettings({
           </button>
         ))}
       </div>
-      {selected === "abyss" && <AbyssMusicToggle />}
+      {selected === "glass" && <GlassThroughToggle />}
       {selected === "pixelpop" && <PixelpopMusicToggle />}
       {selected === "modular" && <ModularMusicToggle />}
       <SettingsGroup title={t("settings.lists.title")}>
@@ -67,10 +67,10 @@ export function AppearanceSettings({
   );
 }
 
-function AbyssMusicToggle() {
-  const { enabled, set } = useAbyssMusic();
+function GlassThroughToggle() {
+  const { enabled, set } = useGlassThrough();
   return <div className="settings-list theme-extra">
-    <ToggleRow icon={Waves} label={t("settings.theme.abyssMusic")} checked={enabled} onChange={set} />
+    <ToggleRow icon={Layers2} label={t("settings.theme.glassThrough")} checked={enabled} onChange={set} />
   </div>;
 }
 

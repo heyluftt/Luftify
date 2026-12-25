@@ -8,12 +8,15 @@ const SHARP = 34;
 function Fire({ id, tile, grain, rise, seconds }: { id: string; tile: number; grain: string; rise: number; seconds: number }) {
   const moving = useMayMove();
   return <filter id={id} x="-15%" y="-130%" width="130%" height="700%" colorInterpolationFilters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency={grain} numOctaves="2" seed="5" stitchTiles="stitch" x="0" y="0" width={tile} height={tile} result="grain" />
+    <feTurbulence type="fractalNoise" baseFrequency={grain} numOctaves="2" seed="5" stitchTiles="stitch" x={-tile} y="0" width={tile * 8} height={tile} result="grain" />
     <feTile in="grain" result="tiles" />
     <feOffset in="tiles" dy="0" result="flow">
       {moving && <animate attributeName="dy" values={`0;${-tile}`} dur={`${seconds}s`} repeatCount="indefinite" />}
     </feOffset>
-    <feColorMatrix in="flow" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.8 0 0 0 -.4" result="noise" />
+    <feColorMatrix in="flow" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 1" result="solid" />
+    <feOffset in="solid" dy="1.5" result="shifted" />
+    <feBlend in="solid" in2="shifted" mode="lighten" result="sealed" />
+    <feColorMatrix in="sealed" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.8 0 0 0 -.4" result="noise" />
     <feGaussianBlur in="SourceAlpha" stdDeviation={rise * .2} result="near" />
     <feGaussianBlur in="SourceAlpha" stdDeviation={`${rise * .28} ${rise}`} />
     <feOffset dy={-rise} result="up" />

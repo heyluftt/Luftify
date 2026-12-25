@@ -553,7 +553,7 @@ label.setting-row {
   gap: var(--sp-3);
 }
 
-/* A theme's own option right below the picker (e.g. Tiefsee and the music). */
+/* A theme's own option right below the picker (e.g. Glas and the desktop). */
 .theme-extra { margin-top: var(--sp-3); }
 
 .theme-option {

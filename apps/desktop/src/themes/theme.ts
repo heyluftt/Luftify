@@ -47,7 +47,7 @@ export const themeModes = [
   "polaris",
   "prisma",
   "calamus",
-  "abyss",
+  "glass",
   "aeris",
   "pixelpop",
   "modular",
@@ -66,7 +66,10 @@ const themeModeAliases: Record<string, ThemeMode> = {
   // Bernstein was removed; its users move to Luft Dark.
   bernstein: "dark",
   "luft.bernstein": "dark",
-  "luft.abyss": "abyss",
+  "luft.glass": "glass",
+  // Tiefsee was replaced by Glas.
+  abyss: "glass",
+  "luft.abyss": "glass",
   "luft.aeris": "aeris",
   "luft.pixelpop": "pixelpop",
   "luft.modular": "modular",
@@ -312,29 +315,29 @@ export const calamusTheme: ThemeManifest = {
   },
 };
 
-export const abyssTheme: ThemeManifest = {
+export const glassTheme: ThemeManifest = {
   schemaVersion: 1,
-  id: "luft.abyss",
-  name: "Tiefsee",
+  id: "luft.glass",
+  name: "Glas",
   version: "1.0.0",
 
   colors: {
-    background: "#02080C",
-    surface: "#061219",
-    surfaceElevated: "#0B1E27",
-    primary: "#5CE8DA",
-    textPrimary: "#E4F6F4",
-    textMuted: "#7EA2A6",
+    background: "#0B0E13",
+    surface: "#141920",
+    surfaceElevated: "#1D242E",
+    primary: "#A9D2F5",
+    textPrimary: "#F4F6F9",
+    textMuted: "#B6BEC9",
   },
 
   metrics: {
     cornerRadius: 16,
     spacingScale: 1,
-    blur: 20,
+    blur: 22,
   },
 
   motion: {
-    durationScale: 1.1,
+    durationScale: 1,
   },
 };
 
@@ -348,7 +351,7 @@ export const registeredThemes = {
   polaris: polarisTheme,
   prisma: prismaTheme,
   calamus: calamusTheme,
-  abyss: abyssTheme,
+  glass: glassTheme,
   aeris: aerisTheme,
   pixelpop: pixelpopTheme,
   modular: modularTheme,
@@ -428,8 +431,8 @@ function applyThemeManifest(mode: ThemeMode): void {
     case "calamus":
       applyTheme(calamusTheme);
       return;
-    case "abyss":
-      applyTheme(abyssTheme);
+    case "glass":
+      applyTheme(glassTheme);
       return;
     case "aeris":
       applyTheme(aerisTheme);
@@ -456,7 +459,8 @@ export function applyTheme(theme: ThemeManifest): void {
     "--color-surface-elevated",
     prisma ? `var(--prisma-raised, ${colors.surfaceElevated})` : colors.surfaceElevated,
   );
-  root.style.setProperty("--color-primary", prisma ? `var(--prisma-ui-primary, ${colors.primary})` : colors.primary);
+  const lit = prisma || parsedTheme.id === glassTheme.id;
+  root.style.setProperty("--color-primary", lit ? `var(--prisma-ui-primary, ${colors.primary})` : colors.primary);
   root.style.setProperty("--color-text", colors.textPrimary);
   root.style.setProperty("--color-muted", colors.textMuted);
   root.style.setProperty(

@@ -241,56 +241,40 @@
   border-top-color: rgb(255 91 78 / 42%);
 }
 
-.theme-option[data-theme-option="abyss"] .theme-preview {
-  border-color: rgb(92 232 218 / 18%);
+.theme-option[data-theme-option="glass"] .theme-preview {
+  border-color: rgb(255 255 255 / 22%);
   background:
-    repeating-linear-gradient(100deg, transparent 0 9px, rgb(160 255 245 / 7%) 9px 10px),
-    radial-gradient(60% 45% at 62% 0%, rgb(92 232 218 / 34%), transparent 70%),
-    radial-gradient(1.5px 1.5px at 40% 62%, #5ce8da, transparent),
-    radial-gradient(1.5px 1.5px at 71% 48%, #e46bff, transparent),
-    radial-gradient(1.2px 1.2px at 58% 72%, #9ff5ec, transparent),
-    radial-gradient(1.5px 1.5px at 88% 66%, #5ce8da, transparent),
-    linear-gradient(180deg, #0c3340, #04161f 55%, #01070a);
-  box-shadow: inset 0 1px rgb(92 232 218 / 14%), 0 4px 12px rgb(0 0 0 / 36%);
+    conic-gradient(from 100deg at 27% 36%, transparent 0deg, #7fb7ff 5deg, #b79bff 12deg, #ff9ec4 19deg, #8fe3d0 26deg, transparent 32deg),
+    radial-gradient(60% 70% at 92% 0%, rgb(127 183 255 / 38%), transparent 70%),
+    radial-gradient(50% 60% at 0% 100%, rgb(255 158 196 / 28%), transparent 70%),
+    linear-gradient(150deg, #2c3441, #141920);
+  box-shadow: inset 0 1px rgb(255 255 255 / 30%), 0 4px 12px rgb(0 0 0 / 36%);
 }
 
-/* A jellyfish: its bell glowing, faint tentacles below. */
-.theme-option[data-theme-option="abyss"] .theme-preview::after {
-  top: 26%;
-  left: 64%;
-  width: 16%;
-  height: 20%;
-  border-radius: 50% 50% 22% 22%;
-  background: radial-gradient(ellipse at 50% 30%, rgb(255 190 255 / 85%), rgb(228 107 255 / 45%) 45%, rgb(92 232 218 / 15%) 75%, transparent);
-  box-shadow: 0 0 16px rgb(228 107 255 / 40%), 0 14px 0 -5px rgb(228 107 255 / 0%);
-}
-.theme-option[data-theme-option="abyss"] .theme-preview::before {
-  position: absolute;
-  z-index: 1;
-  top: 44%;
-  left: 66.5%;
-  width: 11%;
-  height: 22%;
-  background: repeating-linear-gradient(90deg, rgb(228 107 255 / 45%) 0 1px, transparent 1px 4px);
-  -webkit-mask: linear-gradient(180deg, #000, transparent);
-  mask: linear-gradient(180deg, #000, transparent);
-  content: "";
-  pointer-events: none;
+/* where the light meets the pane */
+.theme-option[data-theme-option="glass"] .theme-preview::after {
+  top: 30%;
+  left: 23%;
+  width: 9%;
+  height: 12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 255 255 / 85%), transparent 68%);
 }
 
-.theme-option[data-theme-option="abyss"] .theme-preview i:first-child {
-  background: #02080c;
-  box-shadow: inset -1px 0 rgb(92 232 218 / 8%);
+.theme-option[data-theme-option="glass"] .theme-preview i:first-child {
+  background: rgb(255 255 255 / 5%);
+  box-shadow: inset -1px 0 rgb(255 255 255 / 14%);
 }
 
-.theme-option[data-theme-option="abyss"] .theme-preview i:nth-child(2) {
-  background: transparent;
+.theme-option[data-theme-option="glass"] .theme-preview i:nth-child(2) {
+  background: rgb(12 15 21 / 38%);
+  box-shadow: inset 0 1px rgb(255 255 255 / 26%);
 }
 
-.theme-option[data-theme-option="abyss"] .theme-preview i:last-child {
-  background: #03121a;
-  border-top-color: rgb(92 232 218 / 22%);
-  box-shadow: inset 0 1px 0 rgb(92 232 218 / 18%);
+.theme-option[data-theme-option="glass"] .theme-preview i:last-child {
+  background: rgb(255 255 255 / 6%);
+  border-top-color: rgb(255 255 255 / 24%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%);
 }
 
 .theme-option[data-theme-option="rose"] .theme-preview {

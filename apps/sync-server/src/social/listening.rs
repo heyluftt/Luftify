@@ -112,6 +112,9 @@ impl Store {
         if !options.share_listening {
             return self.forget_recent(me).await;
         }
+        if options.presence_mode == luft_listen_together::social::PresenceMode::Invisible {
+            return Ok(());
+        }
         let Some(track) = value.track.as_ref().filter(|track| value.is_playing && !unnamed(track)) else {
             return Ok(());
         };

@@ -11,6 +11,7 @@ import { useAmbientVisualizer, type VisualizerFrameSink } from "./useAmbientVisu
 import { useActiveTheme } from "../theme/useActiveTheme";
 import { PixelAmbient } from "../theme/pixelpop/ambient/PixelAmbient";
 import { ModularAmbient } from "../theme/modular/ambient/ModularAmbient";
+import { GlassAmbient } from "../theme/glass/ambient/GlassAmbient";
 
 interface LyricsArtworkAmbientProps {
   image: string | undefined;
@@ -33,7 +34,8 @@ export function LyricsArtworkAmbient({
   const theme = useActiveTheme();
   const pixel = theme === "luft.pixelpop";
   const modular = theme === "luft.modular";
-  const selfDrawn = pixel || modular;
+  const glass = theme === "luft.glass";
+  const selfDrawn = pixel || modular || glass;
   const frames: VisualizerFrameSink = useRef(undefined);
   const visualizerActive = useAmbientVisualizer({
     enabled: normalized.enabled && normalized.visualizerEnabled,
@@ -59,7 +61,7 @@ export function LyricsArtworkAmbient({
       {normalized.enabled && (
         <div
           ref={ambientRef}
-          className={`lyrics-artwork-ambient mode-${normalized.mode}${playing ? " is-playing" : ""}${visualizerActive ? " is-visualizer" : ""}${pixel ? " is-pixel" : ""}${modular ? " is-modular" : ""}`}
+          className={`lyrics-artwork-ambient mode-${normalized.mode}${playing ? " is-playing" : ""}${visualizerActive ? " is-visualizer" : ""}${pixel ? " is-pixel" : ""}${modular ? " is-modular" : ""}${glass ? " is-glass" : ""}`}
           style={ambientStyle(normalized)}
           aria-hidden="true"
         >
@@ -67,6 +69,8 @@ export function LyricsArtworkAmbient({
             <PixelAmbient image={image} playing={playing} settings={normalized} sink={frames} />
           ) : modular ? (
             <ModularAmbient playing={playing} settings={normalized} sink={frames} />
+          ) : glass ? (
+            <GlassAmbient image={image} playing={playing} settings={normalized} sink={frames} />
           ) : waves ? (
             <>
               <div className="lyrics-artwork-pulse">

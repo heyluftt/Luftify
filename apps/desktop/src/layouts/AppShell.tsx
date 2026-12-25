@@ -27,7 +27,6 @@ import { dispatchTrayPlayerAction, type TrayPlayerAction } from "../features/pla
 import { getRuntimeAudioControlSettings, setUiVolume, shortcutMatches, spotifyToUi, useAudioControlSettings } from "../features/audio-control/audioControl";
 import { currentOutputVolume, toggleOutputMute } from "../features/audio-control/useOutputVolume";
 import { PolarisSky } from "../features/theme/PolarisSky";
-import { AbyssScene } from "../features/theme/abyss/AbyssScene";
 import { AerisScene } from "../features/theme/aeris/AerisScene";
 import { PixelpopScene } from "../features/theme/pixelpop/PixelpopScene";
 import { ModularScene } from "../features/theme/modular/ModularScene";
@@ -234,7 +233,6 @@ export function AppShell() {
       <RedlineEmbers />
       <PrismaAtmosphere />
       <RoseNocturne />
-      <AbyssScene />
       <AerisScene />
       <PixelpopScene />
       <ModularScene />

@@ -116,6 +116,13 @@ async fn recent_tracks_are_shared_only_while_listening_is_shared() {
     // The owner sees the same list on their own profile.
     assert_eq!(store.snapshot(id).await.unwrap().recent.len(), 2);
 
+    let unseen = SocialOptions { share_listening: true, presence_mode: luft_listen_together::social::PresenceMode::Invisible, ..SocialOptions::default() };
+    store.action(id, SocialAction::UpdateOptions { options: unseen }).await.unwrap();
+    store.update_presence(id, playing("spotify:track:c")).await.unwrap();
+    let friend = store.snapshot(&two.snapshot.me.id).await.unwrap().friends[0].clone();
+    assert!(friend.presence.track.is_none());
+    assert_eq!(friend.recent.len(), 2);
+
     store
         .action(id, SocialAction::UpdateOptions { options: SocialOptions::default() })
         .await

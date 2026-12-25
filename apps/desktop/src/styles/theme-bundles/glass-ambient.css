@@ -1,0 +1,9 @@
+:root[data-theme="luft.glass"] .lyrics-artwork-ambient.is-glass { border-radius: 0; }
+.glass-ambient {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.glass-ambient.is-spectrum { filter: blur(5px) saturate(1.25); }
+.glass-ambient.is-caustics { filter: blur(1.4px) saturate(1.2); }

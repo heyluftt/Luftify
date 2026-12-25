@@ -21,12 +21,16 @@ export function EmberFrame({ id }: { id: string }) {
   return <>
     <defs>
       <filter id={`${id}-fire`} filterUnits="userSpaceOnUse" x="-30" y="-60" width="180" height="290" colorInterpolationFilters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency=".085 .04" numOctaves="2" seed="7" stitchTiles="stitch" x="-30" y="-60" width="90" height="90" result="grain" />
+        <feTurbulence type="fractalNoise" baseFrequency=".085 .04" numOctaves="2" seed="7" stitchTiles="stitch" x="-30" y="-60" width="180" height="90" result="grain" />
         <feTile in="grain" result="tiles" />
         <feOffset in="tiles" dy="0" result="flow">
           {moving && <animate attributeName="dy" values="0;-90" dur="2.1s" repeatCount="indefinite" />}
         </feOffset>
-        <feColorMatrix in="flow" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.8 0 0 0 -.4" result="noise" />
+        {/* die naht der kachel bleibt sonst als feine linie frei */}
+        <feColorMatrix in="flow" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 1" result="solid" />
+        <feOffset in="solid" dy="1.5" result="shifted" />
+        <feBlend in="solid" in2="shifted" mode="lighten" result="sealed" />
+        <feColorMatrix in="sealed" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.8 0 0 0 -.4" result="noise" />
         <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="near" />
         <feGaussianBlur in="SourceAlpha" stdDeviation="3 10" />
         <feOffset dy="-10" result="up" />

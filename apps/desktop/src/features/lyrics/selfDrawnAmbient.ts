@@ -83,7 +83,7 @@ export interface AmbientFrame {
 }
 
 /** canvas round the cover or a tall video, margin = reach × shorter side */
-export function frameAroundBox(canvas: HTMLCanvasElement, reach: number): AmbientFrame | undefined {
+export function frameAroundBox(canvas: HTMLCanvasElement, reach: number, detail = 1): AmbientFrame | undefined {
   const box = canvas.parentElement;
   const boxWidth = box?.clientWidth ?? 0;
   const boxHeight = box?.clientHeight ?? 0;
@@ -97,7 +97,7 @@ export function frameAroundBox(canvas: HTMLCanvasElement, reach: number): Ambien
     canvas.style.width = `${boxWidth + 2 * room}px`;
     canvas.style.height = `${boxHeight + 2 * room}px`;
   }
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = (window.devicePixelRatio || 1) * detail;
   const width = Math.round((boxWidth + 2 * room) * dpr);
   const height = Math.round((boxHeight + 2 * room) * dpr);
   if (canvas.width !== width || canvas.height !== height) {
