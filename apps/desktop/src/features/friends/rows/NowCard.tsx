@@ -13,7 +13,7 @@ export const trackTitle = (track: SharedTrack) => track.title || t("listen.untit
 export const trackArtists = (track: SharedTrack) => track.artists?.join(", ") || t("listen.unknownArtist");
 export const playable = (track: SharedTrack) => track.uri.startsWith("spotify:track:");
 
-export function NowCard({ friend, controls, offline }: { friend: FriendEntry; controls: FriendsControls; offline: boolean }) {
+export function NowCard({ friend, controls, offline, own = false }: { friend: FriendEntry; controls: FriendsControls; offline: boolean; own?: boolean }) {
   const { presence } = friend;
   const track = offline ? null : presence.track;
   const last = offline ? undefined : friend.recent?.[0];
@@ -30,14 +30,14 @@ export function NowCard({ friend, controls, offline }: { friend: FriendEntry; co
       <strong title={title}>{title}</strong>
       <small>{trackArtists(shown)}</small>
       {track && <LiveProgress presence={presence} times />}
-      <div className="now-card-actions">
-        <ListenAlongButton friend={friend} controls={controls} disabled={offline} />
+      {!(own && track) && <div className="now-card-actions">
+        {!own && <ListenAlongButton friend={friend} controls={controls} disabled={offline} />}
         {playable(shown) && <button type="button" className="secondary-button" onClick={() => playbackCommands.playUri(shown.uri)}>
           <Play size={15} aria-hidden="true" fill="currentColor" />{t("friendsPage.play")}
         </button>}
         {playable(shown) && <button type="button" className="icon-button" title={t("friendsPage.queue")} aria-label={t("friendsPage.queue")}
           onClick={() => void desktopApi.addToQueue(shown.uri).catch(() => undefined)}><ListPlus size={17} aria-hidden="true" /></button>}
-      </div>
+      </div>}
     </div>
   </section>;
 }

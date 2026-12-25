@@ -4,7 +4,7 @@ import type { SharedTrack } from "../../listen-together/listenTogetherTypes";
 import { DEFAULT_STYLE } from "../appearance";
 import type { FriendsControls, FriendsOperation, ProfileStyle, SocialProfile } from "../friendsTypes";
 
-const OPTIONAL = ["frame", "effect", "emoji", "color", "nameColor", "nameFrom", "avatarMedia", "bannerMedia", "shownBadges"] as const;
+const OPTIONAL = ["frame", "effect", "nameEffect", "emoji", "color", "nameColor", "nameFrom", "avatarMedia", "bannerMedia", "shownBadges"] as const;
 
 // field by field, server order varies
 const sameStyle = (a: ProfileStyle | null | undefined, b: ProfileStyle | null | undefined) => {

@@ -25,6 +25,7 @@ export interface ProfileStyle {
   frame?: string;
   effect?: string;
   nameGradient?: boolean;
+  nameEffect?: string;
   /** The row of achievements in the profile. */
   showTrophies?: boolean;
   emoji?: string | null;

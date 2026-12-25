@@ -9,7 +9,8 @@ pub const PROFILE_ACCENTS: [&str; 8] = ["sky", "violet", "rose", "amber", "mint"
 pub const PROFILE_BANNERS: [&str; 9] = ["aurora", "sunset", "ocean", "nebula", "mono", "cover", "midnight", "candy", "city"];
 /// Avatar ring; empty keeps the role's ring. New keys only at the end:
 /// older apps show unknown ones as no ring.
-pub const PROFILE_FRAMES: [&str; 12] = ["", "accent", "glow", "none", "prism", "orbit", "aurum", "pulse", "vinyl", "wave", "comet", "record"];
+pub const PROFILE_FRAMES: [&str; 14] = ["", "accent", "glow", "none", "prism", "orbit", "aurum", "pulse", "vinyl", "wave", "comet", "record", "ember", "volt"];
+pub const PROFILE_NAME_EFFECTS: [&str; 8] = ["", "shine", "glow", "rainbow", "fire", "ice", "glitch", "gold"];
 /// A calm animated layer over the banner; unknown keys show nothing in older apps.
 pub const PROFILE_EFFECTS: [&str; 7] = ["", "stars", "sparkle", "waves", "veil", "lights", "petals"];
 /// The emoji in front of the status line.
@@ -30,6 +31,8 @@ pub struct ProfileStyle {
     /// The name drawn in the accent colours.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub name_gradient: bool,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name_effect: String,
     /// The row of achievements under the bio; off keeps the profile calm.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub show_trophies: bool,
@@ -85,6 +88,7 @@ impl ProfileStyle {
             && (self.banner.is_empty() || PROFILE_BANNERS.contains(&self.banner.as_str()))
             && PROFILE_FRAMES.contains(&self.frame.as_str())
             && PROFILE_EFFECTS.contains(&self.effect.as_str())
+            && PROFILE_NAME_EFFECTS.contains(&self.name_effect.as_str())
             && self.emoji.as_deref().is_none_or(|emoji| PROFILE_EMOJIS.contains(&emoji))
             && self.color.as_deref().is_none_or(valid_hex_color)
             && self.name_color.as_deref().is_none_or(valid_hex_color)
@@ -148,6 +152,8 @@ mod tests {
         assert!(!ProfileStyle { effect: "fire".into(), ..full.clone() }.valid());
         assert!(ProfileStyle { frame: "orbit".into(), effect: "lights".into(), ..full.clone() }.valid());
         assert!(ProfileStyle { frame: "prism".into(), effect: "veil".into(), ..full.clone() }.valid());
+        assert!(ProfileStyle { frame: "volt".into(), name_effect: "fire".into(), ..full.clone() }.valid());
+        assert!(!ProfileStyle { name_effect: "lava".into(), ..full.clone() }.valid());
         assert!(!ProfileStyle { emoji: Some("💩".into()), ..full.clone() }.valid());
         let own = ProfileStyle { color: Some("#ff8800".into()), name_color: Some("#00aaff".into()), name_from: Some("#ff4ecd".into()),
             avatar_media: Some("0123456789abcdef0123456789abcdef.webm".into()),

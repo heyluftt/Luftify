@@ -89,7 +89,7 @@ export function FriendsPage() {
           error={mutation.isError ? friendsErrorText(mutation.error) : undefined}
           onAdd={() => { setAdding(true); toTop(); }}
           onManage={(id) => { setFocusId(id); openPanel("luft"); toTop(); }} onProfile={setViewing} />
-        {viewed && <ProfileView entry={viewed} own={viewing === snapshot.me.id} controls={controls} offline={offline} onClose={() => setViewing(null)} />}
+        {viewed && <ProfileView entry={viewed} own={viewing === snapshot.me.id} sharing={snapshot.options.shareListening} controls={controls} offline={offline} onClose={() => setViewing(null)} />}
       </>}
     </div>
   </div>;

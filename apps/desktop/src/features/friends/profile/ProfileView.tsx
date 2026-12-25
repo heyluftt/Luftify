@@ -1,9 +1,11 @@
 import { Check, Headphones, MessageCircle, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { AlbumArt } from "../../../components/AlbumArt";
 import { t } from "../../../i18n";
+import { usePlayerStore } from "../../../stores/playerStore";
+import { sharedTrack } from "../../listen-together/roomQueueBatch";
 import { accentColor, nameAttrs, profileLook } from "../appearance";
 import type { FriendEntry, FriendsControls } from "../friendsTypes";
 import { ProfileBanner } from "../ProfileBanner";
@@ -18,9 +20,11 @@ import { ListeningNumbers } from "./ListeningNumbers";
 import { ProfileTrophies } from "./ProfileTrophies";
 import { useModalDialog } from "./useModalDialog";
 
-export function ProfileView({ entry, own, controls, offline, onClose }: {
+export function ProfileView({ entry: given, own, sharing = false, controls, offline, onClose }: {
   entry: FriendEntry;
   own: boolean;
+  // eigenes profil: hörstatus geteilt?
+  sharing?: boolean;
   controls: FriendsControls;
   offline: boolean;
   onClose: () => void;
@@ -30,6 +34,13 @@ export function ProfileView({ entry, own, controls, offline, onClose }: {
   const navigate = useNavigate();
   const [invited, setInvited] = useState(false);
   useModalDialog(dialog, onClose);
+  const playback = usePlayerStore((state) => (own && sharing && !offline ? state.playback : null));
+  const mine = playback?.currentItem ? sharedTrack(playback.currentItem) : null;
+  const position = playback?.positionMs;
+  const playing = Boolean(playback?.isPlaying);
+  const entry = useMemo<FriendEntry>(() => !mine ? given
+    : { ...given, presence: { online: true, track: mine, isPlaying: playing, positionMs: position ?? null, positionAtMs: Date.now() } },
+    [given, mine?.uri, playing, position]);
   const { profile } = entry;
   const look = profileLook(profile);
   const current = offline ? null : entry.presence.track;
@@ -76,7 +87,7 @@ export function ProfileView({ entry, own, controls, offline, onClose }: {
       </header>
       <div className="profile-view-body">
         <div className="profile-view-main">
-          <NowCard friend={entry} controls={controls} offline={offline} />
+          <NowCard friend={entry} controls={controls} offline={offline} own={own} />
           <RecentTracks title={t("friendProfile.recent")} entries={earlier} />
         </div>
         <aside className="profile-view-side">

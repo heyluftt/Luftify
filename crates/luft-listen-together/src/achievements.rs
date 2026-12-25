@@ -23,6 +23,16 @@ pub fn frame_reward(frame: &str) -> Option<&'static str> {
     }
 }
 
+pub fn name_effect_reward(effect: &str) -> Option<&'static str> {
+    match effect {
+        "fire" => Some("streak_7"),
+        "ice" => Some("tracks_100"),
+        "glitch" => Some("chatty"),
+        "gold" => Some("listen_10"),
+        _ => None,
+    }
+}
+
 pub fn listening_goal(id: &str) -> Option<u32> {
     match id {
         "listen_1" => Some(1),

@@ -32,7 +32,8 @@ use crate::{TrackRef, MAX_DISPLAY_NAME, valid_avatar};
 /// 24: chat inbox tells how far the friend has read (`peerRead`).
 /// 27: listening stats (`stats`), achievements for hours, songs, streak and chat,
 ///     frames vinyl/wave/comet/record, recent tracks kept for a week.
-pub const SOCIAL_PROTOCOL_VERSION: u32 = 27;
+/// 28: name effects (`nameEffect`), frames ember and volt.
+pub const SOCIAL_PROTOCOL_VERSION: u32 = 28;
 /// A follower asks this often; the server forgets one after `LISTENER_TTL_MS` without asking.
 pub const LISTEN_ALONG_POLL_MS: u64 = 2_000;
 pub const LISTENER_TTL_MS: i64 = 10_000;

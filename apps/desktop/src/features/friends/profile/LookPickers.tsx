@@ -1,5 +1,5 @@
 import { t } from "../../../i18n";
-import { PROFILE_EFFECTS, PROFILE_FRAMES, accentColor, effectLabel, frameLabel } from "../appearance";
+import { PROFILE_EFFECTS, PROFILE_FRAMES, accentColor, effectLabel, frameLabel, shownFrame } from "../appearance";
 import { FRAME_REWARDS, achievementName } from "../achievements/achievements";
 import type { ProfileStyle, SocialProfile } from "../friendsTypes";
 import { ProfileBanner } from "../ProfileBanner";
@@ -28,12 +28,13 @@ export function EffectPicker({ profile, style, disabled, onPick }: PickerProps) 
 
 /** Each frame around the user's own picture; the reward frame stays locked until earned. */
 export function FramePicker({ profile, style, disabled, onPick }: PickerProps) {
+  const worn = shownFrame(style.frame ?? "");
   return <div className="look-tiles" data-kind="frame" role="radiogroup" aria-label={t("appearance.frame")} onKeyDown={navigateChoices}>
     {PROFILE_FRAMES.map((frame) => {
       const needs = FRAME_REWARDS[frame];
-      const locked = Boolean(needs) && !profile.achievements?.includes(needs!) && style.frame !== frame;
+      const locked = Boolean(needs) && !profile.achievements?.includes(needs!) && worn !== frame;
       return <LookChoice key={frame || "role"} disabled={disabled} locked={locked}
-        selected={(style.frame ?? "") === frame} label={t(frameLabel(frame))} onPick={() => onPick(frame)} hint={locked ? t("achievements.lockedFrame", { name: t(achievementName(needs!)) }) : undefined}>
+        selected={worn === frame} label={t(frameLabel(frame))} onPick={() => onPick(frame)} hint={locked ? t("achievements.lockedFrame", { name: t(achievementName(needs!)) }) : undefined}>
         <span className="look-tile-stage" data-accent={style.accent} style={accentColor(style.color)}>
           <RoleAvatar name={profile.displayName} uri={profile.avatarUri} roles={profile.roles} size="md" frame={frame || undefined} accent={style.accent} color={style.color ?? undefined} />
         </span>

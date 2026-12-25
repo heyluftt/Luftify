@@ -1,8 +1,8 @@
 import { Check } from "lucide-react";
 import type { CSSProperties } from "react";
 import { appLanguage, t, type MessageKey } from "../../../i18n";
-import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_INFO, achievementHint, achievementName, rewardFrame } from "../achievements/achievements";
-import { frameLabel } from "../appearance";
+import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_INFO, achievementHint, achievementName, rewardFrame, rewardNameEffect } from "../achievements/achievements";
+import { frameLabel, nameEffectLabel } from "../appearance";
 import type { SocialSnapshot } from "../friendsTypes";
 import { ListeningNumbers } from "../profile/ListeningNumbers";
 
@@ -27,6 +27,7 @@ export function Medals({ snapshot }: { snapshot: SocialSnapshot }) {
         const goal = state?.goal ?? 1;
         const progress = Math.min(goal, state?.progress ?? 0);
         const frame = rewardFrame(id);
+        const effect = rewardNameEffect(id);
         return <li key={id} className="medal" data-done={done || undefined} data-badge-color={color}
           style={{ "--n": index++, "--share": done ? 1 : progress / goal } as CSSProperties}>
           <span className="medal-disc" aria-hidden="true"><Icon size={20} strokeWidth={2} />{done && <Check className="medal-check" size={11} strokeWidth={3.5} />}</span>
@@ -37,6 +38,7 @@ export function Medals({ snapshot }: { snapshot: SocialSnapshot }) {
               : goal > 1 && <span className="medal-bar" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={progress}
                 aria-label={t(achievementName(id))}><i /><small>{progress} / {goal}</small></span>}
             {frame && <small className="medal-reward">{t("achievements.frame", { name: t(frameLabel(frame)) })}</small>}
+            {effect && <small className="medal-reward">{t("achievements.nameEffect", { name: t(nameEffectLabel(effect)) })}</small>}
           </span>
         </li>;
       })}</ol>

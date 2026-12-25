@@ -1,7 +1,7 @@
 import { Check, SmilePlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { t, type MessageKey } from "../../../i18n";
-import { DEFAULT_STYLE, PROFILE_EMOJIS, accentColor } from "../appearance";
+import { DEFAULT_STYLE, PROFILE_EMOJIS, accentColor, usesNameColors } from "../appearance";
 import { ACCENT_HEX } from "../color/color";
 import { MAX_BIO_LENGTH } from "../customBadges";
 import type { AchievementState, FriendsControls, SocialProfile } from "../friendsTypes";
@@ -9,6 +9,7 @@ import { BadgeInventory } from "../profile/BadgeInventory";
 import { BannerPicker } from "../profile/BannerPicker";
 import { ProfileColorField } from "../profile/ColorFields";
 import { EffectPicker, FramePicker } from "../profile/LookPickers";
+import { NameEffectField } from "../profile/NameEffectField";
 import { NameGradientField } from "../profile/NameGradientField";
 import { PictureField } from "../profile/PictureField";
 import { ProfileSongPicker } from "../profile/ProfileSongPicker";
@@ -114,8 +115,9 @@ export function ProfileStudio({ me, progress, controls, offline, onPreview }: {
         </fieldset>
         <fieldset>
           <legend>{t("profileLook.name")}</legend>
-          <NameGradientField on={Boolean(current.nameGradient)} from={current.nameFrom ?? null} to={current.nameColor ?? null}
-            base={current.color ?? ACCENT_HEX[current.accent] ?? ACCENT_HEX.sky!} disabled={busy} onChange={draft.patch} />
+          <NameEffectField profile={preview} style={current} disabled={busy} onPick={(nameEffect) => draft.patch({ nameEffect })} />
+          {usesNameColors(current.nameEffect) && <NameGradientField on={Boolean(current.nameGradient)} from={current.nameFrom ?? null} to={current.nameColor ?? null}
+            base={current.color ?? ACCENT_HEX[current.accent] ?? ACCENT_HEX.sky!} disabled={busy} onChange={draft.patch} />}
         </fieldset>
       </div>
     </div>

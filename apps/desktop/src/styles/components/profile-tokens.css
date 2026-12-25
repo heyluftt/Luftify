@@ -12,6 +12,12 @@
   --profile-paper: #ecf4ff;
   --profile-gold-shadow: #79511c;
   --profile-gold-light: #ffedb5;
+  --profile-fire-deep: #d8340f;
+  --profile-fire: #ff7a1a;
+  --profile-fire-light: #ffd84a;
+  --profile-ice-deep: #4a9dff;
+  --profile-ice: #9fe0ff;
+  --profile-ice-light: #f2fbff;
   --profile-on-accent: var(--profile-night);
   --profile-frame-line: 2px;
 }

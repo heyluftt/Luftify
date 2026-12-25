@@ -1,6 +1,6 @@
 import { t } from "../../i18n";
 import { ProfileAvatar } from "../listen-together/ProfileAvatar";
-import { accentColor } from "./appearance";
+import { accentColor, shownFrame } from "./appearance";
 import { MotionMedia } from "./media/MotionMedia";
 import { AvatarFrameArt, MATERIAL_FRAMES } from "./profile/AvatarFrameArt";
 import { Star } from "lucide-react";
@@ -79,7 +79,7 @@ export function RoleBadges({ roles, badges, quests, shown: chosen, size = "sm", 
 const ROLES_WITH_LAYER = new Set(["luft", "crew"]);
 
 /** The avatar with a ring in the colours of the main role. */
-export function RoleAvatar({ name, uri, roles, size = "md", frame, accent, color, motion, animate = false }: {
+export function RoleAvatar({ name, uri, roles, size = "md", frame: chosen, accent, color, motion, animate = false }: {
   name: string;
   uri?: string | null | undefined;
   roles?: readonly string[] | undefined;
@@ -93,6 +93,7 @@ export function RoleAvatar({ name, uri, roles, size = "md", frame, accent, color
   motion?: string | undefined;
   animate?: boolean;
 }) {
+  const frame = shownFrame(chosen);
   const role = frame ? undefined : mainRole(roles);
   const layer = frame ? MATERIAL_FRAMES.has(frame) : Boolean(role && ROLES_WITH_LAYER.has(role));
   return <span className="role-avatar" data-role={role} data-size={size} data-frame={frame} data-accent={frame ? accent : undefined}

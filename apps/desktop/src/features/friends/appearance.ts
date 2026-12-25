@@ -10,7 +10,15 @@ export type ProfileBanner = (typeof PROFILE_BANNERS)[number];
 // alte bleiben auf profilen, die sie tragen
 export const OFFERED_BANNERS: readonly string[] = ["cover", "aurora", "sunset", "nebula", "midnight"];
 /** Mirrors PROFILE_FRAMES, PROFILE_EFFECTS and PROFILE_EMOJIS; "" is the default. */
-export const PROFILE_FRAMES = ["", "none", "accent", "glow", "prism", "vinyl", "pulse", "wave", "orbit", "comet", "aurum", "record"] as const;
+export const PROFILE_FRAMES = ["", "none", "accent", "glow", "ember", "volt", "pulse", "wave", "orbit", "comet", "aurum", "record"] as const;
+// nicht mehr im angebot
+const FRAME_NOW: Record<string, string> = { prism: "glow", vinyl: "ember" };
+export const shownFrame = <T extends string | undefined>(frame: T) => (frame && FRAME_NOW[frame]) || frame;
+export const PROFILE_NAME_EFFECTS = ["", "shine", "glow", "rainbow", "fire", "ice", "glitch", "gold"] as const;
+// bringen eigene farben mit
+const OWN_PALETTE = new Set(["rainbow", "fire", "ice", "gold"]);
+export const usesNameColors = (effect: string | undefined) => !effect || !OWN_PALETTE.has(effect);
+export const nameEffectLabel = (effect: string) => `profileLook.effect.${effect || "none"}` as MessageKey;
 export const PROFILE_EFFECTS = ["", "stars", "sparkle", "waves", "veil", "lights", "petals"] as const;
 export const PROFILE_EMOJIS = ["🎧", "🎶", "🔥", "✨", "💜", "💙", "🖤", "🌙", "☀️", "🌊", "🌸", "🍀",
   "☕", "🎮", "📚", "💤", "🚗", "🏋️", "🎉", "😎", "🥲", "🤍", "⚡", "🌈"] as const;
@@ -44,6 +52,7 @@ export function profileLook(profile: Pick<SocialProfile, "style" | "favorite">) 
     frame: style?.frame || undefined,
     effect: style?.effect || undefined,
     nameGradient: Boolean(style?.nameGradient),
+    nameEffect: PROFILE_NAME_EFFECTS.find((effect) => effect && effect === style?.nameEffect),
     nameColor,
     nameFrom,
     emoji: style?.emoji ?? undefined,
@@ -55,14 +64,18 @@ export const accentColor = (color: string | null | undefined): CSSProperties | u
   color && isHex(color) ? { "--profile-accent": color, "--profile-on-accent": profileInk(color) } as CSSProperties : undefined;
 
 /** Attributes for the profile name: the gradient switch and where it starts and runs to. */
-export function nameAttrs(look: Pick<ReturnType<typeof profileLook>, "nameGradient" | "nameColor" | "nameFrom"> & { color?: string | undefined; accent?: string | undefined }) {
+export function nameAttrs(look: Pick<ReturnType<typeof profileLook>, "nameGradient" | "nameColor" | "nameFrom" | "nameEffect"> & { color?: string | undefined; accent?: string | undefined }) {
+  const effect = look.nameEffect;
+  const tinted = look.nameGradient && usesNameColors(effect);
   const from = look.nameFrom ?? look.color ?? ACCENT_HEX[look.accent ?? "sky"] ?? ACCENT_HEX.sky!;
   const colors = {
     "--name-to": look.nameColor ?? matchingNameColor(from),
     ...(look.nameFrom ? { "--name-start": look.nameFrom } : {}),
   };
   return {
-    "data-gradient": look.nameGradient || undefined,
-    style: look.nameGradient ? colors as CSSProperties : undefined,
+    "data-gradient": (tinted && !effect) || undefined,
+    "data-effect": effect,
+    "data-tinted": (tinted && Boolean(effect)) || undefined,
+    style: tinted ? colors as CSSProperties : undefined,
   };
 }

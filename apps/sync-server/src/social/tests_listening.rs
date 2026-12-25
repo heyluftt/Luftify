@@ -13,6 +13,9 @@ async fn listening_counts_towards_stats_achievements_and_the_record_frame() {
     let now = server_now_ms();
     let record = ProfileStyle { accent: "rose".into(), frame: "record".into(), ..Default::default() };
     assert_eq!(store.action(id, SocialAction::SetStyle { style: Some(record.clone()) }).await.unwrap_err().code, "invalidStyle");
+    let named = |effect: &str| ProfileStyle { accent: "rose".into(), name_effect: effect.into(), ..Default::default() };
+    assert_eq!(store.action(id, SocialAction::SetStyle { style: Some(named("gold")) }).await.unwrap_err().code, "invalidStyle");
+    store.action(id, SocialAction::SetStyle { style: Some(named("shine")) }).await.unwrap();
 
     store.write_listening(id, 100 * 60 * 60_000, 120, now - day).await.unwrap();
     store.write_listening(id, 60_000, 1, now).await.unwrap();
@@ -26,6 +29,8 @@ async fn listening_counts_towards_stats_achievements_and_the_record_frame() {
     assert_eq!(state("tracks_1000"), (121, 1000));
     assert_eq!(state("streak_7"), (2, 7));
     assert_eq!(state("chatty"), (0, 50));
+    store.action(id, SocialAction::SetStyle { style: Some(named("gold")) }).await.unwrap();
+    assert_eq!(store.action(id, SocialAction::SetStyle { style: Some(named("fire")) }).await.unwrap_err().code, "invalidStyle");
     store.action(id, SocialAction::SetStyle { style: Some(record) }).await.unwrap();
 
     // freunde nur mit freigabe

@@ -9,7 +9,10 @@ export const ACHIEVEMENTS = [
 export type AchievementId = (typeof ACHIEVEMENTS)[number];
 // wie frame_reward im crate
 export const FRAME_REWARDS: Record<string, AchievementId> = { aurum: "collector", record: "listen_100" };
-export const rewardFrame = (id: AchievementId) => Object.keys(FRAME_REWARDS).find((frame) => FRAME_REWARDS[frame] === id);
+export const NAME_EFFECT_REWARDS: Record<string, AchievementId> = { fire: "streak_7", ice: "tracks_100", glitch: "chatty", gold: "listen_10" };
+const rewardOf = (rewards: Record<string, AchievementId>) => (id: AchievementId) => Object.keys(rewards).find((key) => rewards[key] === id);
+export const rewardFrame = rewardOf(FRAME_REWARDS);
+export const rewardNameEffect = rewardOf(NAME_EFFECT_REWARDS);
 
 interface AchievementInfo { icon: LucideIcon; color: string }
 

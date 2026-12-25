@@ -1,3 +1,10 @@
+# 0.1.47
+
+- Namenseffekte, manche zum Freischalten
+- Neue Rahmen Flammen und Blitz, Prisma und Vinyl entfernt
+- Eigenes Profil zeigt den laufenden Song
+- Hintergrund läuft in der offenen Zeile weich aus
+
 # 0.1.46
 
 - Profil von Freunden und eigenes Profil zum Ansehen

@@ -1,16 +1,17 @@
 import { useId, type ReactNode } from "react";
 import { AurumFrame } from "./frames/AurumFrame";
 import { donut } from "./frames/frameGeometry";
-import { EqualizerFrame, VinylFrame, WaveFrame } from "./frames/MusicFrames";
-import { Glints, RingFrame } from "./frames/RingFrames";
+import { EmberFrame, VoltFrame } from "./frames/ElementFrames";
+import { EqualizerFrame, RecordFrame, WaveFrame } from "./frames/MusicFrames";
+import { RingFrame } from "./frames/RingFrames";
 import { CometFrame, OrbitFrame } from "./frames/SkyFrames";
 
 const ART: Record<string, (id: string) => ReactNode> = {
   accent: (id) => <RingFrame id={id} />,
   glow: () => null,
-  prism: () => <Glints />,
-  vinyl: (id) => <VinylFrame id={id} />,
-  record: (id) => <VinylFrame id={id} gold />,
+  ember: (id) => <EmberFrame id={id} />,
+  volt: (id) => <VoltFrame id={id} />,
+  record: (id) => <RecordFrame id={id} />,
   pulse: (id) => <EqualizerFrame id={id} />,
   wave: () => <WaveFrame />,
   orbit: (id) => <OrbitFrame id={id} layer="back" />,
@@ -18,7 +19,6 @@ const ART: Record<string, (id: string) => ReactNode> = {
   aurum: (id) => <AurumFrame id={id} />,
 };
 export const MATERIAL_FRAMES = new Set(Object.keys(ART));
-const CONIC = new Set(["glow", "prism"]);
 
 /**
  * The drawn frames (styles in profile-frame-art.css). Most sit behind the
@@ -29,7 +29,7 @@ export function AvatarFrameArt({ frame }: { frame: string }) {
   const art = ART[frame];
   if (!art) return null;
   return <>
-    {CONIC.has(frame) && <i className="avatar-frame-conic" aria-hidden="true" />}
+    {frame === "glow" && <i className="avatar-frame-conic" aria-hidden="true" />}
     <svg className="avatar-frame-art" data-material={frame} viewBox="0 0 120 120" fill="none" aria-hidden="true">
       <FrameDefs id={id} />
       {art(id)}

@@ -1,3 +1,10 @@
+# 0.1.47
+
+- Name effects, some to unlock
+- New frames Flames and Lightning, Prism and Vinyl removed
+- Own profile shows the song that is playing
+- Background fades out softly in the open row
+
 # 0.1.46
 
 - Profile view for friends and yourself

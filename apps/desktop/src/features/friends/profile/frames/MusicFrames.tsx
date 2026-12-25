@@ -4,15 +4,15 @@ import { CENTER, donut, fixed, polar, seeded, sector, wavy } from "./frameGeomet
 const C = CENTER;
 const GROOVES = [52.6, 54.3, 55.8, 57.6, 59, 60.8, 62.4];
 
-export function VinylFrame({ id, gold = false }: { id: string; gold?: boolean }) {
-  return <g className="frame-vinyl" data-gold={gold || undefined}>
-    <path d={donut(49, 64.6)} fillRule="evenodd" fill={gold ? `url(#${id}-gold)` : "var(--vinyl)"} />
+export function RecordFrame({ id }: { id: string }) {
+  return <g>
+    <path d={donut(49, 64.6)} fillRule="evenodd" fill={`url(#${id}-gold)`} />
     {GROOVES.map((radius) => <circle key={radius} cx={C} cy={C} r={radius} stroke="var(--vinyl-groove)" strokeWidth=".6" />)}
     <g mask={`url(#${id}-disc)`}><g className="frame-sway" filter={`url(#${id}-soft)`}>
-      <path d={sector(-34, 8, 49, 65)} fill="var(--profile-paper)" fillOpacity={gold ? .6 : .34} />
-      <path d={sector(146, 188, 49, 65)} fill="var(--profile-paper)" fillOpacity={gold ? .45 : .24} />
+      <path d={sector(-34, 8, 49, 65)} fill="var(--profile-paper)" fillOpacity=".6" />
+      <path d={sector(146, 188, 49, 65)} fill="var(--profile-paper)" fillOpacity=".45" />
     </g></g>
-    <circle cx={C} cy={C} r="50.4" stroke={gold ? "var(--profile-gold-shadow)" : "var(--frame)"} strokeWidth="1.9" />
+    <circle cx={C} cy={C} r="50.4" stroke="var(--profile-gold-shadow)" strokeWidth="1.9" />
     <circle cx={C} cy={C} r="64.6" stroke="var(--vinyl-rim)" strokeWidth=".7" />
   </g>;
 }
