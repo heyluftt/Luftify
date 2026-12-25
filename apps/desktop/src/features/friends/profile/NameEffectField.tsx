@@ -18,7 +18,7 @@ export function NameEffectField({ profile, style, disabled, onPick }: {
       return <LookChoice key={effect || "none"} disabled={disabled} locked={locked} selected={worn === effect} label={t(nameEffectLabel(effect))}
         onPick={() => onPick(effect)} hint={locked ? t("achievements.lockedFrame", { name: t(achievementName(needs!)) }) : undefined}>
         <span className="look-tile-stage" data-accent={style.accent} style={accentColor(style.color)}>
-          <span className="profile-name" {...nameAttrs(profileLook({ style: { ...style, nameEffect: effect }, favorite: null }))}>{profile.displayName}</span>
+          <span className="profile-name" {...nameAttrs(profileLook({ style: { ...style, nameEffect: effect }, favorite: null }), profile.displayName)}>{profile.displayName}</span>
         </span>
       </LookChoice>;
     })}

@@ -22,21 +22,14 @@
   filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--profile-night) 60%, transparent));
 }
 
-.frame-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: frame-flame var(--speed) ease-in-out infinite alternate var(--d); }
-@keyframes frame-flame {
-  0% { transform: scale(.92, .6) skewX(8deg); }
-  30% { transform: scale(1.06, 1.14) skewX(-10deg); }
-  62% { transform: scale(.94, .8) skewX(6deg); }
-  100% { transform: scale(1, 1) skewX(-4deg); }
-}
 .frame-spark { transform-box: fill-box; transform-origin: center; opacity: 0; animation: frame-spark var(--speed) ease-out infinite var(--d); }
-@keyframes frame-spark { 0% { opacity: 0; transform: none; } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(-13px) scale(.3); } }
+@keyframes frame-spark { 0% { opacity: 0; transform: none; } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, 0), -24px) scale(.25); } }
 .avatar-frame-art[data-material="ember"] { filter: drop-shadow(0 0 var(--sp-1) color-mix(in srgb, var(--frame) 55%, transparent)); }
 
 .frame-zap { opacity: 0; animation: frame-zap var(--speed) linear infinite var(--d); }
 @keyframes frame-zap { 0%, 100% { opacity: 0; } 3% { opacity: 1; } 8% { opacity: .2; } 12% { opacity: 1; } 22% { opacity: .75; } 27% { opacity: .15; } 31% { opacity: .9; } 40% { opacity: 0; } }
-.frame-crackle { opacity: 0; animation: frame-crackle .26s steps(1) infinite var(--d); }
-@keyframes frame-crackle { 0% { opacity: .75; } 50%, 100% { opacity: 0; } }
+.frame-crackle { opacity: 0; animation: frame-crackle .39s steps(1) infinite var(--d); }
+@keyframes frame-crackle { 0% { opacity: .8; } 33%, 100% { opacity: 0; } }
 .avatar-frame-art[data-material="volt"] { filter: drop-shadow(0 0 var(--sp-1) color-mix(in srgb, var(--frame) 60%, transparent)); }
 .frame-sway { animation: frame-sway 7s ease-in-out infinite alternate; }
 @keyframes frame-sway { from { transform: rotate(-38deg); } to { transform: rotate(32deg); } }

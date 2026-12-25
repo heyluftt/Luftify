@@ -1,3 +1,12 @@
+# 0.1.48
+
+- Flames and name effects redrawn, Lightning with forks
+- Display names are unique, change every 30 days
+- Large GIFs as profile picture and background
+- Listeners show the new song right away
+- Recently played without double and empty entries
+- Small fixes for friends
+
 # 0.1.47
 
 - Name effects, some to unlock

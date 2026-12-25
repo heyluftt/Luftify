@@ -45,8 +45,19 @@ async fn listening_counts_towards_stats_achievements_and_the_record_frame() {
         online: true, track: TrackRef::new("spotify", "spotify:track:one"), is_playing: true,
         room: None, away: false, position_ms: None, app_version: None, app_platform: None,
     };
-    store.update_presence(id, update).await.unwrap();
+    store.update_presence(id, update.clone()).await.unwrap();
+    let mut loading = TrackRef::new("spotify", "spotify:track:two").unwrap();
+    loading.title = Some("Titel wird geladen…".into());
+    store.update_presence(id, PresenceUpdate { track: Some(loading), ..update.clone() }).await.unwrap();
     assert_eq!(crate::social::listening::load_recent(&store.pool).await.unwrap()[id].len(), 1);
+    // derselbe song unter zwei adressen zählt einmal
+    for uri in ["spotify:track:three", "spotify:track:four", "spotify:track:three"] {
+        let mut track = TrackRef::new("spotify", uri).unwrap();
+        track.title = Some("Nachtbus".into());
+        store.update_presence(id, PresenceUpdate { track: Some(track), ..update.clone() }).await.unwrap();
+    }
+    assert_eq!(store.snapshot(friend).await.unwrap().friends[0].recent.len(), 2);
+    assert_eq!(crate::social::listening::load_recent(&store.pool).await.unwrap()[id].len(), 2);
     store.action(id, SocialAction::UpdateOptions { options: SocialOptions::default() }).await.unwrap();
     assert!(crate::social::listening::load_recent(&store.pool).await.unwrap().is_empty());
 }

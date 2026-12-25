@@ -64,7 +64,10 @@ export const accentColor = (color: string | null | undefined): CSSProperties | u
   color && isHex(color) ? { "--profile-accent": color, "--profile-on-accent": profileInk(color) } as CSSProperties : undefined;
 
 /** Attributes for the profile name: the gradient switch and where it starts and runs to. */
-export function nameAttrs(look: Pick<ReturnType<typeof profileLook>, "nameGradient" | "nameColor" | "nameFrom" | "nameEffect"> & { color?: string | undefined; accent?: string | undefined }) {
+const COPIED = new Set(["glow", "fire", "ice", "glitch"]);
+
+/** `text` is the shown name; some effects draw it a second time. */
+export function nameAttrs(look: Pick<ReturnType<typeof profileLook>, "nameGradient" | "nameColor" | "nameFrom" | "nameEffect"> & { color?: string | undefined; accent?: string | undefined }, text?: string) {
   const effect = look.nameEffect;
   const tinted = look.nameGradient && usesNameColors(effect);
   const from = look.nameFrom ?? look.color ?? ACCENT_HEX[look.accent ?? "sky"] ?? ACCENT_HEX.sky!;
@@ -75,6 +78,7 @@ export function nameAttrs(look: Pick<ReturnType<typeof profileLook>, "nameGradie
   return {
     "data-gradient": (tinted && !effect) || undefined,
     "data-effect": effect,
+    "data-text": effect && COPIED.has(effect) ? text : undefined,
     "data-tinted": (tinted && Boolean(effect)) || undefined,
     style: tinted ? colors as CSSProperties : undefined,
   };

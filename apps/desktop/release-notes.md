@@ -1,3 +1,12 @@
+# 0.1.48
+
+- Flammen und Namenseffekte neu gezeichnet, Blitz mit Verästelungen
+- Anzeigenamen gibt es nur einmal, ändern alle 30 Tage
+- Große GIFs als Profilbild und Hintergrund
+- Mithörer zeigen den neuen Song sofort
+- Zuletzt gehört ohne doppelte und leere Einträge
+- Kleinere Korrekturen bei Freunden
+
 # 0.1.47
 
 - Namenseffekte, manche zum Freischalten

@@ -100,6 +100,9 @@ impl Store {
         if count >= 10_000 {
             return Err(ApiError::limited());
         }
+        if super::names::taken(&mut *self.pool.acquire().await?, &input.display_name, "").await? {
+            return Err(ApiError::bad("nameTaken"));
+        }
         let id = Uuid::new_v4().to_string();
         // Separate 256-bit credential. Codes and UUIDs cannot authenticate a profile.
         let token = key

@@ -64,7 +64,7 @@ export function OwnBar({ snapshot, controls, offline, panel, onPanel, focusId, o
           color={look.color} motion={look.avatarMedia} animate /><i />
       </button>
       <div className="me-id">
-        <h2 id="me-bar-name"><span className="profile-name" {...nameAttrs(look)}>{shown.displayName}</span>
+        <h2 id="me-bar-name"><span className="profile-name" {...nameAttrs(look, shown.displayName)}>{shown.displayName}</span>
           <RoleBadges roles={shown.roles} badges={shown.badges} quests={shown.achievements} shown={shown.style?.shownBadges} size="md" limit={4} />
         </h2>
         {shown.bio ? <p className="me-bio">{look.emoji && <span className="profile-emoji">{look.emoji}</span>}{shown.bio}</p>
@@ -95,7 +95,7 @@ export function OwnBar({ snapshot, controls, offline, panel, onPanel, focusId, o
     </div>
     <Fold open={panel !== null} id="me-panel" keep={unsaved}>
       {(last === "edit" || unsaved) && <div className="me-panel" hidden={last !== "edit"}>
-        <ProfileStudio me={me} progress={snapshot.achievementProgress} controls={controls} offline={offline} onPreview={(profile, changed) => { setDraft(profile); setUnsaved(changed); }} />
+        <ProfileStudio me={me} progress={snapshot.achievementProgress} nameChangeAt={snapshot.nameChangeAtMs ?? null} controls={controls} offline={offline} onPreview={(profile, changed) => { setDraft(profile); setUnsaved(changed); }} />
       </div>}
       {last !== "edit" && <div className="me-panel" data-panel={last ?? undefined} key={last}>
         {last === "medals" && <Medals snapshot={snapshot} />}

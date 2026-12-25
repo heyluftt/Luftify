@@ -32,6 +32,7 @@ pub struct FriendsStatus {
 #[derive(Clone)]
 pub(super) struct PresenceMemo {
     pub uri: Option<String>,
+    pub titled: bool,
     pub is_playing: bool,
     pub position_ms: u64,
     pub at: std::time::Instant,

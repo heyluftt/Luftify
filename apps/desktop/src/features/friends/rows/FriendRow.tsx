@@ -17,9 +17,10 @@ import { glideCover } from "./coverGlide";
 import { FriendDetail } from "./FriendDetail";
 import type { FriendGroup, FriendSection } from "./friendGroups";
 import { LiveProgress } from "./LiveProgress";
+import { useOwnPresence } from "./ownPresence";
 import { trackArtists, trackTitle } from "./NowCard";
 
-export function FriendRow({ friend, me, group, section, index, open, compact, controls, offline, error, dragging, sortable, onToggle, onManage, onPin, onProfile }: {
+export function FriendRow({ friend: given, me, group, section, index, open, compact, controls, offline, error, dragging, sortable, onToggle, onManage, onPin, onProfile }: {
   friend: FriendEntry;
   me: SocialProfile;
   group: FriendGroup;
@@ -37,9 +38,12 @@ export function FriendRow({ friend, me, group, section, index, open, compact, co
   onPin: () => void;
   onProfile: () => void;
 }) {
+  const along = alongRelation(useFriends().data, given.profile.id);
+  // wer bei mir mithört, zeigt meinen song: seine eigene meldung kommt später an
+  const mine = useOwnPresence(along === "listener" && !offline);
+  const friend = mine ? { ...given, presence: mine } : given;
   const { profile, presence } = friend;
   const look = profileLook(profile);
-  const along = alongRelation(useFriends().data, profile.id);
   const [hovered, setHovered] = useState(false);
   const panel = useId();
   const row = useRef<HTMLElement>(null);
@@ -81,7 +85,7 @@ export function FriendRow({ friend, me, group, section, index, open, compact, co
           </span>
           <span className="friend-who-copy">
             <span className="friend-who-name">
-              <strong className="profile-name" {...nameAttrs(look)}>{profile.displayName}</strong>
+              <strong className="profile-name" {...nameAttrs(look, profile.displayName)}>{profile.displayName}</strong>
               {!small && <RoleBadges roles={profile.roles} badges={profile.badges} quests={profile.achievements} shown={profile.style?.shownBadges} {...(open ? {} : { limit: 2 })} />}
               {friend.listeningHidden && <EyeOff size={13} aria-label={t("friends.listeningHidden")} />}
             </span>

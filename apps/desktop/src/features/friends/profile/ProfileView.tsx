@@ -4,8 +4,7 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { AlbumArt } from "../../../components/AlbumArt";
 import { t } from "../../../i18n";
-import { usePlayerStore } from "../../../stores/playerStore";
-import { sharedTrack } from "../../listen-together/roomQueueBatch";
+import { useOwnPresence } from "../rows/ownPresence";
 import { accentColor, nameAttrs, profileLook } from "../appearance";
 import type { FriendEntry, FriendsControls } from "../friendsTypes";
 import { ProfileBanner } from "../ProfileBanner";
@@ -34,13 +33,8 @@ export function ProfileView({ entry: given, own, sharing = false, controls, offl
   const navigate = useNavigate();
   const [invited, setInvited] = useState(false);
   useModalDialog(dialog, onClose);
-  const playback = usePlayerStore((state) => (own && sharing && !offline ? state.playback : null));
-  const mine = playback?.currentItem ? sharedTrack(playback.currentItem) : null;
-  const position = playback?.positionMs;
-  const playing = Boolean(playback?.isPlaying);
-  const entry = useMemo<FriendEntry>(() => !mine ? given
-    : { ...given, presence: { online: true, track: mine, isPlaying: playing, positionMs: position ?? null, positionAtMs: Date.now() } },
-    [given, mine?.uri, playing, position]);
+  const mine = useOwnPresence(own && sharing && !offline);
+  const entry = useMemo<FriendEntry>(() => mine ? { ...given, presence: mine } : given, [given, mine]);
   const { profile } = entry;
   const look = profileLook(profile);
   const current = offline ? null : entry.presence.track;
@@ -65,7 +59,7 @@ export function ProfileView({ entry: given, own, sharing = false, controls, offl
             color={look.color} motion={look.avatarMedia} animate />{!own && <i />}
         </span>
         <div className="profile-view-copy">
-          <h2 id={title}><span className="profile-name" {...nameAttrs(look)}>{profile.displayName}</span></h2>
+          <h2 id={title}><span className="profile-name" {...nameAttrs(look, profile.displayName)}>{profile.displayName}</span></h2>
           <RoleBadges roles={profile.roles} badges={profile.badges} quests={profile.achievements} shown={profile.style?.shownBadges} size="md" />
           {profile.bio && <p>{look.emoji && <span className="profile-emoji">{look.emoji}</span>}{profile.bio}</p>}
           <small>

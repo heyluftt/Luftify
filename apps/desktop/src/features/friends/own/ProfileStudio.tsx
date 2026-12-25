@@ -1,6 +1,7 @@
 import { Check, SmilePlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { t, type MessageKey } from "../../../i18n";
+import { friendsSince } from "../profile/friendsTime";
 import { DEFAULT_STYLE, PROFILE_EMOJIS, accentColor, usesNameColors } from "../appearance";
 import { ACCENT_HEX } from "../color/color";
 import { MAX_BIO_LENGTH } from "../customBadges";
@@ -19,9 +20,10 @@ const TABS = ["profile", "banner", "look", "badges"] as const;
 type Tab = typeof TABS[number];
 const TAB_TITLES: Record<Tab, MessageKey> = { profile: "friendsPage.tabProfile", banner: "appearance.banner", look: "friendsPage.tabLook", badges: "badgeInventory.tab" };
 
-export function ProfileStudio({ me, progress, controls, offline, onPreview }: {
+export function ProfileStudio({ me, progress, nameChangeAt, controls, offline, onPreview }: {
   me: SocialProfile;
   progress: AchievementState[] | undefined;
+  nameChangeAt: number | null;
   controls: FriendsControls;
   offline: boolean;
   onPreview: (profile: SocialProfile | null, unsaved: boolean) => void;
@@ -31,6 +33,8 @@ export function ProfileStudio({ me, progress, controls, offline, onPreview }: {
   const [tab, setTab] = useState<Tab>("profile");
   const [saved, setSaved] = useState(false);
   const { current, busy, locked, preview } = draft;
+  const nameLocked = nameChangeAt !== null && nameChangeAt > Date.now();
+  const renamed = draft.name.trim().toLowerCase() !== me.displayName.toLowerCase();
   const key = JSON.stringify(preview);
   useEffect(() => { onPreview(preview, draft.changed); }, [key, draft.changed]);
   useEffect(() => () => onPreview(null, false), []);
@@ -58,8 +62,10 @@ export function ProfileStudio({ me, progress, controls, offline, onPreview }: {
           onChange={(picture) => { draft.setAvatar(picture.avatar); draft.patch({ avatarMedia: picture.motion }); }} />
         <fieldset>
           <legend><label htmlFor="studio-name">{t("listen.profileName")}</label></legend>
-          <input id="studio-name" value={draft.name} maxLength={32} autoComplete="nickname" disabled={busy} required
-            onChange={(event) => draft.setName(event.currentTarget.value)} />
+          <input id="studio-name" value={draft.name} maxLength={32} autoComplete="nickname" disabled={busy || nameLocked} required
+            aria-describedby="studio-name-hint" onChange={(event) => draft.setName(event.currentTarget.value)} />
+          <small id="studio-name-hint">{nameLocked ? t("profileLook.nameLocked", { date: friendsSince(nameChangeAt) })
+            : renamed ? t("profileLook.nameRest") : t("profileLook.nameUnique")}</small>
         </fieldset>
         <fieldset>
           <legend><label htmlFor="studio-bio">{t("friendProfile.bio")}</label></legend>

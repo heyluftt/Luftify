@@ -37,12 +37,27 @@ pub(super) fn stats(row: &SqliteRow) -> ListeningStats {
     }
 }
 
+// die app meldet einen song manchmal, bevor sie seinen titel kennt
+fn unnamed(track: &luft_listen_together::TrackRef) -> bool {
+    track.title.as_deref().is_some_and(|title| title.starts_with("Titel wird geladen") || title == "Unbekannter Titel")
+}
+
+// spotify führt manche songs unter zwei adressen
+fn same_song(one: &luft_listen_together::TrackRef, other: &luft_listen_together::TrackRef) -> bool {
+    one.uri == other.uri
+        || one.title.as_deref().is_some_and(|title| {
+            other.title.as_deref().is_some_and(|theirs| theirs.eq_ignore_ascii_case(title)) && one.artists == other.artists
+        })
+}
+
 pub(super) async fn load_recent(pool: &SqlitePool) -> Result<HashMap<String, VecDeque<RecentTrack>>, sqlx::Error> {
     let rows = sqlx::query("SELECT profile_id, track, played_at FROM recent_tracks ORDER BY played_at DESC").fetch_all(pool).await?;
     let mut recent: HashMap<String, VecDeque<RecentTrack>> = HashMap::new();
     for row in rows {
         let Ok(track) = serde_json::from_str(row.get("track")) else { continue };
-        recent.entry(row.get("profile_id")).or_default().push_back(RecentTrack { track, played_at_ms: row.get("played_at") });
+        let tracks = recent.entry(row.get("profile_id")).or_default();
+        if tracks.len() >= MAX_RECENT_TRACKS || unnamed(&track) || tracks.iter().any(|entry| same_song(&entry.track, &track)) { continue; }
+        tracks.push_back(RecentTrack { track, played_at_ms: row.get("played_at") });
     }
     Ok(recent)
 }
@@ -97,16 +112,16 @@ impl Store {
         if !options.share_listening {
             return self.forget_recent(me).await;
         }
-        let Some(track) = value.track.as_ref().filter(|_| value.is_playing) else {
+        let Some(track) = value.track.as_ref().filter(|track| value.is_playing && !unnamed(track)) else {
             return Ok(());
         };
         let mut recent = self.recent.lock().await;
         let tracks = recent.entry(me.into()).or_default();
-        if tracks.front().is_some_and(|last| last.track.uri == track.uri) {
+        if tracks.front().is_some_and(|last| same_song(&last.track, track)) {
             return Ok(());
         }
         let now = server_now_ms();
-        tracks.retain(|entry| entry.track.uri != track.uri);
+        tracks.retain(|entry| !same_song(&entry.track, track));
         tracks.push_front(RecentTrack { track: track.clone(), played_at_ms: now });
         tracks.truncate(MAX_RECENT_TRACKS);
         let oldest = tracks.back().map_or(now, |entry| entry.played_at_ms);

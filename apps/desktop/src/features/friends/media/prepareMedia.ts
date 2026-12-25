@@ -1,7 +1,8 @@
 /**
  * Turns a chosen file into what the server stores. Pictures are cropped and
  * shrunk, videos are re-encoded to a short, silent WebM in the right shape,
- * GIFs and animated WebPs stay as they are (they cannot be re-encoded here).
+ * GIFs and animated WebPs stay as they are; one that is too heavy becomes a
+ * WebM like a video.
  * A moving picture also yields its first frame as the still avatar, which
  * lists and older apps show.
  */
@@ -64,7 +65,8 @@ async function prepare(kind: MediaKind, file: File, crop?: Crop): Promise<Prepar
   const shape = SHAPES[kind];
   if (VIDEO_TYPES.includes(file.type)) return checked(kind, await transcode(file, shape, kind === "avatar", crop));
   if (file.type === "image/gif" || (file.type === "image/webp" && await animatedWebp(file))) {
-    const bytes = checked(kind, { bytes: new Uint8Array(await file.arrayBuffer()) }).bytes;
+    if (file.size > MEDIA_MAX_BYTES[kind]) return checked(kind, await transcodeFrames(file, shape, kind === "avatar"));
+    const bytes = new Uint8Array(await file.arrayBuffer());
     return { bytes, ...(kind === "avatar" ? { poster: await still(file) } : {}) };
   }
   if (kind === "banner" && STILL_TYPES.includes(file.type)) return checked(kind, { bytes: await shrink(file, shape, crop) });
@@ -162,6 +164,61 @@ const once = (target: EventTarget, name: string) => new Promise<void>((resolve, 
   target.addEventListener("error", () => reject(new PrepareFailure("video")), { once: true });
 });
 
+function record(element: HTMLCanvasElement, bitrate: number) {
+  const type = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((candidate) => MediaRecorder.isTypeSupported(candidate));
+  if (!type) throw new PrepareFailure("video");
+  const recorder = new MediaRecorder(element.captureStream(30), { mimeType: type, videoBitsPerSecond: bitrate });
+  const chunks: Blob[] = [];
+  recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+  const stopped = new Promise<void>((resolve) => { recorder.onstop = () => resolve(); });
+  recorder.start(250);
+  return {
+    finish: async () => {
+      recorder.stop();
+      await stopped;
+      return blobBytes(new Blob(chunks, { type: "video/webm" }));
+    },
+  };
+}
+
+interface FrameDecoder {
+  completed: Promise<void>;
+  tracks: { ready: Promise<void>; selectedTrack: { frameCount: number } | null };
+  decode(options: { frameIndex: number }): Promise<{ image: CanvasImageSource & { displayWidth: number; displayHeight: number; duration: number | null; close(): void } }>;
+  close(): void;
+}
+
+// zu großes gif oder webp: einmal abspielen und als video aufnehmen
+async function transcodeFrames(file: File, shape: Shape, withPoster: boolean): Promise<PreparedMedia> {
+  const Decoder = (window as unknown as { ImageDecoder?: new (init: { data: ArrayBuffer; type: string }) => FrameDecoder }).ImageDecoder;
+  if (!Decoder) throw new PrepareFailure("size");
+  const decoder = new Decoder({ data: await file.arrayBuffer(), type: file.type });
+  try {
+    await Promise.all([decoder.tracks.ready, decoder.completed]);
+    const count = decoder.tracks.selectedTrack?.frameCount ?? 0;
+    if (count < 1) throw new PrepareFailure("type");
+    let frame = (await decoder.decode({ frameIndex: 0 })).image;
+    const { part, width, height, bitrate } = framing(frame.displayWidth, frame.displayHeight, shape);
+    const { element, context } = canvas(width, height);
+    context.drawImage(frame, ...part, 0, 0, width, height);
+    const poster = withPoster ? posterFrom(element, width, height) : undefined;
+    const recording = record(element, bitrate);
+    let played = 0;
+    for (let index = 0; ; index++) {
+      const wait = Math.max(20, (frame.duration ?? 100_000) / 1000);
+      frame.close();
+      await new Promise((resolve) => window.setTimeout(resolve, wait));
+      played += wait;
+      if (index + 1 >= count || played >= VIDEO_SECONDS * 1000) break;
+      frame = (await decoder.decode({ frameIndex: index + 1 })).image;
+      context.drawImage(frame, ...part, 0, 0, width, height);
+    }
+    return { bytes: await recording.finish(), ...(poster ? { poster } : {}) };
+  } finally {
+    decoder.close();
+  }
+}
+
 /**
  * Plays the clip once into a canvas of the target shape and records that:
  * the result has no sound, the right size and a small, steady bitrate.
@@ -181,14 +238,8 @@ async function transcode(file: File, shape: Shape, withPoster: boolean, crop?: C
     const draw = () => context.drawImage(video, ...part, 0, 0, width, height);
     draw();
     const poster = withPoster ? posterFrom(element, width, height) : undefined;
-    const type = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((candidate) => MediaRecorder.isTypeSupported(candidate));
-    if (!type) throw new PrepareFailure("video");
-    const recorder = new MediaRecorder(element.captureStream(30), { mimeType: type, videoBitsPerSecond: bitrate });
-    const chunks: Blob[] = [];
-    recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
-    const stopped = new Promise<void>((resolve) => { recorder.onstop = () => resolve(); });
+    const recording = record(element, bitrate);
     const end = Math.min(VIDEO_SECONDS, Number.isFinite(video.duration) && video.duration > 0 ? video.duration : VIDEO_SECONDS);
-    recorder.start(250);
     await video.play().catch(() => { throw new PrepareFailure("video"); });
     // A timer, not animation frames: those stop when the window is covered.
     // A clip that stops playing (hidden window, broken file) ends the
@@ -202,12 +253,9 @@ async function transcode(file: File, shape: Shape, withPoster: boolean, crop?: C
       };
       frame();
     });
-    if (video.currentTime < 0.5) { recorder.stop(); throw new PrepareFailure("video"); }
+    if (video.currentTime < 0.5) { void recording.finish(); throw new PrepareFailure("video"); }
     video.pause();
-    recorder.stop();
-    await stopped;
-    const bytes = await blobBytes(new Blob(chunks, { type: "video/webm" }));
-    return { bytes, ...(poster ? { poster } : {}) };
+    return { bytes: await recording.finish(), ...(poster ? { poster } : {}) };
   } finally {
     video.removeAttribute("src");
     video.load();

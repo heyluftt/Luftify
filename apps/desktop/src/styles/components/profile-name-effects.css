@@ -1,13 +1,18 @@
 /* Namenseffekte, attribute kommen aus nameAttrs */
+.name-effect-defs { position: absolute; pointer-events: none; }
 .profile-name[data-effect] {
   --fx-from: var(--text);
   --fx-to: var(--text);
   --fx-hi: var(--profile-accent, var(--accent));
   --fx-glow: var(--profile-accent, var(--accent));
   --fx-ink: light-dark(color-mix(in srgb, var(--profile-night) 34%, transparent), transparent);
+  position: relative;
+  isolation: isolate;
   padding-bottom: .14em;
   margin-bottom: -.14em;
 }
+/* platz für schein und flammen, auch wo der name gekürzt wird */
+.profile-name[data-effect], :is(h2, strong):has(> .profile-name[data-effect]) { overflow: clip; overflow-clip-margin: 1em; }
 .profile-name[data-effect][data-tinted] {
   --fx-raw: var(--name-start, var(--profile-accent, var(--accent)));
   --fx-from: light-dark(color-mix(in srgb, var(--fx-raw) 62%, var(--text)), var(--fx-raw));
@@ -20,6 +25,14 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+/* zweite zeichnung des namens */
+.profile-name:is([data-effect="glow"], [data-effect="fire"], [data-effect="ice"], [data-effect="glitch"])::before,
+.profile-name:is([data-effect="glow"], [data-effect="fire"], [data-effect="glitch"])::after {
+  content: attr(data-text);
+  position: absolute; inset: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: none; pointer-events: none;
 }
 
 /* ein lichtstreif von links nach rechts, dann pause */
@@ -35,73 +48,140 @@
     linear-gradient(105deg, transparent 42%, var(--fx-hi) 50%, transparent 58%),
     linear-gradient(100deg, var(--fx-from), var(--fx-to));
 }
+
+/* glitzer: ein stern ist zwei schmale lichter über kreuz */
+.profile-name:is([data-effect="ice"], [data-effect="gold"])::after {
+  --star: radial-gradient(ellipse 50% 7% at center, var(--glint), transparent 70%), radial-gradient(ellipse 7% 50% at center, var(--glint), transparent 70%);
+  content: "";
+  position: absolute; inset: -.3em -.35em; pointer-events: none;
+  background-image: var(--star), var(--star), var(--star);
+  background-repeat: no-repeat;
+  background-position: 6% 12%, 6% 12%, 58% 96%, 58% 96%, 97% 22%, 97% 22%;
+  animation: name-glint 3.3s ease-in-out infinite;
+}
+@keyframes name-glint {
+  0%, 100% { background-size: 0 0, 0 0, 0 0, 0 0, .55em .55em, .55em .55em; }
+  17% { background-size: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  33% { background-size: .7em .7em, .7em .7em, 0 0, 0 0, 0 0, 0 0; }
+  50% { background-size: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  66% { background-size: 0 0, 0 0, .6em .6em, .6em .6em, 0 0, 0 0; }
+  83% { background-size: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+}
+
 .profile-name[data-effect="ice"] {
+  --glint: var(--profile-paper);
   background-image:
     linear-gradient(var(--fx-ink), var(--fx-ink)),
     linear-gradient(105deg, transparent 44%, var(--profile-paper) 50%, transparent 56%),
-    linear-gradient(170deg, var(--profile-ice-light), var(--profile-ice) 45%, var(--profile-ice-deep));
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--profile-ice-deep) 60%, transparent));
+    linear-gradient(176deg, var(--profile-ice-light), var(--profile-ice) 42%, var(--profile-ice-deep) 80%, var(--profile-ice));
+  filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--profile-ice-deep) 55%, transparent)) drop-shadow(0 0 4px color-mix(in srgb, var(--profile-ice-deep) 60%, transparent));
   animation-duration: 4.6s;
 }
+/* reif auf den oberen kanten */
+.profile-name[data-effect="ice"]::before {
+  color: var(--profile-ice-light); -webkit-text-fill-color: var(--profile-ice-light);
+  mask-image: linear-gradient(#000 16%, transparent 46%);
+  opacity: light-dark(.55, .9);
+}
+
 .profile-name[data-effect="gold"] {
-  --gold-edge: color-mix(in srgb, var(--profile-gold) 62%, var(--profile-gold-shadow));
+  --glint: var(--profile-gold-light);
+  --gold-edge: color-mix(in srgb, var(--profile-gold) 55%, var(--profile-gold-shadow));
   background-image:
     linear-gradient(var(--fx-ink), var(--fx-ink)),
     linear-gradient(105deg, transparent 40%, var(--profile-paper) 50%, transparent 60%),
-    linear-gradient(100deg, var(--gold-edge), var(--profile-gold) 30%, var(--profile-gold-light) 50%, var(--profile-gold) 70%, var(--gold-edge));
-  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--profile-gold) 45%, transparent));
+    linear-gradient(180deg, var(--profile-gold-light) 12%, var(--profile-gold) 44%, var(--gold-edge) 56%, var(--profile-gold) 66%, var(--profile-gold-light) 94%);
+  filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--profile-gold-shadow) 80%, transparent)) drop-shadow(0 0 3px color-mix(in srgb, var(--profile-gold) 45%, transparent));
   animation-duration: 3.2s;
 }
 
-.profile-name[data-effect="glow"] { animation: name-glow 2.6s ease-in-out infinite alternate; }
-.profile-name[data-effect="glow"][data-tinted] { background-image: linear-gradient(100deg, var(--fx-from), var(--fx-to)); }
-@keyframes name-glow {
-  from { filter: drop-shadow(0 0 0 var(--fx-glow)) drop-shadow(0 0 1px var(--fx-glow)); }
-  to { filter: drop-shadow(0 0 2px var(--fx-glow)) drop-shadow(0 0 9px var(--fx-glow)); }
+/* der schein ist eine weiche zweite zeichnung dahinter, die schrift liegt scharf obenauf */
+.profile-name[data-effect="glow"][data-tinted], .profile-name[data-effect="glow"][data-tinted]::after {
+  background-image: linear-gradient(100deg, var(--fx-from), var(--fx-to));
 }
+.profile-name[data-effect="glow"]::before {
+  color: var(--fx-glow); -webkit-text-fill-color: var(--fx-glow);
+  filter: blur(.3em);
+  animation: name-glow 2.4s ease-in-out infinite alternate;
+}
+.profile-name[data-effect="glow"][data-tinted]::after { -webkit-background-clip: text; background-clip: text; color: transparent; }
+@keyframes name-glow { from { opacity: .4; } to { opacity: 1; } }
 
 .profile-name[data-effect="rainbow"] {
   background-image:
     linear-gradient(var(--fx-ink), var(--fx-ink)),
     linear-gradient(90deg, var(--profile-rose), var(--profile-coral), var(--profile-amber), var(--profile-mint), var(--profile-sky), var(--profile-violet), var(--profile-rose));
   background-size: auto, 200% 100%;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--profile-violet) 40%, transparent));
   animation: name-rainbow 5s linear infinite;
 }
 @keyframes name-rainbow { to { background-position: 0 0, 200% 0; } }
 
-/* helle zungen steigen durch die buchstaben */
-.profile-name[data-effect="fire"] {
+/* flammen dahinter, die schrift nochmal obenauf */
+.profile-name[data-effect="fire"], .profile-name[data-effect="fire"]::after {
+  --ember: light-dark(color-mix(in srgb, var(--profile-fire-deep) 55%, var(--profile-night)), var(--profile-paper));
+  --ember-top: light-dark(var(--profile-fire-deep), var(--profile-fire-light));
+  --ember-lick: light-dark(var(--profile-fire-deep), var(--profile-paper));
   background-image:
-    linear-gradient(var(--fx-ink), var(--fx-ink)),
-    radial-gradient(ellipse 55% 80% at 50% 100%, var(--profile-fire-light), transparent 72%),
-    radial-gradient(ellipse 60% 70% at 50% 100%, var(--profile-fire), transparent 70%),
-    linear-gradient(0deg, var(--profile-fire-light), var(--profile-fire) 48%, var(--profile-fire-deep));
+    linear-gradient(transparent, transparent),
+    radial-gradient(ellipse 55% 80% at 50% 100%, var(--ember-lick), transparent 72%),
+    radial-gradient(ellipse 60% 70% at 50% 100%, var(--ember-lick), transparent 70%),
+    linear-gradient(0deg, var(--ember), var(--ember-top) 62%, color-mix(in srgb, var(--ember-top) 60%, var(--profile-fire)));
   background-size: auto, .8em 1.5em, 1.3em 1.1em, auto;
-  animation: name-fire 1.7s linear infinite, name-fire-glow 1.1s ease-in-out infinite alternate;
+  animation: name-fire 1.7s linear infinite;
 }
+.profile-name[data-effect="fire"] { filter: drop-shadow(0 0 1px light-dark(var(--profile-fire), var(--profile-fire-deep))) drop-shadow(0 0 4px color-mix(in srgb, var(--profile-fire) 55%, transparent)); }
 @keyframes name-fire { to { background-position: 0 0, .8em -1.5em, -1.3em -2.2em, 0 0; } }
-@keyframes name-fire-glow {
-  from { filter: drop-shadow(0 0 1px var(--profile-fire)) drop-shadow(0 -1px 3px var(--profile-fire-deep)); }
-  to { filter: drop-shadow(0 0 2px var(--profile-fire-light)) drop-shadow(0 -2px 8px var(--profile-fire)); }
+.profile-name[data-effect="fire"]::before {
+  color: var(--profile-fire); -webkit-text-fill-color: var(--profile-fire);
+  filter: url(#luft-name-fire);
 }
+.profile-view .profile-name[data-effect="fire"]::before { filter: url(#luft-name-fire-lg); }
+.profile-name[data-effect="fire"]::after { -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-.profile-name[data-effect="glitch"] {
-  --g1: color-mix(in srgb, var(--profile-sky) 85%, transparent);
-  --g2: color-mix(in srgb, var(--profile-rose) 85%, transparent);
-  color: var(--fx-from);
-  text-shadow: -.04em 0 var(--g1), .04em 0 var(--g2);
-  animation: name-glitch 3.4s steps(1) infinite;
+/* farbränder, die ab und zu in streifen verrutschen */
+.profile-name[data-effect="glitch"] { color: var(--fx-from); animation: name-glitch 3.4s steps(1) infinite; }
+.profile-name[data-effect="glitch"]::before, .profile-name[data-effect="glitch"]::after { z-index: -1; overflow: visible; }
+.profile-name[data-effect="glitch"]::before {
+  color: var(--profile-sky); -webkit-text-fill-color: var(--profile-sky);
+  translate: -.05em 0;
+  animation: name-glitch-a 3.4s steps(1) infinite;
+}
+.profile-name[data-effect="glitch"]::after {
+  color: var(--profile-rose); -webkit-text-fill-color: var(--profile-rose);
+  translate: .05em 0;
+  animation: name-glitch-b 3.4s steps(1) infinite;
 }
 @keyframes name-glitch {
-  0%, 90%, 97%, 100% { text-shadow: -.04em 0 var(--g1), .04em 0 var(--g2); }
-  86% { text-shadow: -.15em 0 var(--g1), .15em 0 var(--g2); }
-  88% { text-shadow: .1em -.04em var(--g1), -.1em .04em var(--g2); }
-  94% { text-shadow: .17em 0 var(--g1), -.12em 0 var(--g2); }
-  95% { text-shadow: -.08em .03em var(--g1), .2em -.03em var(--g2); }
+  0%, 100% { translate: 0 0; clip-path: none; }
+  86% { translate: .04em 0; clip-path: inset(0 0 48% 0); }
+  88% { translate: -.05em 0; clip-path: inset(38% 0 0 0); }
+  90% { translate: 0 0; clip-path: none; }
+  94% { translate: .03em 0; clip-path: inset(22% 0 30% 0); }
+  96% { translate: 0 0; clip-path: none; }
+}
+@keyframes name-glitch-a {
+  0%, 100% { translate: -.05em 0; clip-path: none; }
+  86% { translate: -.3em 0; clip-path: inset(8% 0 54% 0); }
+  88% { translate: .18em -.03em; clip-path: inset(52% 0 6% 0); }
+  90% { translate: -.05em 0; clip-path: none; }
+  94% { translate: -.38em 0; clip-path: inset(30% 0 34% 0); }
+  96% { translate: -.05em 0; clip-path: none; }
+}
+@keyframes name-glitch-b {
+  0%, 100% { translate: .05em 0; clip-path: none; }
+  86% { translate: .26em .03em; clip-path: inset(56% 0 4% 0); }
+  88% { translate: -.2em 0; clip-path: inset(4% 0 60% 0); }
+  90% { translate: .05em 0; clip-path: none; }
+  94% { translate: .34em 0; clip-path: inset(48% 0 16% 0); }
+  96% { translate: .05em 0; clip-path: none; }
 }
 
 .look-tiles[data-kind="name"] .look-tile-stage { display: grid; place-items: center; padding: 0 var(--sp-2); overflow: hidden; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
-.look-tiles[data-kind="name"] .profile-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.look-tiles[data-kind="name"] .profile-name { max-width: 100%; overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
 .look-tiles[data-kind="name"] > button[data-locked] .profile-name { opacity: .6; }
 
-@media (prefers-reduced-motion: reduce) { .profile-name[data-effect] { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .profile-name[data-effect], .profile-name[data-effect]::before, .profile-name[data-effect]::after { animation: none; }
+  .profile-name:is([data-effect="ice"], [data-effect="gold"])::after { background-size: .6em .6em; }
+}

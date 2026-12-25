@@ -13,6 +13,7 @@ mod error;
 mod listen_along;
 mod listening;
 mod media;
+mod names;
 mod playlist_shares;
 mod profiles;
 mod rate;

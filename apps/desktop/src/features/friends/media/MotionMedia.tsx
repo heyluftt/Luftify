@@ -4,7 +4,7 @@ import { useMediaUrl } from "./useMediaUrl";
 import { prefersLessMotion } from "../../motion/motionLevel";
 
 /** Hidden, minimised or with reduced motion, videos hold still (windowActivity.ts). */
-function useMayMove() {
+export function useMayMove() {
   const read = () => !document.documentElement.hasAttribute("data-window-idle")
     && !prefersLessMotion();
   const [may, setMay] = useState(read);

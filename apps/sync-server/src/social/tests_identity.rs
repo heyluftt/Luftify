@@ -258,3 +258,33 @@ async fn search_is_literal_and_visibility_does_not_prevent_code_requests() {
         .await
         .unwrap();
 }
+
+#[tokio::test]
+async fn names_are_unique_and_rest_after_a_change() {
+    let store = Store::memory().await;
+    let sam = user(&store, "Sam").await;
+    let me = &sam.snapshot.me.id;
+    let taken = store.register(SocialProfileInput { display_name: "sam".into(), avatar_uri: None }).await;
+    assert_eq!(taken.err().unwrap().code, "nameTaken");
+    user(&store, "Kim").await;
+    let rename = |name: &str| SocialAction::UpdateProfile { profile: SocialProfileInput { display_name: name.into(), avatar_uri: None } };
+
+    let refused = store.action(me, rename("KIM")).await.unwrap();
+    assert_eq!(refused.name_refused.as_deref(), Some("nameTaken"));
+    assert_eq!(refused.me.display_name, "Sam");
+    // nur die schreibweise: frei und ohne pause
+    let same = store.action(me, rename("SAM")).await.unwrap();
+    assert_eq!(same.me.display_name, "SAM");
+    assert_eq!(same.name_change_at_ms, None);
+
+    let renamed = store.action(me, rename("Sammy")).await.unwrap();
+    assert!(renamed.name_change_at_ms.is_some());
+    let locked = store.action(me, rename("Samuel")).await.unwrap();
+    assert_eq!(locked.name_refused.as_deref(), Some("nameLocked"));
+    assert_eq!(locked.me.display_name, "Sammy");
+    assert_eq!(store.action(me, rename("Sammy")).await.unwrap().name_refused, None);
+
+    sqlx::query("UPDATE profiles SET name_changed_at = name_changed_at - ? WHERE id = ?")
+        .bind(luft_listen_together::social::NAME_CHANGE_PAUSE_MS).bind(me).execute(&store.pool).await.unwrap();
+    assert_eq!(store.action(me, rename("Samuel")).await.unwrap().me.display_name, "Samuel");
+}

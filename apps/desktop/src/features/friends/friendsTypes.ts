@@ -90,6 +90,7 @@ export interface SocialSnapshot {
   /** Your achievements with their progress. */
   achievementProgress?: AchievementState[];
   stats?: ListeningStats | null;
+  nameChangeAtMs?: number | null;
   /** A line from Luft for everyone, e.g. before maintenance. */
   announcement?: string | null;
   /** Playlists friends sent to join, newest first. */

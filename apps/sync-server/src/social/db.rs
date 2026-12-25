@@ -145,6 +145,7 @@ async fn migrate(pool: &SqlitePool) -> Result<(), sqlx::Error> {
         ("profiles", "tracks_heard", "INTEGER NOT NULL DEFAULT 0"),
         ("profiles", "listen_day", "INTEGER"),
         ("profiles", "listen_streak", "INTEGER NOT NULL DEFAULT 0"),
+        ("profiles", "name_changed_at", "INTEGER"),
     ] {
         let columns: Vec<String> =
             sqlx::query_scalar(&format!("SELECT name FROM pragma_table_info('{table}')"))

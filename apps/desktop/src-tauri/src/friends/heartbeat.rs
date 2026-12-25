@@ -16,7 +16,8 @@ impl FriendsService {
         let mut timer = tokio::time::interval(Duration::from_secs(12));
         timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         // While friends listen along, a changed song, pause or jump goes out
-        // within about a second instead of with the next heartbeat.
+        // within about a second instead of with the next heartbeat. The same
+        // while listening along, so others see the followed song at once.
         let mut quick = tokio::time::interval(Duration::from_secs(1));
         quick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         loop {
@@ -24,7 +25,10 @@ impl FriendsService {
                 biased;
                 _ = stop.changed() => break,
                 _ = quick.tick() => {
-                    if !self.status().snapshot.as_ref().is_some_and(|snapshot| !snapshot.listeners.is_empty()) { continue; }
+                    let status = self.status();
+                    let hosting = status.snapshot.as_ref().is_some_and(|snapshot| !snapshot.listeners.is_empty());
+                    let following = status.listen_along.as_ref().is_some_and(|along| along.phase != "ended");
+                    if !hosting && !following { continue; }
                     let Ok(Ok(playback)) = tokio::time::timeout(Duration::from_secs(1), self.runtime.provider.get_state()).await else { continue; };
                     if !self.presence_changed(&playback) { continue; }
                     let mut session = self.runtime.session.lock().await;
@@ -82,20 +86,30 @@ impl FriendsService {
                 && (profile.display_name != snapshot.me.display_name
                     || profile.avatar_uri != snapshot.me.avatar_uri)
             {
+                let wanted = profile.display_name.clone();
                 let action = SocialAction::UpdateProfile { profile };
                 let (endpoint, credential) = authenticated(session)?;
-                session.snapshot = Some(
-                    http::request(
-                        &self.runtime.client,
-                        endpoint,
-                        Method::POST,
-                        "action",
-                        Some(&credential.token),
-                        Some(&action),
-                        None,
-                    )
-                    .await?,
-                );
+                let answer: SocialSnapshot = http::request(
+                    &self.runtime.client,
+                    endpoint,
+                    Method::POST,
+                    "action",
+                    Some(&credential.token),
+                    Some(&action),
+                    None,
+                )
+                .await?;
+                // abgelehnt: sonst käme derselbe name bei jedem abgleich wieder
+                if answer.me.display_name != wanted {
+                    if let Ok(database) = self.runtime.database.get().await {
+                        if let Ok(mut settings) = database.settings().await {
+                            settings.listen_together.display_name = answer.me.display_name.clone();
+                            let _ = database.save_settings(&settings).await;
+                        }
+                    }
+                    self.runtime.room.set_profile(answer.me.display_name.clone(), answer.me.avatar_uri.clone()).await;
+                }
+                session.snapshot = Some(answer);
             }
         }
         let options = &session.snapshot.as_ref().unwrap().options;
@@ -109,6 +123,7 @@ impl FriendsService {
         update.app_version = Some(self.runtime.app.package_info().version.to_string());
         *self.runtime.presence_memo.lock().unwrap() = Some(super::service::PresenceMemo {
             uri: update.track.as_ref().map(|track| track.uri.clone()),
+            titled: playback.as_ref().and_then(|state| state.current_item.as_ref()).is_some_and(titled),
             is_playing: update.is_playing,
             position_ms: update.position_ms.unwrap_or(0),
             at: std::time::Instant::now(),
@@ -148,6 +163,9 @@ impl FriendsService {
         if uri != memo.uri.as_deref() || playback.is_playing != memo.is_playing {
             return true;
         }
+        if !memo.titled && playback.current_item.as_ref().is_some_and(titled) {
+            return true;
+        }
         let expected = memo.position_ms as i64 + if memo.is_playing { memo.at.elapsed().as_millis() as i64 } else { 0 };
         playback.is_playing && (playback.position_ms as i64 - expected).abs() > 2_000
     }
@@ -176,4 +194,8 @@ impl FriendsService {
         .await?;
         Ok(())
     }
+}
+
+fn titled(item: &luft_core::MediaItem) -> bool {
+    !item.title.trim().is_empty() && !item.title.starts_with("Titel wird geladen")
 }

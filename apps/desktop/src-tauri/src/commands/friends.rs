@@ -50,18 +50,19 @@ pub async fn friends_action(
     action: SocialAction,
     state: State<'_, AppState>,
 ) -> Result<FriendsStatus, CommandError> {
-    let profile = match &action {
-        SocialAction::UpdateProfile { profile } => Some(profile.clone()),
-        _ => None,
-    };
-    if let Some(profile) = profile {
-        save_profile(&state, profile).await?;
+    let renaming = matches!(action, SocialAction::UpdateProfile { .. });
+    let status = state.friends.action(action).await.map_err(CommandError::internal)?;
+    // erst jetzt speichern, der server kann den namen ablehnen
+    if let Some(snapshot) = status.snapshot.as_ref().filter(|_| renaming) {
+        let me = &snapshot.me;
+        save_profile(&state, SocialProfileInput { display_name: me.display_name.clone(), avatar_uri: me.avatar_uri.clone() }).await?;
+        match snapshot.name_refused.as_deref() {
+            Some("nameLocked") => return Err(CommandError::internal("friends.error.nameLocked")),
+            Some(_) => return Err(CommandError::internal("friends.error.nameTaken")),
+            None => {}
+        }
     }
-    state
-        .friends
-        .action(action)
-        .await
-        .map_err(CommandError::internal)
+    Ok(status)
 }
 
 #[tauri::command]

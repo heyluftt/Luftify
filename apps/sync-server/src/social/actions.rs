@@ -5,13 +5,14 @@ use luft_listen_together::{
 use sqlx::SqliteConnection;
 use uuid::Uuid;
 
-use super::{ApiError, ApiResult, Store, admin_tools, badges, profiles, relations, roles};
+use super::{ApiError, ApiResult, Store, admin_tools, badges, names::Rename, profiles, relations, roles};
 
 impl Store {
     /// All relationship mutations are serialized and committed together.
     pub async fn action(&self, me: &str, action: SocialAction) -> ApiResult<SocialSnapshot> {
         let _lock = self.mutations.lock().await;
         let mut tx = self.pool.begin().await?;
+        let mut name_refused = None;
         match action {
             SocialAction::BindPlaylistAccount { account_key } => {
                 if account_key.len() != 64 || !account_key.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) {
@@ -56,8 +57,17 @@ impl Store {
                 if !profile.validate() {
                     return Err(ApiError::bad("invalidProfile"));
                 }
-                sqlx::query("UPDATE profiles SET display_name = ?, search_name = ?, avatar_uri = ? WHERE id = ?")
-                    .bind(&profile.display_name).bind(profile.display_name.to_lowercase()).bind(profile.avatar_uri).bind(me).execute(&mut *tx).await?;
+                match super::names::check_change(&mut tx, me, &profile.display_name).await? {
+                    Rename::Refused(reason) => {
+                        name_refused = Some(reason.to_owned());
+                        sqlx::query("UPDATE profiles SET avatar_uri = ? WHERE id = ?").bind(profile.avatar_uri).bind(me).execute(&mut *tx).await?;
+                    }
+                    rename => {
+                        sqlx::query("UPDATE profiles SET display_name = ?, search_name = ?, avatar_uri = ?, name_changed_at = CASE WHEN ? THEN ? ELSE name_changed_at END WHERE id = ?")
+                            .bind(&profile.display_name).bind(profile.display_name.to_lowercase()).bind(profile.avatar_uri)
+                            .bind(matches!(rename, Rename::New)).bind(server_now_ms()).bind(me).execute(&mut *tx).await?;
+                    }
+                }
             }
             SocialAction::UpdateOptions { options } => {
                 sqlx::query("UPDATE profiles SET discoverable = ?, share_online = ?, share_listening = ?, allow_invites = ?, presence_mode = ? WHERE id = ?")
@@ -154,7 +164,7 @@ impl Store {
             }
         }
         tx.commit().await?;
-        self.snapshot_unlocked(me).await
+        Ok(SocialSnapshot { name_refused, ..self.snapshot_unlocked(me).await? })
     }
 }
 

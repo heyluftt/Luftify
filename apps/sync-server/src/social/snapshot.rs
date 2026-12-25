@@ -105,6 +105,8 @@ impl Store {
             badges: self.badge_catalog().await?,
             recent: own_recent,
             listeners: self.listeners_of(me, &friend_ids).await,
+            name_change_at_ms: super::names::change_at(own.get("name_changed_at")),
+            name_refused: None,
             announcement: self.server_settings().await?.announcement,
             playlist_shares: self.playlist_shares(me, options(&own).allow_invites).await?,
         })

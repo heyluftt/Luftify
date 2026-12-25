@@ -33,13 +33,15 @@ use crate::{TrackRef, MAX_DISPLAY_NAME, valid_avatar};
 /// 27: listening stats (`stats`), achievements for hours, songs, streak and chat,
 ///     frames vinyl/wave/comet/record, recent tracks kept for a week.
 /// 28: name effects (`nameEffect`), frames ember and volt.
-pub const SOCIAL_PROTOCOL_VERSION: u32 = 28;
+/// 29: display names are unique and rest 30 days after a change (`nameChangeAtMs`).
+pub const SOCIAL_PROTOCOL_VERSION: u32 = 29;
 /// A follower asks this often; the server forgets one after `LISTENER_TTL_MS` without asking.
 pub const LISTEN_ALONG_POLL_MS: u64 = 2_000;
 pub const LISTENER_TTL_MS: i64 = 10_000;
 /// Without input for this long and without music, a session counts as away.
 pub const AWAY_AFTER_MS: u64 = 10 * 60_000;
 pub const PRESENCE_TTL_MS: i64 = 45_000;
+pub const NAME_CHANGE_PAUSE_MS: i64 = 30 * 24 * 60 * 60 * 1000;
 pub const INVITATION_TTL_MS: i64 = 10 * 60_000;
 pub const MAX_FRIENDS: usize = 200;
 /// Recently played tracks kept per profile, in memory only.
@@ -268,6 +270,13 @@ pub struct SocialSnapshot {
     pub achievement_progress: Vec<crate::achievements::AchievementState>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stats: Option<ListeningStats>,
+    /// End of the rest after a name change.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name_change_at_ms: Option<i64>,
+    /// Only in the answer to a profile update whose new name was not taken
+    /// over: `nameTaken` or `nameLocked`. The rest of the update is saved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name_refused: Option<String>,
     /// A line from Luft for everyone, e.g. before maintenance.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub announcement: Option<String>,

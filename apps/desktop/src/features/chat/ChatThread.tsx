@@ -69,7 +69,7 @@ export function ChatThread({ account, profile, online }: { account: ChatAccount;
       <Link className="icon-button chat-back" to="/messages" aria-label={t("chat.back")}><ArrowLeft size={18} /></Link>
       <ChatAvatar profile={profile} size="md" />
       <span className="chat-thread-who">
-        <strong className="profile-name" {...nameAttrs(look)}>{profile.displayName}</strong>
+        <strong className="profile-name" {...nameAttrs(look, profile.displayName)}>{profile.displayName}</strong>
         {online ? <ChatListening peer={peer} /> : <small>{t("chat.offline")}</small>}
       </span>
     </header>
