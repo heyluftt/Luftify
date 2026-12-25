@@ -54,6 +54,7 @@
 @import "./pages/friend-profile.css";
 @import "./pages/friends-layout.css";
 @import "./pages/friends-rows.css";
+@import "./components/profile-view.css";
 @import "./components/friends-own.css";
 @import "./components/friends-news.css";
 @import "./components/profile-studio.css";

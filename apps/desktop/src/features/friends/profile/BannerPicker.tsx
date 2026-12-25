@@ -1,7 +1,7 @@
 import { ImagePlus, Music } from "lucide-react";
 import { useRef, useState } from "react";
 import { t } from "../../../i18n";
-import { PROFILE_BANNERS, bannerLabel } from "../appearance";
+import { OFFERED_BANNERS, bannerLabel } from "../appearance";
 import type { ProfileStyle } from "../friendsTypes";
 import type { SharedTrack } from "../../listen-together/listenTogetherTypes";
 import { MediaCropper, type Crop } from "../media/MediaCropper";
@@ -30,6 +30,7 @@ export function BannerPicker({ style, own, onOwn, favorite, disabled, onBusy, on
   const [cropping, setCropping] = useState<File>();
   const working = media.phase !== "idle";
   const ownSelected = Boolean(style.bannerMedia);
+  const banners = !style.banner || OFFERED_BANNERS.includes(style.banner) ? OFFERED_BANNERS : [...OFFERED_BANNERS, style.banner];
   const apply = async (file: File, crop?: Crop) => {
     setCropping(undefined);
     onBusy(true);
@@ -61,7 +62,7 @@ export function BannerPicker({ style, own, onOwn, favorite, disabled, onBusy, on
           ? <ProfileBanner profile={{ style: { ...style, bannerMedia: own, effect: "" }, favorite }} className="own-profile-banner-swatch" effects={false} />
           : <span className="own-profile-banner-swatch" data-plain="true"><ImagePlus size={16} aria-hidden="true" /></span>}
       </LookChoice>
-      {PROFILE_BANNERS.map((banner) => <LookChoice key={banner} selected={!ownSelected && style.banner === banner} label={t(bannerLabel(banner))}
+      {banners.map((banner) => <LookChoice key={banner} selected={!ownSelected && style.banner === banner} label={t(bannerLabel(banner))}
         disabled={disabled || working || (banner === "cover" && !favorite?.coverUri)} hint={banner === "cover" && !favorite?.coverUri ? t("appearance.coverNeedsSong") : undefined}
         onPick={() => onPick({ banner, bannerMedia: null })}>
         {banner === "cover" && !favorite?.coverUri

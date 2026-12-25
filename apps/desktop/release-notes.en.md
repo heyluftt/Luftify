@@ -1,3 +1,13 @@
+# 0.1.46
+
+- Profile view for friends and yourself
+- Recently played stays for 7 days
+- Listening time, songs and days in a row
+- Seven new achievements
+- Frames redrawn, four new ones
+- Clearer badges
+- Fewer backgrounds, tidier name gradient
+
 # 0.1.45
 
 - Pin friends and sort them by dragging

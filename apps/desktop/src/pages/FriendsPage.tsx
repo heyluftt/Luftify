@@ -9,6 +9,7 @@ import { AddFriend } from "../features/friends/inbox/AddFriend";
 import { NewsBar } from "../features/friends/inbox/NewsBar";
 import { OwnBar, type OwnPanel } from "../features/friends/own/OwnBar";
 import { groupOf } from "../features/friends/rows/friendGroups";
+import { ProfileView } from "../features/friends/profile/ProfileView";
 import { FriendSections } from "../features/friends/rows/FriendSections";
 import { friendsErrorText, useFriends, useFriendsControls } from "../features/friends/useFriends";
 import { serverHost } from "../features/listen-together/listenTexts";
@@ -36,6 +37,7 @@ export function FriendsPage() {
   const [search, setSearch] = useState("");
   const [focusId, setFocusId] = useState<string | null>(null);
   const [reveal, setReveal] = useState<{ id: string } | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
   // links from notices
   useEffect(() => {
     if (location.hash === "#luft") setPanel("luft");
@@ -49,6 +51,9 @@ export function FriendsPage() {
   const error = mutation.isError ? friendsErrorText(mutation.error) : friendsErrorText(status?.error) ?? (query.isError ? t("friends.error.unavailable") : undefined);
   const toTop = () => document.querySelector(".friends-page")?.scrollIntoView({ block: "start" });
   const openPanel = (next: OwnPanel | null) => { mutation.reset(); setPanel(next); };
+  const viewed = !snapshot || !viewing ? null : viewing === snapshot.me.id
+    ? { profile: snapshot.me, presence: { online: !offline, track: null, isPlaying: false }, recent: snapshot.recent ?? [], stats: snapshot.stats ?? null }
+    : snapshot.friends.find((friend) => friend.profile.id === viewing) ?? null;
 
   return <div className="page friends-page">
     <div className="friends-wrap">
@@ -75,7 +80,7 @@ export function FriendsPage() {
       {status && !snapshot && <FriendsActivation status={status} controls={controls} />}
       {status && snapshot && <>
         <OwnBar snapshot={snapshot} controls={controls} offline={offline} panel={panel} onPanel={openPanel} focusId={focusId}
-          onOpenFriend={(id) => { setPanel(null); setSearch(""); setReveal({ id }); }} />
+          onOpenFriend={(id) => { setPanel(null); setSearch(""); setReveal({ id }); }} onProfile={() => setViewing(snapshot.me.id)} />
         <Fold open={adding} id="add-friend">
           <AddFriend snapshot={snapshot} controls={controls} disabled={offline} onClose={() => setAdding(false)} />
         </Fold>
@@ -83,7 +88,8 @@ export function FriendsPage() {
         <FriendSections snapshot={snapshot} controls={controls} offline={offline} search={search} reveal={reveal}
           error={mutation.isError ? friendsErrorText(mutation.error) : undefined}
           onAdd={() => { setAdding(true); toTop(); }}
-          onManage={(id) => { setFocusId(id); openPanel("luft"); toTop(); }} />
+          onManage={(id) => { setFocusId(id); openPanel("luft"); toTop(); }} onProfile={setViewing} />
+        {viewed && <ProfileView entry={viewed} own={viewing === snapshot.me.id} controls={controls} offline={offline} onClose={() => setViewing(null)} />}
       </>}
     </div>
   </div>;

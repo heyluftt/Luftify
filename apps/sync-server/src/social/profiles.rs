@@ -2,7 +2,7 @@ use axum::http::HeaderMap;
 use luft_listen_together::{
     server_now_ms,
     social::{
-        MAX_RECENT_TRACKS, RecentTrack, SocialOptions, SocialProfile, SocialProfileInput,
+        SocialOptions, SocialProfile, SocialProfileInput,
         SocialRegistration, parse_roles,
     },
 };
@@ -188,6 +188,7 @@ impl Store {
             .fetch_one(&self.pool)
             .await?;
         let options = options(&row);
+        let heard = update.track.as_ref().filter(|_| update.online && update.is_playing).map(|track| track.uri.clone());
         let shared = update.online && update.is_playing && options.share_listening;
         let value = luft_listen_together::social::FriendPresence {
             online: update.online && options.share_online,
@@ -224,7 +225,8 @@ impl Store {
         let shown = self.report_device(me, device, update.online, value.clone()).await;
         // Recent tracks come only from the device friends see.
         if shown.as_deref() == Some(device) {
-            self.remember_track(me, &options, &value).await;
+            self.remember_track(me, &options, &value).await?;
+            self.count_listening(me, heard.as_deref()).await?;
         }
         self.snapshot_unlocked(me).await
     }
@@ -241,32 +243,5 @@ impl Store {
         sqlx::query(query).bind(&version).bind(me).execute(&self.pool).await?;
         versions.insert(key, version);
         Ok(())
-    }
-
-    /// Keeps the last few shared tracks; a paused or repeated track adds nothing.
-    async fn remember_track(
-        &self,
-        me: &str,
-        options: &SocialOptions,
-        value: &luft_listen_together::social::FriendPresence,
-    ) {
-        let mut recent = self.recent.lock().await;
-        if !options.share_listening {
-            recent.remove(me);
-            return;
-        }
-        let Some(track) = value.track.as_ref().filter(|_| value.is_playing) else {
-            return;
-        };
-        let tracks = recent.entry(me.into()).or_default();
-        if tracks.front().is_some_and(|last| last.track.uri == track.uri) {
-            return;
-        }
-        tracks.retain(|entry| entry.track.uri != track.uri);
-        tracks.push_front(RecentTrack {
-            track: track.clone(),
-            played_at_ms: server_now_ms(),
-        });
-        tracks.truncate(MAX_RECENT_TRACKS);
     }
 }

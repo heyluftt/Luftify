@@ -1,11 +1,15 @@
-import { AudioLines, Headphones, Music2, Palette, Radio, Trophy, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { AudioLines, CalendarCheck, Clock, Disc3, Flame, Headphones, ListMusic, MessagesSquare, Music2, Palette, Radio, Timer, Trophy, UserPlus, Users, type LucideIcon } from "lucide-react";
 import type { MessageKey } from "../../../i18n";
 
 /** Mirrors ACHIEVEMENTS in luft-listen-together, in display order. */
-export const ACHIEVEMENTS = ["first_friend", "circle", "styled", "song", "together", "along", "host", "collector"] as const;
+export const ACHIEVEMENTS = [
+  "first_friend", "circle", "styled", "song", "together", "along", "host", "collector",
+  "listen_1", "listen_10", "listen_100", "tracks_100", "tracks_1000", "streak_7", "chatty",
+] as const;
 export type AchievementId = (typeof ACHIEVEMENTS)[number];
-/** The frame only the collector may wear (REWARD_FRAME). */
-export const REWARD_FRAME = "aurum";
+// wie frame_reward im crate
+export const FRAME_REWARDS: Record<string, AchievementId> = { aurum: "collector", record: "listen_100" };
+export const rewardFrame = (id: AchievementId) => Object.keys(FRAME_REWARDS).find((frame) => FRAME_REWARDS[frame] === id);
 
 interface AchievementInfo { icon: LucideIcon; color: string }
 
@@ -19,7 +23,20 @@ export const ACHIEVEMENT_INFO: Record<AchievementId, AchievementInfo> = {
   along: { icon: AudioLines, color: "coral" },
   host: { icon: Radio, color: "slate" },
   collector: { icon: Trophy, color: "gold" },
+  listen_1: { icon: Timer, color: "mint" },
+  listen_10: { icon: Clock, color: "sky" },
+  listen_100: { icon: Disc3, color: "gold" },
+  tracks_100: { icon: ListMusic, color: "violet" },
+  tracks_1000: { icon: Flame, color: "coral" },
+  streak_7: { icon: CalendarCheck, color: "amber" },
+  chatty: { icon: MessagesSquare, color: "rose" },
 };
+
+export const ACHIEVEMENT_GROUPS: { key: "friends" | "listening" | "profile"; ids: AchievementId[] }[] = [
+  { key: "listening", ids: ["listen_1", "listen_10", "listen_100", "tracks_100", "tracks_1000", "streak_7"] },
+  { key: "friends", ids: ["first_friend", "circle", "together", "along", "host", "chatty"] },
+  { key: "profile", ids: ["styled", "song", "collector"] },
+];
 
 export const isAchievement = (id: string): id is AchievementId => (ACHIEVEMENTS as readonly string[]).includes(id);
 export const achievementName = (id: AchievementId) => `achievement.${id}` as MessageKey;

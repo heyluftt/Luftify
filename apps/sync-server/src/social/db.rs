@@ -20,8 +20,9 @@ pub struct Store {
     pub(super) pool: SqlitePool,
     pub(super) mutations: Mutex<()>,
     pub(super) presence: Mutex<HashMap<String, TimedPresence>>,
-    /// Recently played tracks, newest first. In memory only, like presence.
+    /// newest first
     pub(super) recent: Mutex<HashMap<String, VecDeque<RecentTrack>>>,
+    pub(super) clocks: Mutex<HashMap<String, super::listening::ListenClock>>,
     /// Profile media files (media.rs), next to the database on the same volume.
     pub(super) media_dir: PathBuf,
     /// Who listens along with whom: friend → follower → last ask. In memory only.
@@ -38,9 +39,6 @@ pub struct Store {
     /// Each device's last report, per profile (device_presence.rs).
     pub(super) device_presence: Mutex<HashMap<String, HashMap<String, super::device_presence::DeviceReport>>>,
 }
-
-/// Recent tracks older than this are forgotten.
-const RECENT_TTL_MS: i64 = 24 * 60 * 60_000;
 
 pub(super) struct TimedPresence {
     pub updated_at: i64,
@@ -76,10 +74,11 @@ impl Store {
             .execute(&pool)
             .await?;
         Ok(Self {
+            recent: Mutex::new(super::listening::load_recent(&pool).await?),
+            clocks: Mutex::new(HashMap::new()),
             pool,
             mutations: Mutex::new(()),
             presence: Mutex::new(HashMap::new()),
-            recent: Mutex::new(HashMap::new()),
             media_dir,
             listeners: Mutex::new(HashMap::new()),
             versions: Mutex::new(HashMap::new()),
@@ -119,11 +118,7 @@ impl Store {
         self.forget_unused_media().await?;
         self.forget_old_listeners().await;
         self.prune_device_presence(now).await;
-        self.recent.lock().await.retain(|_, tracks| {
-            tracks.retain(|entry| now - entry.played_at_ms < RECENT_TTL_MS);
-            !tracks.is_empty()
-        });
-        Ok(())
+        self.forget_old_recent(now).await
     }
 }
 
@@ -146,6 +141,10 @@ async fn migrate(pool: &SqlitePool) -> Result<(), sqlx::Error> {
         ("profiles", "playlist_account", "TEXT"),
         ("profiles", "app_version", "TEXT"),
         ("profiles", "phone_version", "TEXT"),
+        ("profiles", "listen_ms", "INTEGER NOT NULL DEFAULT 0"),
+        ("profiles", "tracks_heard", "INTEGER NOT NULL DEFAULT 0"),
+        ("profiles", "listen_day", "INTEGER"),
+        ("profiles", "listen_streak", "INTEGER NOT NULL DEFAULT 0"),
     ] {
         let columns: Vec<String> =
             sqlx::query_scalar(&format!("SELECT name FROM pragma_table_info('{table}')"))
@@ -234,6 +233,10 @@ CREATE INDEX IF NOT EXISTS chat_sender_time ON chat_messages(sender,created_at);
 CREATE TABLE IF NOT EXISTS chat_reads (
  profile_id TEXT NOT NULL REFERENCES profiles(id), peer_id TEXT NOT NULL REFERENCES profiles(id),
  last_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(profile_id,peer_id)
+);
+CREATE TABLE IF NOT EXISTS recent_tracks (
+ profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, uri TEXT NOT NULL,
+ track TEXT NOT NULL, played_at INTEGER NOT NULL, PRIMARY KEY(profile_id, uri)
 );
 CREATE TABLE IF NOT EXISTS badges (
  id TEXT PRIMARY KEY, label TEXT NOT NULL, icon TEXT NOT NULL, color TEXT NOT NULL, created_at INTEGER NOT NULL

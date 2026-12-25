@@ -20,3 +20,25 @@ export function seeded(seed: number) {
     return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+const circle = (radius: number) => `M${CENTER - radius} ${CENTER}a${radius} ${radius} 0 1 0 ${radius * 2} 0a${radius} ${radius} 0 1 0 ${-radius * 2} 0Z`;
+
+/** A flat ring, for `fill-rule: evenodd`. */
+export const donut = (inner: number, outer: number) => circle(outer) + circle(inner);
+
+export function sector(from: number, to: number, inner: number, outer: number) {
+  const [ax, ay] = polar(from, outer);
+  const [bx, by] = polar(to, outer);
+  const [cx, cy] = polar(to, inner);
+  const [dx, dy] = polar(from, inner);
+  return `M${fixed(ax)} ${fixed(ay)}A${outer} ${outer} 0 0 1 ${fixed(bx)} ${fixed(by)}L${fixed(cx)} ${fixed(cy)}A${inner} ${inner} 0 0 0 ${fixed(dx)} ${fixed(dy)}Z`;
+}
+
+export function wavy(radius: number, swing: number, lobes: number) {
+  const steps = lobes * 16;
+  return Array.from({ length: steps }, (_, step) => {
+    const angle = step * 360 / steps;
+    const [x, y] = polar(angle, radius + Math.sin(angle * lobes * Math.PI / 180) * swing);
+    return `${step ? "L" : "M"}${fixed(x)} ${fixed(y)}`;
+  }).join("") + "Z";
+}

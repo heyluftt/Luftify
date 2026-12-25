@@ -17,38 +17,21 @@ export function ProfileColorField({ accent, color, disabled, onChange }: {
   onChange: (change: { accent: string; color: string | null }) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const own = () => {
+    setOpen(!open);
+    if (!color) onChange({ accent, color: ACCENT_HEX[accent] ?? ACCENT_HEX.sky! });
+  };
   return <div className="look-color-field">
-    <div className="look-color-presets" role="radiogroup" aria-label={t("profileLook.color")} onKeyDown={navigateChoices}>
-      {PROFILE_ACCENTS.map((key) => <button key={key} type="button" role="radio" data-badge-color={key}
-        aria-checked={!color && accent === key} aria-label={t(accentLabel(key))} title={t(accentLabel(key))} disabled={disabled}
-        onClick={() => { setOpen(false); onChange({ accent: key, color: null }); }} style={{ "--swatch": ACCENT_HEX[key] } as CSSProperties}><i aria-hidden="true" /><span>{t(accentLabel(key))}</span></button>)}
-    </div>
-    <div className="look-color-custom">
-      <div className="look-swatches" role="radiogroup" aria-label={t("profileLook.colorOwn")}>
-      <OwnSwatch color={color} open={open} disabled={disabled} onClick={() => {
-        setOpen(!open);
-        if (!color) onChange({ accent, color: ACCENT_HEX[accent] ?? ACCENT_HEX.sky! });
-      }} />
-      </div>
-      <button type="button" className="text-button" disabled={disabled} aria-expanded={open} onClick={() => {
-        setOpen(!open);
-        if (!color) onChange({ accent, color: ACCENT_HEX[accent] ?? ACCENT_HEX.sky! });
-      }}>{t("profileLook.colorOwn")}{color && <code>{color}</code>}</button>
+    <div className="look-dots" role="radiogroup" aria-label={t("profileLook.color")} onKeyDown={navigateChoices}>
+      {PROFILE_ACCENTS.map((key) => <button key={key} type="button" role="radio" aria-checked={!color && accent === key} aria-label={t(accentLabel(key))}
+        title={t(accentLabel(key))} disabled={disabled} style={{ "--swatch": ACCENT_HEX[key] } as CSSProperties}
+        onClick={() => { setOpen(false); onChange({ accent: key, color: null }); }} />)}
+      <button type="button" role="radio" className="look-dot-own" aria-checked={Boolean(color)} aria-expanded={open} disabled={disabled}
+        title={t("profileLook.colorOwn")} aria-label={t("profileLook.colorOwn")} style={color ? { "--swatch": color } as CSSProperties : undefined} onClick={own}>
+        <Pipette size={13} aria-hidden="true" />
+      </button>
+      {color && <code>{color}</code>}
     </div>
     {open && color && <ColorPicker value={color} disabled={disabled} onChange={(hex) => onChange({ accent: nearestAccent(hex), color: hex })} />}
   </div>;
-}
-
-/** The swatch for an own colour: filled with it when chosen, a pipette otherwise. */
-export function OwnSwatch({ color, open, disabled, label = t("profileLook.colorOwn"), onClick }: {
-  color: string | null;
-  open: boolean;
-  disabled: boolean;
-  label?: string;
-  onClick: () => void;
-}) {
-  return <button type="button" role="radio" className="look-swatch-own" aria-checked={Boolean(color)} aria-expanded={open} disabled={disabled}
-    title={label} aria-label={label} onClick={onClick} style={color ? { "--own-color": color } as CSSProperties : undefined}>
-    <i aria-hidden="true" /><Pipette size={13} aria-hidden="true" />
-  </button>;
 }

@@ -19,7 +19,7 @@ import type { FriendGroup, FriendSection } from "./friendGroups";
 import { LiveProgress } from "./LiveProgress";
 import { trackArtists, trackTitle } from "./NowCard";
 
-export function FriendRow({ friend, me, group, section, index, open, compact, controls, offline, error, dragging, sortable, onToggle, onManage, onPin }: {
+export function FriendRow({ friend, me, group, section, index, open, compact, controls, offline, error, dragging, sortable, onToggle, onManage, onPin, onProfile }: {
   friend: FriendEntry;
   me: SocialProfile;
   group: FriendGroup;
@@ -35,6 +35,7 @@ export function FriendRow({ friend, me, group, section, index, open, compact, co
   onToggle: () => void;
   onManage: () => void;
   onPin: () => void;
+  onProfile: () => void;
 }) {
   const { profile, presence } = friend;
   const look = profileLook(profile);
@@ -117,7 +118,7 @@ export function FriendRow({ friend, me, group, section, index, open, compact, co
       </span>
     </div>
     <Fold open={open} id={panel}>
-      <FriendDetail friend={friend} me={me} controls={controls} offline={offline} error={error} pinned={pinned} onPin={onPin} onManage={onManage} />
+      <FriendDetail friend={friend} me={me} controls={controls} offline={offline} error={error} pinned={pinned} onPin={onPin} onManage={onManage} onProfile={onProfile} />
     </Fold>
   </article>;
 }

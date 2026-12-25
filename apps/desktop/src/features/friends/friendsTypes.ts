@@ -55,11 +55,13 @@ export interface FriendPresence {
   positionAtMs?: number | null;
 }
 export interface RecentTrack { track: SharedTrack; playedAtMs: number }
+export interface ListeningStats { listenMs: number; tracks: number; streak: number }
 export interface FriendEntry {
   profile: SocialProfile;
   presence: FriendPresence;
   recent?: RecentTrack[];
   sinceMs?: number | null;
+  stats?: ListeningStats | null;
   /** I hide what I play from this friend (they are not told). */
   listeningHidden?: boolean;
 }
@@ -86,6 +88,7 @@ export interface SocialSnapshot {
   listeners?: string[];
   /** Your achievements with their progress. */
   achievementProgress?: AchievementState[];
+  stats?: ListeningStats | null;
   /** A line from Luft for everyone, e.g. before maintenance. */
   announcement?: string | null;
   /** Playlists friends sent to join, newest first. */

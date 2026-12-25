@@ -11,6 +11,7 @@ mod device_presence;
 mod devices;
 mod error;
 mod listen_along;
+mod listening;
 mod media;
 mod playlist_shares;
 mod profiles;

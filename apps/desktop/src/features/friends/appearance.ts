@@ -7,8 +7,10 @@ import type { ProfileStyle, SocialProfile } from "./friendsTypes";
 export const PROFILE_ACCENTS = ["sky", "violet", "rose", "amber", "mint", "coral", "gold", "slate"] as const;
 export const PROFILE_BANNERS = ["aurora", "sunset", "ocean", "nebula", "midnight", "city", "candy", "mono", "cover"] as const;
 export type ProfileBanner = (typeof PROFILE_BANNERS)[number];
+// alte bleiben auf profilen, die sie tragen
+export const OFFERED_BANNERS: readonly string[] = ["cover", "aurora", "sunset", "nebula", "midnight"];
 /** Mirrors PROFILE_FRAMES, PROFILE_EFFECTS and PROFILE_EMOJIS; "" is the default. */
-export const PROFILE_FRAMES = ["", "accent", "glow", "prism", "orbit", "pulse", "aurum", "none"] as const;
+export const PROFILE_FRAMES = ["", "none", "accent", "glow", "prism", "vinyl", "pulse", "wave", "orbit", "comet", "aurum", "record"] as const;
 export const PROFILE_EFFECTS = ["", "stars", "sparkle", "waves", "veil", "lights", "petals"] as const;
 export const PROFILE_EMOJIS = ["🎧", "🎶", "🔥", "✨", "💜", "💙", "🖤", "🌙", "☀️", "🌊", "🌸", "🍀",
   "☕", "🎮", "📚", "💤", "🚗", "🏋️", "🎉", "😎", "🥲", "🤍", "⚡", "🌈"] as const;

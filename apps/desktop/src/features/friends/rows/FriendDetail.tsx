@@ -1,4 +1,4 @@
-import { Check, Copy, Eye, EyeOff, Headphones, MessageCircle, ShieldBan, UserRoundMinus, Wind, Pin, PinOff } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, Headphones, MessageCircle, ShieldBan, UserRound, UserRoundMinus, Wind, Pin, PinOff } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { t } from "../../../i18n";
@@ -6,13 +6,12 @@ import { profileLook } from "../appearance";
 import type { FriendEntry, FriendsControls, SocialProfile } from "../friendsTypes";
 import { friendsSince } from "../profile/friendsTime";
 import { ProfileMenu, type ProfileMenuItem } from "../profile/ProfileMenu";
-import { ProfileTrophies } from "../profile/ProfileTrophies";
 import { ProfileSong } from "../ProfileSong";
 import { managesRoles } from "../roles";
 import { NowCard } from "./NowCard";
-import { RecentTracks } from "./RecentTracks";
+import { RecentStrip } from "./RecentTracks";
 
-export function FriendDetail({ friend, me, controls, offline, error, pinned, onPin, onManage }: {
+export function FriendDetail({ friend, me, controls, offline, error, pinned, onPin, onManage, onProfile }: {
   friend: FriendEntry;
   me: SocialProfile;
   controls: FriendsControls;
@@ -21,6 +20,7 @@ export function FriendDetail({ friend, me, controls, offline, error, pinned, onP
   pinned: boolean;
   onPin: () => void;
   onManage: () => void;
+  onProfile: () => void;
 }) {
   const [confirm, setConfirm] = useState<"removeFriend" | "block" | null>(null);
   const [invited, setInvited] = useState(false);
@@ -31,9 +31,9 @@ export function FriendDetail({ friend, me, controls, offline, error, pinned, onP
   const busy = offline || controls.pending;
   const current = offline ? null : friend.presence.track;
   const recent = offline ? [] : friend.recent ?? [];
-  const earlier = (current ? recent.filter((entry, index) => index > 0 || entry.track.uri !== current.uri) : recent.slice(1)).slice(0, 3);
-  const trophies = Boolean(profile.style?.showTrophies);
-  const side = Boolean(profile.favorite) || earlier.length > 0 || trophies;
+  const earlier = (current ? recent.filter((entry, index) => index > 0 || entry.track.uri !== current.uri) : recent.slice(1)).slice(0, 6);
+  const quiet = !current && !recent.length;
+  const side = Boolean(profile.favorite) || earlier.length > 0;
 
   const menu: ProfileMenuItem[] = [
     { icon: pinned ? PinOff : Pin, label: t(pinned ? "friendsPage.unpin" : "friendsPage.pin"), onSelect: onPin },
@@ -48,14 +48,13 @@ export function FriendDetail({ friend, me, controls, offline, error, pinned, onP
   ];
 
   return <div className="friend-detail">
-    <div className="friend-detail-cols" data-single={!side || undefined}>
-      <NowCard friend={friend} controls={controls} offline={offline} />
+    {(!quiet || side) && <div className="friend-detail-cols" data-single={quiet || !side || undefined}>
+      {!quiet && <NowCard friend={friend} controls={controls} offline={offline} />}
       {side && <div className="friend-detail-side">
         {profile.favorite && <ProfileSong track={profile.favorite} accent={look.accent} color={look.color} />}
-        <RecentTracks title={t(current ? "friendProfile.recent" : "friendsPage.before")} entries={earlier} />
-        {trophies && <ProfileTrophies achievements={profile.achievements} />}
+        <RecentStrip title={t(current ? "friendProfile.recent" : "friendsPage.before")} entries={earlier} />
       </div>}
-    </div>
+    </div>}
     {error && <p className="friends-inline-error" role="alert">{error}</p>}
     {confirm && <div className="friends-confirm" role="group" aria-label={t("friends.confirmAction")}>
       <p>{t(confirm === "block" ? "friends.blockConfirm" : "friends.removeConfirm", { name: profile.displayName })}</p>
@@ -66,6 +65,7 @@ export function FriendDetail({ friend, me, controls, offline, error, pinned, onP
         </button></div>
     </div>}
     <footer className="friend-detail-foot">
+      <button type="button" className="secondary-button" onClick={onProfile}><UserRound size={16} aria-hidden="true" />{t("friendsPage.profile")}</button>
       <button type="button" className="secondary-button" onClick={() => navigate(`/messages/${profile.id}`)}>
         <MessageCircle size={16} aria-hidden="true" />{t("chat.message")}
       </button>
@@ -76,6 +76,7 @@ export function FriendDetail({ friend, me, controls, offline, error, pinned, onP
       </button>
       <ProfileMenu items={menu} />
       <small className="friend-detail-meta">
+        {quiet && !offline && <span>{t("friendsPage.nothingShared")}</span>}
         {friend.listeningHidden && <span><EyeOff size={13} aria-hidden="true" />{t("friends.listeningHidden")}</span>}
         {friend.sinceMs ? <span>{t("friendProfile.since", { date: friendsSince(friend.sinceMs) })}</span> : null}
         <code>{profile.friendCode}</code>

@@ -132,7 +132,7 @@ async fn check_shown_badges(
 ) -> ApiResult<()> {
     let row = sqlx::query("SELECT roles, badges, achievements FROM profiles WHERE id = ?").bind(me).fetch_one(&mut *conn).await?;
     let reached: Vec<String> = super::achievements::unlocked(&row).into_iter().map(|(id, _)| id).collect();
-    if style.frame == luft_listen_together::achievements::REWARD_FRAME && !reached.iter().any(|id| id == "collector") {
+    if luft_listen_together::achievements::frame_reward(&style.frame).is_some_and(|needed| !reached.iter().any(|id| id == needed)) {
         return Err(ApiError::bad("invalidStyle"));
     }
     let Some(keys) = &style.shown_badges else { return Ok(()) };

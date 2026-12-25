@@ -163,26 +163,27 @@
 
 /* ---------- The open row ---------- */
 .friend-detail { display: grid; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4) var(--sp-4); }
-.friend-detail-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--sp-5); }
+.friend-detail-cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; gap: var(--sp-4); }
 .friend-detail-cols[data-single] { grid-template-columns: minmax(0, 1fr); }
+.friend-detail-cols[data-single] > .friend-detail-side { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: center; gap: var(--sp-5); }
 .friend-detail-side { display: grid; align-content: start; gap: var(--sp-3); min-width: 0; }
 .friend-detail-cols > .now-card, .friend-detail-side > *, .friend-detail-foot { animation: friend-rise calc(420ms * var(--motion-scale)) var(--ease-out) backwards; }
 .friend-detail-side > :nth-child(1) { animation-delay: calc(90ms * var(--motion-scale)); }
 .friend-detail-side > :nth-child(2) { animation-delay: calc(150ms * var(--motion-scale)); }
 .friend-detail-side > :nth-child(n+3) { animation-delay: calc(210ms * var(--motion-scale)); }
 .friend-detail-foot { animation-delay: calc(240ms * var(--motion-scale)); }
-.friend-detail-side > .profile-trophies { justify-items: start; }
 .friend-detail-side > .profile-song { width: 100%; }
 .friend-detail > .friends-confirm { margin: 0; }
 .friend-detail-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.friend-detail-foot > .secondary-button { min-height: 36px; padding-inline: var(--sp-3); font-size: var(--fs-sm); }
 .friend-detail-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-1) var(--sp-3); margin-left: auto; color: var(--text-3); font-size: var(--fs-xs); }
 .friend-detail-meta > span { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .friend-detail-meta > code { font-family: var(--font-mono); user-select: text; }
 
-.now-card { position: relative; display: flex; min-width: 0; align-items: center; gap: var(--sp-5); padding: var(--sp-4); overflow: hidden; isolation: isolate; border-radius: var(--r-lg); background: var(--fill-1); }
+.now-card { position: relative; display: flex; min-width: 0; align-items: center; gap: var(--sp-4); padding: var(--sp-3); overflow: hidden; isolation: isolate; border-radius: var(--r-lg); background: var(--fill-1); }
 .now-card-glow { position: absolute; z-index: -1; inset: -40%; opacity: .3; filter: blur(48px) saturate(1.4); pointer-events: none; }
-.now-card-art { flex: none; width: 148px; height: 148px; overflow: hidden; border-radius: var(--r-md); box-shadow: var(--shadow-cover); animation: cover-swap calc(520ms * var(--motion-scale)) var(--ease-out); }
-.now-card[data-idle] > .now-card-art { width: 96px; height: 96px; }
+.now-card-art { flex: none; width: 116px; height: 116px; overflow: hidden; border-radius: var(--r-md); box-shadow: var(--shadow-cover); animation: cover-swap calc(520ms * var(--motion-scale)) var(--ease-out); }
+.now-card[data-idle] > .now-card-art { width: 72px; height: 72px; }
 .now-card-art[data-landing] { opacity: 0; }
 .now-card-art:is([data-landing], [data-landed]) { animation: none; }
 .now-card-copy { display: grid; flex: 1; gap: var(--sp-1); min-width: 0; }
@@ -190,8 +191,10 @@
 .now-card-label > i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
 .now-card[data-live] .now-card-label { color: light-dark(color-mix(in srgb, var(--profile-accent, var(--accent)) 46%, var(--text)), color-mix(in srgb, var(--profile-accent, var(--accent)) 70%, var(--text))); }
 .now-card[data-live] .now-card-label > i { background: var(--profile-accent, var(--accent)); animation: live-dot 2.4s ease-in-out infinite; }
-.now-card-copy > strong { overflow: hidden; font-size: var(--fs-h2); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-tight); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
-.now-card[data-idle] .now-card-copy > strong { font-size: var(--fs-h3); }
+.now-card-copy > strong { overflow: hidden; font-size: var(--fs-h3); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-tight); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.now-card[data-idle] .now-card-copy > strong { font-size: var(--fs-md); }
+.now-card[data-idle] .now-card-actions { margin-top: var(--sp-1); }
+.now-card-actions > :is(.primary-button, .secondary-button) { min-height: 34px; padding-inline: var(--sp-3); font-size: var(--fs-sm); }
 .now-card-copy > small { overflow: hidden; color: var(--text-2); font-size: var(--fs-md); text-overflow: ellipsis; white-space: nowrap; }
 .now-card-copy > .live-progress-row { margin-top: var(--sp-2); }
 .now-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
@@ -213,6 +216,14 @@
 .recent-tracks-copy > strong { font-size: var(--fs-sm); font-weight: var(--fw-medium); }
 .recent-tracks-copy > small, .recent-tracks time { color: var(--text-2); font-size: var(--fs-xs); }
 .recent-tracks time { flex: none; color: var(--text-3); }
+
+.recent-strip { display: grid; gap: var(--sp-2); min-width: 0; }
+.recent-strip > h3 { color: var(--text-2); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+.recent-strip > ol { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.recent-strip .recent-tracks-art { width: 44px; height: 44px; border-radius: var(--r-sm); transition: transform var(--duration-fast) var(--ease-spring); }
+.recent-strip .recent-tracks-art:is(:hover, :focus-visible):not(:disabled) { transform: translateY(-2px); }
+.recent-strip .recent-tracks-art:is(:hover, :focus-visible):not(:disabled)::after,
+.recent-strip .recent-tracks-art:is(:hover, :focus-visible):not(:disabled) > svg:last-child { opacity: 1; }
 
 .friend-add-row {
   display: flex;
@@ -246,7 +257,7 @@
 }
 
 /* pale profile colours get some ink on light themes */
-.friends-wrap .profile-name[data-gradient] {
+.friends-wrap .profile-name[data-gradient], .profile-view .profile-name[data-gradient] {
   --name-a: light-dark(color-mix(in srgb, var(--name-from) 62%, var(--text)), var(--name-from));
   --name-b: light-dark(color-mix(in srgb, var(--name-to, var(--name-auto)) 62%, var(--text)), var(--name-to, var(--name-auto)));
   background-image: linear-gradient(100deg, var(--name-a), var(--name-b) 50%, var(--name-a));

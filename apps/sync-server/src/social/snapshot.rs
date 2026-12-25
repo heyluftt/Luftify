@@ -54,6 +54,7 @@ impl Store {
                     profile: p,
                     presence: value,
                     recent,
+                    stats: opts.share_listening.then(|| super::listening::stats(row)),
                     since_ms: row.get("friend_since"),
                     listening_hidden,
                 }
@@ -93,6 +94,7 @@ impl Store {
             }).collect(),
             me: SocialProfile { achievements, ..profile(&own) },
             achievement_progress,
+            stats: Some(super::listening::stats(&own)),
             options: options(&own),
             friends,
             incoming_requests,

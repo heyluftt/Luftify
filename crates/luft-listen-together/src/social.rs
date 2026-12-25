@@ -30,7 +30,9 @@ use crate::{TrackRef, MAX_DISPLAY_NAME, valid_avatar};
 /// 22: private playlist account keys for matching contributions to Luftify friends.
 /// 23: private friend chats (`/social/v1/chats`), idempotent sending and read cursors.
 /// 24: chat inbox tells how far the friend has read (`peerRead`).
-pub const SOCIAL_PROTOCOL_VERSION: u32 = 26;
+/// 27: listening stats (`stats`), achievements for hours, songs, streak and chat,
+///     frames vinyl/wave/comet/record, recent tracks kept for a week.
+pub const SOCIAL_PROTOCOL_VERSION: u32 = 27;
 /// A follower asks this often; the server forgets one after `LISTENER_TTL_MS` without asking.
 pub const LISTEN_ALONG_POLL_MS: u64 = 2_000;
 pub const LISTENER_TTL_MS: i64 = 10_000;
@@ -40,7 +42,7 @@ pub const PRESENCE_TTL_MS: i64 = 45_000;
 pub const INVITATION_TTL_MS: i64 = 10 * 60_000;
 pub const MAX_FRIENDS: usize = 200;
 /// Recently played tracks kept per profile, in memory only.
-pub const MAX_RECENT_TRACKS: usize = 8;
+pub const MAX_RECENT_TRACKS: usize = 20;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -186,9 +188,20 @@ pub struct FriendEntry {
     pub recent: Vec<RecentTrack>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub since_ms: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stats: Option<ListeningStats>,
     /// I hide my listening from this friend; they are not told.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub listening_hidden: bool,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListeningStats {
+    pub listen_ms: i64,
+    pub tracks: u32,
+    /// days in a row
+    pub streak: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -252,6 +265,8 @@ pub struct SocialSnapshot {
     /// Your achievements with their progress.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub achievement_progress: Vec<crate::achievements::AchievementState>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stats: Option<ListeningStats>,
     /// A line from Luft for everyone, e.g. before maintenance.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub announcement: Option<String>,

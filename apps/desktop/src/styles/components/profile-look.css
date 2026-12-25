@@ -1,34 +1,40 @@
-/* "Aussehen" in the profile editor: one row per part, opened one at a time. */
 .look-color-field { display: grid; gap: var(--sp-3); }
+.look-dots { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.look-dots > button {
+  display: grid; width: var(--sp-8); height: var(--sp-8); place-items: center; border-radius: 50%;
+  background: var(--swatch); box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition: transform var(--duration-fast) var(--ease-spring), box-shadow var(--duration-fast) ease;
+}
+.look-dots > button:hover:not(:disabled) { transform: scale(1.1); }
+.look-dots > button[aria-checked="true"] { box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--swatch); }
+.look-dots > .look-dot-own { color: var(--profile-night); }
+.look-dots > .look-dot-own:not([style]) {
+  background: conic-gradient(var(--profile-rose), var(--profile-amber), var(--profile-mint), var(--profile-sky), var(--profile-violet), var(--profile-rose));
+}
+.look-dots > code { margin-left: var(--sp-1); color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-2xs); }
 
-/* ---------- Name gradient ---------- */
-.look-name-field { display: grid; gap: var(--sp-3); }
-.look-name-field > .own-profile-toggle { background: var(--fill-1); }
-.look-gradients { display: flex; flex-wrap: wrap; gap: 8px; }
-.look-gradients > button { display: grid; width: 44px; height: 28px; place-items: center; padding: 3px; border-radius: var(--r-full); }
+.look-name-field { display: grid; gap: var(--sp-2); }
+.look-gradient-bar { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2); border-radius: var(--r-md); background: var(--fill-1); }
+.look-gradient-line { order: 1; flex: 1; min-width: var(--sp-8); height: var(--sp-2); border-radius: var(--r-full); background: linear-gradient(90deg, var(--from), var(--to)); }
+.look-gradient-end { display: grid; flex: none; place-items: center; padding: 3px; border-radius: 50%; }
+.look-gradient-end[data-side="to"] { order: 2; }
+.look-gradient-end > i { display: block; width: var(--sp-6); height: var(--sp-6); border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.look-gradient-end:hover:not(:disabled) > i { transform: scale(1.08); }
+.look-gradient-end[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--text-2); }
+.look-gradient-bar > .icon-button { order: 3; }
+.look-gradient-presets {
+  display: inline-flex; order: 4; align-items: center; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-full); background: var(--fill-2); color: var(--text-2); font-size: var(--fs-xs); font-weight: var(--fw-medium);
+}
+.look-gradient-presets:is(:hover, [aria-expanded="true"]):not(:disabled) { background: var(--fill-3); color: var(--text); }
+.look-gradient-presets > svg { transition: transform var(--duration-fast) ease; }
+.look-gradient-presets[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.look-gradients { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-2); border-radius: var(--r-md); background: var(--fill-1); animation: own-profile-emojis-in var(--duration-fast) ease-out; }
+.look-gradients > button { width: var(--sp-12); height: var(--sp-6); padding: 0; border-radius: var(--r-full); }
 .look-gradients > button > i { display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(100deg, var(--from), var(--to)); }
 .look-gradients > button:hover:not(:disabled) { transform: translateY(-1px); }
-.look-gradients > button[aria-checked="true"] { box-shadow: 0 0 0 2px var(--text); }
-
-.look-gradient-ends { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
-.look-gradient-end {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: 6px 12px 6px 6px;
-  border-radius: var(--r-full);
-  background: var(--fill-2);
-  color: var(--text);
-  font-size: var(--fs-xs);
-  text-align: left;
-}
-.look-gradient-end:hover:not(:disabled) { background: var(--fill-3); }
-.look-gradient-end[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--text-2); }
-.look-gradient-end > i { width: 22px; height: 22px; flex: 0 0 auto; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line-strong); }
-.look-gradient-end > span { display: grid; gap: 1px; font-family: var(--font-mono); }
-.look-gradient-end small { color: var(--text-2); font-family: var(--font-sans); font-size: var(--fs-2xs); }
-.look-gradient-editor { display: grid; justify-items: start; gap: var(--sp-2); }
+.look-gradients > button[aria-checked="true"] { box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--text-2); }
+.look-gradient-editor { display: grid; justify-items: start; gap: var(--sp-2); animation: own-profile-emojis-in var(--duration-fast) ease-out; }
 .look-gradient-editor > .color-picker { width: 100%; box-sizing: border-box; }
 
 /* ---------- Achievements in the profile ---------- */

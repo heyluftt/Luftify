@@ -62,6 +62,8 @@ mod identity;
 mod invitations;
 #[path = "tests_presence.rs"]
 mod presence;
+#[path = "tests_listening.rs"]
+mod listening;
 #[path = "tests_roles.rs"]
 mod roles;
 #[path = "tests_reports.rs"]

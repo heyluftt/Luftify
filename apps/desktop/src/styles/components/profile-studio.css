@@ -35,25 +35,4 @@
 .look-choice:not([aria-checked="true"]):not(:hover):not(:focus-visible) .banner-effect > i,
 .look-choice:not([aria-checked="true"]):not(:hover):not(:focus-visible) .banner-effect > i::after { animation-play-state: paused; }
 .look-choice[data-locked] { opacity: .6; }
-.look-choice:focus-visible, .look-color-presets > button:focus-visible, .look-gradients > button:focus-visible { outline: 2px solid var(--text); outline-offset: var(--sp-1); }
-
-/* Colours are named and usable without opening the full picker. */
-.look-color-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
-.look-color-presets > button { display: grid; place-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-1); border-radius: var(--r-md); background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--line); }
-.look-color-presets > button > i { display: block; width: var(--sp-6); height: var(--sp-6); border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.look-color-presets > button > span { font-size: var(--fs-2xs); color: var(--text-2); }
-.look-color-presets > button[aria-checked="true"] { box-shadow: inset 0 0 0 1.5px var(--swatch); background: color-mix(in srgb, var(--swatch) 10%, var(--fill-1)); }
-.look-color-presets > button[aria-checked="true"] > span { color: var(--text); }
-.look-color-custom { display: flex; align-items: center; gap: var(--sp-3); padding-top: var(--sp-1); }
-.look-color-custom .look-swatch-own { position: relative; display: grid; place-items: center; width: var(--sp-8); height: var(--sp-8); border-radius: 50%; }
-.look-color-custom .look-swatch-own > i { width: var(--sp-6); height: var(--sp-6); border-radius: inherit; }
-.look-color-custom code { margin-left: var(--sp-2); font-size: var(--fs-2xs); color: var(--text-2); }
-.look-gradients { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
-.look-gradients > button { width: auto; height: auto; min-width: 0; gap: var(--sp-2); padding: var(--sp-2); border-radius: var(--r-sm); background: var(--fill-1); color: var(--text-2); }
-.look-gradients > button > i { height: var(--sp-4); border-radius: var(--r-full); }
-.look-gradients > button > span { width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-2xs); white-space: nowrap; }
-.look-gradients > button[aria-checked="true"] { box-shadow: inset 0 0 0 1px var(--text-2); color: var(--text); }
-.look-gradient-ends { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
-.look-gradient-end { border-radius: var(--r-sm); padding: var(--sp-2); }
-.look-gradient-end > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.look-gradient-swap { background: var(--fill-2); }
+.look-choice:focus-visible, .look-dots > button:focus-visible, .look-gradients > button:focus-visible { outline: 2px solid var(--text); outline-offset: var(--sp-1); }

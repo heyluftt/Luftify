@@ -96,14 +96,11 @@
 .studio fieldset > small { color: var(--text-2); font-size: var(--fs-2xs); line-height: 1.5; }
 .studio .own-profile-avatar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
 .studio .shared-queue-filter input { min-height: 36px; padding: 0; background: transparent; }
-.studio .look-color-presets { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--sp-1); }
-.studio .look-color-presets > button { padding: var(--sp-2) 0; }
-.studio .look-color-presets > button > span { display: none; }
 .studio .look-tiles, .studio .look-tiles[data-kind="frame"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
 .studio .own-profile-banners { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
 .studio :is(.look-tiles, .own-profile-banners) > .look-choice { gap: var(--sp-1); padding: var(--sp-1); }
 .studio .look-tile-stage { height: var(--sp-10); }
-.studio .look-tiles[data-kind="frame"] .look-tile-stage { height: var(--sp-16); }
+.studio .look-tiles[data-kind="frame"] .look-tile-stage { height: calc(var(--sp-16) + var(--sp-2)); overflow: visible; }
 .studio .look-choice-label { overflow: hidden; font-size: var(--fs-2xs); text-overflow: ellipsis; white-space: nowrap; }
 .studio .look-choice-mark { top: var(--sp-2); right: var(--sp-2); width: var(--sp-4); height: var(--sp-4); }
 .studio-actions {

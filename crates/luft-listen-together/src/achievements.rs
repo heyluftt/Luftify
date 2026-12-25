@@ -4,12 +4,35 @@
 use serde::{Deserialize, Serialize};
 
 /// In display order. New ones only at the end; ids never change.
-pub const ACHIEVEMENTS: [&str; 8] = ["first_friend", "circle", "styled", "song", "together", "along", "host", "collector"];
+pub const ACHIEVEMENTS: [&str; 15] = [
+    "first_friend", "circle", "styled", "song", "together", "along", "host", "collector",
+    "listen_1", "listen_10", "listen_100", "tracks_100", "tracks_1000", "streak_7", "chatty",
+];
 /// Friends for "circle", and other achievements for "collector".
 pub const CIRCLE_GOAL: u32 = 5;
 pub const COLLECTOR_GOAL: u32 = 5;
-/// The frame only collectors may wear.
-pub const REWARD_FRAME: &str = "aurum";
+pub const CHATTY_GOAL: u32 = 50;
+pub const HOUR_MS: i64 = 60 * 60_000;
+
+/// Frames that need an achievement.
+pub fn frame_reward(frame: &str) -> Option<&'static str> {
+    match frame {
+        "aurum" => Some("collector"),
+        "record" => Some("listen_100"),
+        _ => None,
+    }
+}
+
+pub fn listening_goal(id: &str) -> Option<u32> {
+    match id {
+        "listen_1" => Some(1),
+        "listen_10" => Some(10),
+        "listen_100" | "tracks_100" => Some(100),
+        "tracks_1000" => Some(1000),
+        "streak_7" => Some(7),
+        _ => None,
+    }
+}
 
 /// One achievement as its owner sees it: reached when, and how far along.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

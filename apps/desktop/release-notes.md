@@ -1,3 +1,13 @@
+# 0.1.46
+
+- Profil von Freunden und eigenes Profil zum Ansehen
+- Zuletzt gehört bleibt 7 Tage
+- Hörzeit, Songs und Tage in Folge
+- Sieben neue Erfolge
+- Rahmen neu gezeichnet, vier neue
+- Abzeichen übersichtlicher
+- Weniger Hintergründe, Farbverlauf aufgeräumt
+
 # 0.1.45
 
 - Freunde anheften und per Ziehen sortieren

@@ -9,7 +9,7 @@ pub const PROFILE_ACCENTS: [&str; 8] = ["sky", "violet", "rose", "amber", "mint"
 pub const PROFILE_BANNERS: [&str; 9] = ["aurora", "sunset", "ocean", "nebula", "mono", "cover", "midnight", "candy", "city"];
 /// Avatar ring; empty keeps the role's ring. New keys only at the end:
 /// older apps show unknown ones as no ring.
-pub const PROFILE_FRAMES: [&str; 8] = ["", "accent", "glow", "none", "prism", "orbit", "aurum", "pulse"];
+pub const PROFILE_FRAMES: [&str; 12] = ["", "accent", "glow", "none", "prism", "orbit", "aurum", "pulse", "vinyl", "wave", "comet", "record"];
 /// A calm animated layer over the banner; unknown keys show nothing in older apps.
 pub const PROFILE_EFFECTS: [&str; 7] = ["", "stars", "sparkle", "waves", "veil", "lights", "petals"];
 /// The emoji in front of the status line.

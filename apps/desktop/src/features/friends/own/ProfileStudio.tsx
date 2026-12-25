@@ -4,7 +4,7 @@ import { t, type MessageKey } from "../../../i18n";
 import { DEFAULT_STYLE, PROFILE_EMOJIS, accentColor } from "../appearance";
 import { ACCENT_HEX } from "../color/color";
 import { MAX_BIO_LENGTH } from "../customBadges";
-import type { FriendsControls, SocialProfile } from "../friendsTypes";
+import type { AchievementState, FriendsControls, SocialProfile } from "../friendsTypes";
 import { BadgeInventory } from "../profile/BadgeInventory";
 import { BannerPicker } from "../profile/BannerPicker";
 import { ProfileColorField } from "../profile/ColorFields";
@@ -18,8 +18,9 @@ const TABS = ["profile", "banner", "look", "badges"] as const;
 type Tab = typeof TABS[number];
 const TAB_TITLES: Record<Tab, MessageKey> = { profile: "friendsPage.tabProfile", banner: "appearance.banner", look: "friendsPage.tabLook", badges: "badgeInventory.tab" };
 
-export function ProfileStudio({ me, controls, offline, onPreview }: {
+export function ProfileStudio({ me, progress, controls, offline, onPreview }: {
   me: SocialProfile;
+  progress: AchievementState[] | undefined;
   controls: FriendsControls;
   offline: boolean;
   onPreview: (profile: SocialProfile | null, unsaved: boolean) => void;
@@ -120,15 +121,12 @@ export function ProfileStudio({ me, controls, offline, onPreview }: {
     </div>
     <div className="studio-pane" role="tabpanel" id={`studio-badges`} aria-labelledby={`studio-tab-badges`} hidden={tab !== "badges"} data-single="">
       <div className="studio-column">
-        <fieldset>
-          <legend>{t("badgeInventory.tab")}</legend>
-          <label className="own-profile-toggle">
-            <strong>{t("profileLook.showTrophies")}</strong>
-            <span className="switch"><input type="checkbox" checked={Boolean(draft.style?.showTrophies)} disabled={busy}
-              onChange={(event) => draft.patch({ showTrophies: event.currentTarget.checked })} /><span /></span>
-          </label>
-          <BadgeInventory profile={me} shown={draft.style?.shownBadges ?? null} disabled={busy} onChange={(shownBadges) => draft.patch({ shownBadges })} />
-        </fieldset>
+        <BadgeInventory profile={me} shown={draft.style?.shownBadges ?? null} progress={progress} disabled={busy} onChange={(shownBadges) => draft.patch({ shownBadges })} />
+        <label className="own-profile-toggle">
+          <strong>{t("friendsPage.trophyRow")}</strong>
+          <span className="switch"><input type="checkbox" checked={Boolean(draft.style?.showTrophies)} disabled={busy}
+            onChange={(event) => draft.patch({ showTrophies: event.currentTarget.checked })} /><span /></span>
+        </label>
       </div>
     </div>
     {(draft.changed || draft.saveError) && <div className="studio-actions">

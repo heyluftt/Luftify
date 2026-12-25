@@ -71,6 +71,7 @@ impl Store {
                 }
                 if !options.share_listening {
                     self.recent.lock().await.remove(me);
+                    sqlx::query("DELETE FROM recent_tracks WHERE profile_id = ?").bind(me).execute(&mut *tx).await?;
                 }
                 self.hide_on_devices(me, !options.share_online, !options.share_listening).await;
             }

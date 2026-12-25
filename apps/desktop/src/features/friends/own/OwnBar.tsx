@@ -21,7 +21,7 @@ import { Visibility, presenceOf } from "./Visibility";
 
 export type OwnPanel = "edit" | "medals" | "visibility" | "luft";
 
-export function OwnBar({ snapshot, controls, offline, panel, onPanel, focusId, onOpenFriend }: {
+export function OwnBar({ snapshot, controls, offline, panel, onPanel, focusId, onOpenFriend, onProfile }: {
   snapshot: SocialSnapshot;
   controls: FriendsControls;
   offline: boolean;
@@ -30,6 +30,7 @@ export function OwnBar({ snapshot, controls, offline, panel, onPanel, focusId, o
   // luft only
   focusId: string | null;
   onOpenFriend: (profileId: string) => void;
+  onProfile: () => void;
 }) {
   const { me, options } = snapshot;
   const [draft, setDraft] = useState<SocialProfile | null>(null);
@@ -57,8 +58,8 @@ export function OwnBar({ snapshot, controls, offline, panel, onPanel, focusId, o
     style={accentColor(look.color)} aria-labelledby="me-bar-name">
     <div className="me-top" onClick={(event) => { if (!(event.target as HTMLElement).closest("button, a")) fold(); }}>
       {look.banner ? <ProfileBanner profile={shown} className="me-banner" /> : <div className="me-glow" aria-hidden="true" />}
-      <button type="button" className="friends-avatar-presence me-avatar" data-activity={dot} disabled={offline} title={t("friendsPage.design")}
-        aria-label={t("friendsPage.design")} onClick={() => onPanel(panel === "edit" ? null : "edit")}>
+      <button type="button" className="friends-avatar-presence me-avatar" data-activity={dot} title={t("friendsPage.profile")}
+        aria-label={t("friendsPage.profile")} onClick={onProfile}>
         <RoleAvatar name={shown.displayName} uri={shown.avatarUri} roles={shown.roles} size="lg" frame={look.frame} accent={look.accent}
           color={look.color} motion={look.avatarMedia} animate /><i />
       </button>
@@ -94,7 +95,7 @@ export function OwnBar({ snapshot, controls, offline, panel, onPanel, focusId, o
     </div>
     <Fold open={panel !== null} id="me-panel" keep={unsaved}>
       {(last === "edit" || unsaved) && <div className="me-panel" hidden={last !== "edit"}>
-        <ProfileStudio me={me} controls={controls} offline={offline} onPreview={(profile, changed) => { setDraft(profile); setUnsaved(changed); }} />
+        <ProfileStudio me={me} progress={snapshot.achievementProgress} controls={controls} offline={offline} onPreview={(profile, changed) => { setDraft(profile); setUnsaved(changed); }} />
       </div>}
       {last !== "edit" && <div className="me-panel" data-panel={last ?? undefined} key={last}>
         {last === "medals" && <Medals snapshot={snapshot} />}
