@@ -134,6 +134,7 @@ async fn check_shown_badges(
     let reached: Vec<String> = super::achievements::unlocked(&row).into_iter().map(|(id, _)| id).collect();
     let needed = [
         luft_listen_together::achievements::frame_reward(&style.frame),
+        luft_listen_together::achievements::effect_reward(&style.effect),
         luft_listen_together::achievements::name_effect_reward(&style.name_effect),
     ];
     if needed.into_iter().flatten().any(|needed| !reached.iter().any(|id| id == needed)) {

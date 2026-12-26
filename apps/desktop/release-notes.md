@@ -1,3 +1,14 @@
+# 0.1.50
+
+- Nachrichten neu gestaltet
+- Antworten, Reaktionen, Bearbeiten und Löschen von Nachrichten
+- Anzeige, wenn jemand schreibt
+- Entwürfe bleiben erhalten
+- 14 neue Erfolge mit Belohnungen
+- Neue Rahmen, Namens- und Hintergrundeffekte, alte überarbeitet
+- Erfolge als Münzen, im Profil zum Anstoßen
+- Glas: neues Markenzeichen
+
 # 0.1.49
 
 - Neues Theme Glas, ersetzt Tiefsee

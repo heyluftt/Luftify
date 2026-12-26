@@ -34,7 +34,8 @@ use crate::{TrackRef, MAX_DISPLAY_NAME, valid_avatar};
 ///     frames vinyl/wave/comet/record, recent tracks kept for a week.
 /// 28: name effects (`nameEffect`), frames ember and volt.
 /// 29: display names are unique and rest 30 days after a change (`nameChangeAtMs`).
-pub const SOCIAL_PROTOCOL_VERSION: u32 = 29;
+/// 31: mehr Erfolge, neue Rahmen und Effekte
+pub const SOCIAL_PROTOCOL_VERSION: u32 = 31;
 /// A follower asks this often; the server forgets one after `LISTENER_TTL_MS` without asking.
 pub const LISTEN_ALONG_POLL_MS: u64 = 2_000;
 pub const LISTENER_TTL_MS: i64 = 10_000;

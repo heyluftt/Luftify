@@ -41,6 +41,8 @@
 .app-announcement > strong > small { color: var(--accent); font-size: var(--fs-2xs); font-weight: var(--fw-bold); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
 
 /* The person's picture with the kind as a small mark. */
+.app-notice-coin { flex: 0 0 auto; margin: calc(-1 * var(--sp-2)) 0; }
+.app-notice-coin > .medal-coin { width: 52px; height: 52px; }
 .app-notice-face { position: relative; flex: 0 0 auto; }
 .app-notice-face > i {
   position: absolute;

@@ -60,3 +60,8 @@
 @supports not (offset-path: path("M0 0L1 1")) {
   .brand-track-satellite, .brand-track-trail { display: none; }
 }
+
+/* glas-kugel, strahl und fächer ragen raus */
+.sidebar-brand-ball { position: relative; display: block; flex: none; width: var(--sp-10); height: var(--sp-10); margin-right: var(--sp-2); color: var(--prisma-pigment-1, var(--accent)); }
+.sidebar-brand-ball > canvas { position: absolute; inset: -56%; width: 212%; height: 212%; max-width: none; pointer-events: none; }
+.sidebar-brand-ball + * { position: relative; z-index: 1; }

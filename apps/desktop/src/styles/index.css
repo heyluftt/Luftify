@@ -1,6 +1,9 @@
 /* Design system first, then the shell, then each area. */
 @import "./ds/tokens.css";
 @import "./components/chat.css";
+@import "./components/chat-thread.css";
+@import "./components/chat-bubbles.css";
+@import "./components/chat-composer.css";
 @import "./ds/base.css";
 @import "./ds/controls.css";
 @import "./ds/media.css";
@@ -47,9 +50,7 @@
 @import "./components/achievements.css";
 @import "./components/luft-admin.css";
 @import "./components/profile-effects.css";
-@import "./components/profile-effect-scenes.css";
 @import "./components/profile-frames.css";
-@import "./components/profile-frame-art.css";
 @import "./components/profile-role-frames.css";
 @import "./pages/friend-profile.css";
 @import "./pages/friends-layout.css";

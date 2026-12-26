@@ -2,7 +2,7 @@ import { t } from "../../i18n";
 import { ProfileAvatar } from "../listen-together/ProfileAvatar";
 import { accentColor, shownFrame } from "./appearance";
 import { MotionMedia } from "./media/MotionMedia";
-import { AvatarFrameArt, MATERIAL_FRAMES } from "./profile/AvatarFrameArt";
+import { AvatarFrameArt } from "./profile/AvatarFrameArt";
 import { Star } from "lucide-react";
 import { badgeIcon, useBadgeCatalog } from "./customBadges";
 import type { BadgeDefinition, SocialRole } from "./friendsTypes";
@@ -75,7 +75,6 @@ export function RoleBadges({ roles, badges, quests, shown: chosen, size = "sm", 
   </span>;
 }
 
-/** Material frames and role rings with a separate light halo. */
 const ROLES_WITH_LAYER = new Set(["luft", "crew"]);
 
 /** The avatar with a ring in the colours of the main role. */
@@ -95,11 +94,11 @@ export function RoleAvatar({ name, uri, roles, size = "md", frame: chosen, accen
 }) {
   const frame = shownFrame(chosen);
   const role = frame ? undefined : mainRole(roles);
-  const layer = frame ? MATERIAL_FRAMES.has(frame) : Boolean(role && ROLES_WITH_LAYER.has(role));
+  const layer = Boolean(role && ROLES_WITH_LAYER.has(role));
   return <span className="role-avatar" data-role={role} data-size={size} data-frame={frame} data-accent={frame ? accent : undefined}
     style={frame ? accentColor(color) : undefined}>
     <ProfileAvatar name={name} uri={uri}>{motion && animate && <MotionMedia id={motion} className="listen-avatar-motion" />}</ProfileAvatar>
     {layer && <i className="avatar-frame-fx" aria-hidden="true" />}
-    {frame && <AvatarFrameArt frame={frame} />}
+    {frame && <AvatarFrameArt frame={frame} large={size === "lg" || size === "xl"} />}
   </span>;
 }

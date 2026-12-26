@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { seeded } from "../frames/frameGeometry";
+import { seeded } from "../seeded";
 
 const random = seeded(71);
 const STARS = Array.from({ length: 26 }, () => ({ x: Math.round(random() * 900), y: Math.round(random() * 150), r: .6 + random() * 1.1, d: -random() * 5 }));

@@ -35,8 +35,6 @@
 .profile-view-side > * { animation-delay: calc(200ms * var(--motion-scale)); }
 .profile-view-side > .profile-song { width: 100%; }
 .profile-view-side > .listening-numbers > div { flex: 1; min-width: 80px; padding-inline: var(--sp-3); }
-.profile-view-side > .profile-trophies { justify-items: start; margin: 0; }
-.profile-view-side > .profile-trophies ul { justify-content: flex-start; }
 @media (max-width: 760px) {
   .profile-view-body { grid-template-columns: minmax(0, 1fr); }
 }

@@ -3,7 +3,10 @@
 //! along and rooms unlock theirs where they happen. Each is stored once with
 //! its time in `profiles.achievements`.
 use luft_listen_together::{
-    achievements::{ACHIEVEMENTS, AchievementState, CHATTY_GOAL, CIRCLE_GOAL, COLLECTOR_GOAL, HOUR_MS, listening_goal, parse_unlocked, store_unlocked},
+    achievements::{
+        ACHIEVEMENTS, AchievementState, CHATTY_500_GOAL, CHATTY_GOAL, CIRCLE_10_GOAL, CIRCLE_GOAL, COLLECTOR_GOAL, DUET_GOAL, HOUR_MS, LEGEND_GOAL,
+        MARATHON_GOAL, REACTOR_GOAL, listening_goal, parse_unlocked, store_unlocked,
+    },
     server_now_ms,
 };
 use sqlx::{Row, sqlite::SqliteRow};
@@ -35,17 +38,30 @@ impl Store {
         let friends = friends as u32;
         let stats = super::listening::stats(own);
         let mut list = unlocked(own);
-        let sent = if list.iter().any(|(id, _)| id == "chatty") {
-            CHATTY_GOAL
+        let has = |id: &str| list.iter().any(|(known, _)| known == id);
+        let sent = if has("chatty_500") {
+            CHATTY_500_GOAL
         } else {
             sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM (SELECT 1 FROM chat_messages WHERE sender = ? LIMIT ?)")
-                .bind(me).bind(CHATTY_GOAL).fetch_one(&self.pool).await? as u32
+                .bind(me).bind(CHATTY_500_GOAL).fetch_one(&self.pool).await? as u32
         };
+        let reactions = if has("reactor") {
+            REACTOR_GOAL
+        } else {
+            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM (SELECT 1 FROM chat_reactions WHERE profile_id = ? LIMIT ?)")
+                .bind(me).bind(REACTOR_GOAL).fetch_one(&self.pool).await? as u32
+        };
+        let hours = |column: &str| (own.get::<i64, _>(column) / HOUR_MS) as u32;
         let counted = |id: &str| match id {
             "circle" => Some((friends, CIRCLE_GOAL)),
             "chatty" => Some((sent, CHATTY_GOAL)),
-            "streak_7" => listening_goal(id).map(|goal| (stats.streak, goal)),
-            "tracks_100" | "tracks_1000" => listening_goal(id).map(|goal| (stats.tracks, goal)),
+            "circle_10" => Some((friends, CIRCLE_10_GOAL)),
+            "chatty_500" => Some((sent, CHATTY_500_GOAL)),
+            "reactor" => Some((reactions, REACTOR_GOAL)),
+            "marathon" => Some((hours("longest_ms"), MARATHON_GOAL)),
+            "duet" => Some((hours("shared_ms"), DUET_GOAL)),
+            id if id.starts_with("streak_") => listening_goal(id).map(|goal| (stats.streak, goal)),
+            id if id.starts_with("tracks_") => listening_goal(id).map(|goal| (stats.tracks, goal)),
             _ => listening_goal(id).map(|goal| ((stats.listen_ms / HOUR_MS) as u32, goal)),
         };
         let reached = |id: &str| match id {
@@ -59,16 +75,19 @@ impl Store {
                 list.push((id.to_owned(), server_now_ms()));
             }
         }
-        let others = list.iter().filter(|(id, _)| id != "collector").count() as u32;
-        if others >= COLLECTOR_GOAL && !list.iter().any(|(id, _)| id == "collector") && self.unlock(me, "collector").await? {
-            list.push(("collector".into(), server_now_ms()));
+        let others = |list: &[(String, i64)], id: &str| list.iter().filter(|(known, _)| known != id).count() as u32;
+        for (id, goal) in [("collector", COLLECTOR_GOAL), ("legend", LEGEND_GOAL)] {
+            if others(&list, id) >= goal && !list.iter().any(|(known, _)| known == id) && self.unlock(me, id).await? {
+                list.push((id.into(), server_now_ms()));
+            }
         }
         let progress = ACHIEVEMENTS
             .iter()
             .map(|id| {
                 let unlocked_at_ms = list.iter().find(|(known, _)| known == id).map(|(_, at)| *at);
                 let (progress, goal) = match *id {
-                    "collector" => (others.min(COLLECTOR_GOAL), COLLECTOR_GOAL),
+                    "collector" => (others(&list, id).min(COLLECTOR_GOAL), COLLECTOR_GOAL),
+                    "legend" => (others(&list, id).min(LEGEND_GOAL), LEGEND_GOAL),
                     id => counted(id).map_or((u32::from(unlocked_at_ms.is_some()), 1), |(progress, goal)| (progress.min(goal), goal)),
                 };
                 AchievementState { id: (*id).into(), unlocked_at_ms, progress: if unlocked_at_ms.is_some() { goal } else { progress }, goal }

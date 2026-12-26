@@ -9,6 +9,7 @@ import { allowsNotice } from "../notices/noticePrefs";
 import { acknowledgeNotice, dismissNotice, pushNotice, retireNotice, useNotices } from "../notices/noticeStore";
 import { chatKey, inboxKey, threadKey, type ChatAccount, type ChatMessage } from "./chatApi";
 import { mergeChatMessages, type ChatThreadData } from "./chatMessages";
+import { messagePreview } from "./chatPreview";
 import { useChatAccount, useChatInbox } from "./useChat";
 import { useChatDrafts } from "./chatDrafts";
 import { useChatVisible } from "./useChatRead";
@@ -56,7 +57,7 @@ export function ChatSync() {
       if (!allowsNotice(settings.data?.notifications, "chat") || (visible && path === `/messages/${chat.profile.id}`)) { dismissNotice(id); continue; }
       if (baseline || !message || message.senderId === account.profileId || message.id <= (previous.current.last.get(chat.profile.id) ?? 0)) continue;
       if (settings.data && allowsNotice(settings.data.notifications, "chat")) pushNotice({
-        id, kind: "chat", title: t("chat.notice", { name: chat.profile.displayName, text: message.body.replace(/\s+/g, " ").slice(0, 100) }),
+        id, kind: "chat", title: t("chat.notice", { name: chat.profile.displayName, text: messagePreview(message.body).slice(0, 100) }),
         person: { name: chat.profile.displayName, avatarUri: chat.profile.avatarUri, roles: chat.profile.roles },
         action: { label: t("chat.open"), to: `/messages/${chat.profile.id}` },
       }, { quiet });

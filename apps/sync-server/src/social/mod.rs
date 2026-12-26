@@ -6,6 +6,7 @@ mod auto_backup;
 mod activity;
 mod badges;
 mod chat;
+mod chat_edits;
 mod db;
 mod device_presence;
 mod devices;
@@ -35,7 +36,7 @@ use axum::{
     http::{HeaderMap, HeaderValue, header},
     middleware::{self, Next},
     response::{IntoResponse, Response},
-    routing::{delete, get, post},
+    routing::{delete, get, patch, post, put},
 };
 use luft_listen_together::{ProblemReport, ProblemReportInput, ProblemReportSummary};
 use luft_listen_together::media::{MediaKind, MediaUpload};
@@ -100,6 +101,9 @@ fn routes(state: SharedState) -> Router {
         .route("/social/v1/chats", get(chat::inbox).layer(middleware::from_fn(chat::private_response)))
         .route("/social/v1/chats/{id}", get(chat::messages).post(chat::send).layer(middleware::from_fn(chat::private_response)))
         .route("/social/v1/chats/{id}/read", post(chat::read).layer(middleware::from_fn(chat::private_response)))
+        .route("/social/v1/chats/{id}/typing", post(chat_edits::typing))
+        .route("/social/v1/chats/{id}/{message}", patch(chat_edits::edit).delete(chat_edits::remove).layer(middleware::from_fn(chat::private_response)))
+        .route("/social/v1/chats/{id}/{message}/reaction", put(chat_edits::react).layer(middleware::from_fn(chat::private_response)))
         .route("/social/v1/action", post(action))
         .route("/social/v1/presence", post(presence))
         .route("/social/v1/reports", post(submit_report).get(reports))
@@ -266,6 +270,7 @@ async fn presence(
 ) -> ApiResult<Json<SocialSnapshot>> {
     let (id, device) = state.store.authenticate_device(&headers).await?;
     let room = update.room.clone().filter(|proof| proof.room_token.len() <= 64);
+    let playing = update.online && update.is_playing;
     let snapshot = state.store.update_presence_from(&id, &device, update).await?;
     if let Some(proof) = room {
         // Only the member holding this private token can show roles in its room.
@@ -278,6 +283,7 @@ async fn presence(
         // In a room with someone else: the "together" achievement.
         if state.hub.connected_members(&proof.join_code, &proof.room_token).await.is_some_and(|members| members >= 2) {
             state.store.unlock(&id, "together").await?;
+            if playing { state.store.count_shared(&id).await?; }
         }
     }
     Ok(Json(with_overview(&state, snapshot).await?))

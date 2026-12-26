@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useFriends } from "../friends/useFriends";
 import { useRemoteDevices } from "../remote/remoteStore";
 import { chatApi, chatKey, inboxKey, threadKey, conversationKey, type ChatAccount } from "./chatApi";
-import { mergeChatMessages, type ChatThreadData } from "./chatMessages";
+import { applyChatChanges, mergeChatMessages, type ChatThreadData } from "./chatMessages";
 import { useChatDrafts } from "./chatDrafts";
 
 /**
@@ -42,18 +42,24 @@ export function useChatThread(account: ChatAccount, peer: string, online: boolea
     queryKey: key,
     queryFn: async (): Promise<ChatThreadData> => {
       const page = await chatApi.messages(account, peer);
-      return { messages: page.messages, cursor: page.messages.at(-1)?.id ?? 0, hasOlder: page.hasMore };
+      return { messages: page.messages, cursor: page.messages.at(-1)?.id ?? 0, hasOlder: page.hasMore, rev: page.rev ?? 0 };
     }, enabled: online, staleTime: Infinity, retry: false,
   });
   const updates = useQuery({
     queryKey: [...chatKey(account), "updates", peer],
-    queryFn: () => chatApi.messages(account, peer, { after: client.getQueryData<ChatThreadData>(key)?.cursor ?? 0 }),
+    queryFn: () => {
+      const loaded = client.getQueryData<ChatThreadData>(key);
+      return chatApi.messages(account, peer, { after: loaded?.cursor ?? 0, since: loaded?.rev ?? 0 });
+    },
     enabled: online && Boolean(thread.data), refetchInterval: pace(2000), refetchIntervalInBackground: true, retry: false,
   });
   useEffect(() => {
-    if (!updates.data?.messages.length) return;
     const page = updates.data;
-    client.setQueryData<ChatThreadData>(key, (old) => old && ({ ...old, messages: mergeChatMessages(old.messages, page.messages), cursor: Math.max(old.cursor, page.messages.at(-1)?.id ?? 0) }));
+    if (!page || !page.messages.length && !page.changed?.length) return;
+    client.setQueryData<ChatThreadData>(key, (old) => old && ({
+      ...old, messages: applyChatChanges(mergeChatMessages(old.messages, page.messages), page.changed),
+      cursor: Math.max(old.cursor, page.messages.at(-1)?.id ?? 0), rev: Math.max(old.rev, page.rev ?? 0),
+    }));
   }, [updates.data, client, account.serverUrl, account.profileId, peer]);
   useEffect(() => {
     const ids = thread.data?.messages.map((message) => message.clientId) ?? [];

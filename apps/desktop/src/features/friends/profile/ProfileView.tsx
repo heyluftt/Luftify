@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { AlbumArt } from "../../../components/AlbumArt";
 import { t } from "../../../i18n";
 import { useOwnPresence } from "../rows/ownPresence";
-import { accentColor, nameAttrs, profileLook } from "../appearance";
+import { accentColor, profileLook } from "../appearance";
 import type { FriendEntry, FriendsControls } from "../friendsTypes";
 import { ProfileBanner } from "../ProfileBanner";
 import { ProfileSong } from "../ProfileSong";
@@ -16,6 +16,7 @@ import { RecentTracks } from "../rows/RecentTracks";
 import { activityOf, presenceStatus } from "./friendStatus";
 import { friendsSince } from "./friendsTime";
 import { ListeningNumbers } from "./ListeningNumbers";
+import { ProfileName } from "./ProfileName";
 import { ProfileTrophies } from "./ProfileTrophies";
 import { useModalDialog } from "./useModalDialog";
 
@@ -59,7 +60,7 @@ export function ProfileView({ entry: given, own, sharing = false, controls, offl
             color={look.color} motion={look.avatarMedia} animate />{!own && <i />}
         </span>
         <div className="profile-view-copy">
-          <h2 id={title}><span className="profile-name" {...nameAttrs(look, profile.displayName)}>{profile.displayName}</span></h2>
+          <h2 id={title}><ProfileName look={look} name={profile.displayName} /></h2>
           <RoleBadges roles={profile.roles} badges={profile.badges} quests={profile.achievements} shown={profile.style?.shownBadges} size="md" />
           {profile.bio && <p>{look.emoji && <span className="profile-emoji">{look.emoji}</span>}{profile.bio}</p>}
           <small>

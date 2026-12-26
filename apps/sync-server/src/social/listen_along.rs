@@ -37,6 +37,10 @@ impl Store {
             // Listening along, for both sides.
             self.unlock(me, "along").await?;
             self.unlock(friend, "host").await?;
+            if presence.is_playing {
+                self.count_shared(me).await?;
+                self.count_shared(friend).await?;
+            }
         } else if !presence.online || !shared.share_listening {
             self.stop_listening_along(me, friend).await;
         }

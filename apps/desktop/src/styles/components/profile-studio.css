@@ -31,8 +31,5 @@
   width: var(--sp-5); height: var(--sp-5); border-radius: 50%; background: var(--profile-accent, var(--accent)); color: var(--profile-on-accent); box-shadow: var(--shadow-1);
 }
 .look-choice[data-locked] .look-choice-mark { background: var(--raised); color: var(--text-2); }
-/* Pause continuous artwork only, never entrance animations or uploaded stills. */
-.look-choice:not([aria-checked="true"]):not(:hover):not(:focus-visible) .banner-effect > i,
-.look-choice:not([aria-checked="true"]):not(:hover):not(:focus-visible) .banner-effect > i::after { animation-play-state: paused; }
-.look-choice[data-locked] { opacity: .6; }
+.look-choice[data-locked] { opacity: .78; }
 .look-choice:focus-visible, .look-dots > button:focus-visible, .look-gradients > button:focus-visible { outline: 2px solid var(--text); outline-offset: var(--sp-1); }

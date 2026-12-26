@@ -1,3 +1,14 @@
+# 0.1.50
+
+- Messages redesigned
+- Reply, react, edit and delete messages
+- Shows when someone is typing
+- Drafts are kept
+- 14 new achievements with rewards
+- New frames, name and background effects, old ones reworked
+- Achievements as coins you can push around in the profile
+- Glass: new logo
+
 # 0.1.49
 
 - New theme Glass, replaces Deep Sea

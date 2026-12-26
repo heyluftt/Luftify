@@ -1,4 +1,6 @@
 import { useEffect, useId, useState } from "react";
+import { GlassBrandMark } from "../../features/fx/brand/GlassBrandMark";
+import { fxAvailable } from "../../features/fx/engine";
 import { AerisBrandMark } from "../../features/theme/aeris/AerisBrandMark";
 import { PixelpopBrandMark } from "../../features/theme/pixelpop/PixelpopBrandMark";
 import { ModularBrandMark } from "../../features/theme/modular/ModularBrandMark";
@@ -7,8 +9,19 @@ import { CelestialMarks } from "./brand/CelestialMarks";
 import { MaterialMarks } from "./brand/MaterialMarks";
 import { OrganicMarks } from "./brand/OrganicMarks";
 
-/** Theme sculptures with CSS motion; background tabs freeze every detail. */
+const wearsGlass = () => document.documentElement.dataset.theme === "luft.glass";
+
 export function SidebarBrandMark() {
+  const [glass, setGlass] = useState(wearsGlass);
+  useEffect(() => {
+    const observer = new MutationObserver(() => setGlass(wearsGlass()));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
+  return glass && fxAvailable() ? <GlassBrandMark /> : <DrawnBrandMark />;
+}
+
+function DrawnBrandMark() {
   const id = `brand-${useId().replaceAll(":", "")}`;
   const paint = (name: string) => `url(#${id}-${name})`;
   const [hidden, setHidden] = useState(() => document.hidden);

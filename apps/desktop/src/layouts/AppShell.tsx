@@ -15,7 +15,6 @@ import { LocalPlayer, type LocalPlayerHandle } from "../features/local-music/Loc
 import { useLocalPlayback } from "../features/local-music/localMusic";
 import { localVolumeAdjustment } from "../features/local-music/localVolume";
 import { CommandPalette } from "../features/command-palette/CommandPalette";
-import { NameEffectDefs } from "../features/friends/profile/NameEffectDefs";
 import { RecapStoryHost } from "../features/recap/RecapStoryHost";
 import { QueuePanel } from "../features/queue/QueuePanel";
 import { resyncPlayback } from "../features/playback/playbackEvents";
@@ -268,7 +267,6 @@ export function AppShell() {
       <QueuePanel />
       <RecentPanel />
       <CommandPalette />
-      <NameEffectDefs />
       <RecapStoryHost />
       <StartFlow />
       {confirmClose && <CloseConfirmDialog onAnswer={answerClose} />}

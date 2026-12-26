@@ -8,17 +8,14 @@ import { linkQuery } from "../links/linkLookup";
 import type { SpotifyLink } from "../links/spotifyLink";
 import { usePlaybackActions } from "../playback/usePlayback";
 import { searchEntityPath } from "../search/useSearchHitActions";
-
-const KIND_KEY = {
-  track: "search.kind.track", album: "search.kind.album", artist: "search.kind.artist", playlist: "search.kind.playlist",
-} as const;
+import { LINK_KIND } from "./chatPreview";
 
 /** A Spotify link in a message, shown as what it points to: play it or open its page in Luftify. */
 export function ChatLinkCard({ link }: { link: SpotifyLink }) {
   const navigate = useNavigate();
   const { playUri } = usePlaybackActions();
   const target = useQuery(linkQuery(link)).data;
-  const kind = t(KIND_KEY[link.kind]);
+  const kind = t(LINK_KIND[link.kind]);
   const title = target?.kind === "track" ? target.track.title : target?.kind === "entity" ? target.entry.name : kind;
   const detail = target?.kind === "track" ? target.track.creators.map((creator) => creator.name).join(", ")
     : target?.kind === "entity" ? target.entry.subtitle : undefined;

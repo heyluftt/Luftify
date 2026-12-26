@@ -3,7 +3,8 @@ import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from "re
 import { Link } from "react-router-dom";
 import { AlbumArt } from "../../../components/AlbumArt";
 import { t } from "../../../i18n";
-import { accentColor, nameAttrs, profileLook } from "../appearance";
+import { accentColor, profileLook } from "../appearance";
+import { ProfileName } from "../profile/ProfileName";
 import { Fold } from "../Fold";
 import type { FriendEntry, FriendsControls, SocialProfile } from "../friendsTypes";
 import { ListenAlongButton } from "../listen-along/ListenAlongButton";
@@ -85,7 +86,7 @@ export function FriendRow({ friend: given, me, group, section, index, open, comp
           </span>
           <span className="friend-who-copy">
             <span className="friend-who-name">
-              <strong className="profile-name" {...nameAttrs(look, profile.displayName)}>{profile.displayName}</strong>
+              <ProfileName as="strong" look={look} name={profile.displayName} />
               {!small && <RoleBadges roles={profile.roles} badges={profile.badges} quests={profile.achievements} shown={profile.style?.shownBadges} {...(open ? {} : { limit: 2 })} />}
               {friend.listeningHidden && <EyeOff size={13} aria-label={t("friends.listeningHidden")} />}
             </span>

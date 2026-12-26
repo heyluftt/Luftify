@@ -5,7 +5,7 @@ import { t } from "../../../i18n";
 import { usePlayerStore } from "../../../stores/playerStore";
 import { sharedTrack } from "../../listen-together/roomQueueBatch";
 import { ACHIEVEMENTS } from "../achievements/achievements";
-import { accentColor, nameAttrs, profileLook } from "../appearance";
+import { accentColor, profileLook } from "../appearance";
 import { Fold } from "../Fold";
 import { FriendsOwnerPanel } from "../FriendsOwnerPanel";
 import type { FriendsControls, SocialProfile, SocialSnapshot } from "../friendsTypes";
@@ -14,6 +14,7 @@ import { ProfileBanner } from "../ProfileBanner";
 import { RoleAvatar, RoleBadges } from "../RoleBadge";
 import { mainRole, managesRoles } from "../roles";
 import { trackArtists, trackTitle } from "../rows/NowCard";
+import { ProfileName } from "../profile/ProfileName";
 import { FriendCode } from "./FriendCode";
 import { Medals } from "./Medals";
 import { ProfileStudio } from "./ProfileStudio";
@@ -65,7 +66,7 @@ export function OwnBar({ snapshot, controls, offline, panel, onPanel, focusId, o
           color={look.color} motion={look.avatarMedia} animate /><i />
       </button>
       <div className="me-id">
-        <h2 id="me-bar-name"><span className="profile-name" {...nameAttrs(look, shown.displayName)}>{shown.displayName}</span>
+        <h2 id="me-bar-name"><ProfileName look={look} name={shown.displayName} />
           <RoleBadges roles={shown.roles} badges={shown.badges} quests={shown.achievements} shown={shown.style?.shownBadges} size="md" limit={4} />
         </h2>
         {shown.bio ? <p className="me-bio">{look.emoji && <span className="profile-emoji">{look.emoji}</span>}{shown.bio}</p>

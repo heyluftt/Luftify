@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { seeded } from "../frames/frameGeometry";
+import { seeded } from "../seeded";
 
 type Tower = { x: number; w: number; h: number; roof: number };
 function skyline(seed: number, count: number, height: [number, number]): Tower[] {

@@ -23,10 +23,14 @@ pub struct Store {
     /// newest first
     pub(super) recent: Mutex<HashMap<String, VecDeque<RecentTrack>>>,
     pub(super) clocks: Mutex<HashMap<String, super::listening::ListenClock>>,
+    /// zeit mit freunden: zuletzt gemeldet, noch nicht geschrieben
+    pub(super) shared_clocks: Mutex<HashMap<String, (i64, i64)>>,
     /// Profile media files (media.rs), next to the database on the same volume.
     pub(super) media_dir: PathBuf,
     /// Who listens along with whom: friend → follower → last ask. In memory only.
     pub(super) listeners: Mutex<HashMap<String, HashMap<String, i64>>>,
+    /// wer wem gerade schreibt: (von, an) → zuletzt
+    pub(super) typing: Mutex<HashMap<(String, String), i64>>,
     /// App version of each running session, for Luft only. In memory only.
     pub(super) versions: Mutex<HashMap<String, String>>,
     /// The database file, for its size and backups; none in tests.
@@ -76,11 +80,13 @@ impl Store {
         Ok(Self {
             recent: Mutex::new(super::listening::load_recent(&pool).await?),
             clocks: Mutex::new(HashMap::new()),
+            shared_clocks: Mutex::new(HashMap::new()),
             pool,
             mutations: Mutex::new(()),
             presence: Mutex::new(HashMap::new()),
             media_dir,
             listeners: Mutex::new(HashMap::new()),
+            typing: Mutex::new(HashMap::new()),
             versions: Mutex::new(HashMap::new()),
             database_path: None,
             started_at_ms: server_now_ms(),
@@ -146,6 +152,12 @@ async fn migrate(pool: &SqlitePool) -> Result<(), sqlx::Error> {
         ("profiles", "listen_day", "INTEGER"),
         ("profiles", "listen_streak", "INTEGER NOT NULL DEFAULT 0"),
         ("profiles", "name_changed_at", "INTEGER"),
+        ("profiles", "longest_ms", "INTEGER NOT NULL DEFAULT 0"),
+        ("profiles", "shared_ms", "INTEGER NOT NULL DEFAULT 0"),
+        ("chat_messages", "reply_to", "INTEGER"),
+        ("chat_messages", "edited_at", "INTEGER"),
+        ("chat_messages", "deleted_at", "INTEGER"),
+        ("chat_messages", "rev", "INTEGER NOT NULL DEFAULT 0"),
     ] {
         let columns: Vec<String> =
             sqlx::query_scalar(&format!("SELECT name FROM pragma_table_info('{table}')"))
@@ -158,6 +170,9 @@ async fn migrate(pool: &SqlitePool) -> Result<(), sqlx::Error> {
         }
     }
     sqlx::raw_sql("CREATE INDEX IF NOT EXISTS profiles_recovery ON profiles(recovery_hash)")
+        .execute(pool)
+        .await?;
+    sqlx::raw_sql("CREATE INDEX IF NOT EXISTS chat_rev ON chat_messages(a,b,rev); CREATE INDEX IF NOT EXISTS chat_rev_all ON chat_messages(rev)")
         .execute(pool)
         .await?;
     Ok(())
@@ -231,6 +246,10 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 );
 CREATE INDEX IF NOT EXISTS chat_pair ON chat_messages(a,b,id);
 CREATE INDEX IF NOT EXISTS chat_sender_time ON chat_messages(sender,created_at);
+CREATE TABLE IF NOT EXISTS chat_reactions (
+ message_id INTEGER NOT NULL REFERENCES chat_messages(id), profile_id TEXT NOT NULL REFERENCES profiles(id),
+ emoji TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(message_id, profile_id)
+);
 CREATE TABLE IF NOT EXISTS chat_reads (
  profile_id TEXT NOT NULL REFERENCES profiles(id), peer_id TEXT NOT NULL REFERENCES profiles(id),
  last_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(profile_id,peer_id)

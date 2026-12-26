@@ -10,16 +10,17 @@ export type ProfileBanner = (typeof PROFILE_BANNERS)[number];
 // alte bleiben auf profilen, die sie tragen
 export const OFFERED_BANNERS: readonly string[] = ["cover", "aurora", "sunset", "nebula", "midnight"];
 /** Mirrors PROFILE_FRAMES, PROFILE_EFFECTS and PROFILE_EMOJIS; "" is the default. */
-export const PROFILE_FRAMES = ["", "none", "accent", "glow", "ember", "volt", "pulse", "wave", "orbit", "comet", "aurum", "record"] as const;
+export const PROFILE_FRAMES = ["", "none", "accent", "glow", "ember", "volt", "pulse", "wave", "orbit", "comet", "aurum", "record",
+  "glass", "bearing", "mercury", "eclipse", "horizon", "kintsugi"] as const;
 // nicht mehr im angebot
 const FRAME_NOW: Record<string, string> = { prism: "glow", vinyl: "ember" };
 export const shownFrame = <T extends string | undefined>(frame: T) => (frame && FRAME_NOW[frame]) || frame;
-export const PROFILE_NAME_EFFECTS = ["", "shine", "glow", "rainbow", "fire", "ice", "glitch", "gold"] as const;
+export const PROFILE_NAME_EFFECTS = ["", "shine", "glow", "rainbow", "fire", "ice", "glitch", "gold", "chrome", "neon", "holo", "magma"] as const;
 // bringen eigene farben mit
-const OWN_PALETTE = new Set(["rainbow", "fire", "ice", "gold"]);
+const OWN_PALETTE = new Set(["rainbow", "fire", "ice", "gold", "holo", "magma"]);
 export const usesNameColors = (effect: string | undefined) => !effect || !OWN_PALETTE.has(effect);
 export const nameEffectLabel = (effect: string) => `profileLook.effect.${effect || "none"}` as MessageKey;
-export const PROFILE_EFFECTS = ["", "stars", "sparkle", "waves", "veil", "lights", "petals"] as const;
+export const PROFILE_EFFECTS = ["", "stars", "sparkle", "waves", "veil", "lights", "petals", "rain", "spheres", "smoke", "silk"] as const;
 export const PROFILE_EMOJIS = ["🎧", "🎶", "🔥", "✨", "💜", "💙", "🖤", "🌙", "☀️", "🌊", "🌸", "🍀",
   "☕", "🎮", "📚", "💤", "🚗", "🏋️", "🎉", "😎", "🥲", "🤍", "⚡", "🌈"] as const;
 export const frameLabel = (frame: string) => `appearance.frame.${frame || "role"}` as MessageKey;
@@ -63,23 +64,19 @@ export function profileLook(profile: Pick<SocialProfile, "style" | "favorite">) 
 export const accentColor = (color: string | null | undefined): CSSProperties | undefined =>
   color && isHex(color) ? { "--profile-accent": color, "--profile-on-accent": profileInk(color) } as CSSProperties : undefined;
 
-/** Attributes for the profile name: the gradient switch and where it starts and runs to. */
-const COPIED = new Set(["glow", "fire", "ice", "glitch"]);
+export type ProfileLook = ReturnType<typeof profileLook>;
 
-/** `text` is the shown name; some effects draw it a second time. */
-export function nameAttrs(look: Pick<ReturnType<typeof profileLook>, "nameGradient" | "nameColor" | "nameFrom" | "nameEffect"> & { color?: string | undefined; accent?: string | undefined }, text?: string) {
-  const effect = look.nameEffect;
-  const tinted = look.nameGradient && usesNameColors(effect);
-  const from = look.nameFrom ?? look.color ?? ACCENT_HEX[look.accent ?? "sky"] ?? ACCENT_HEX.sky!;
-  const colors = {
-    "--name-to": look.nameColor ?? matchingNameColor(from),
-    ...(look.nameFrom ? { "--name-start": look.nameFrom } : {}),
-  };
+export function nameColors(look: Pick<ProfileLook, "nameGradient" | "nameColor" | "nameFrom" | "nameEffect" | "color" | "accent">) {
+  const own = look.nameGradient && usesNameColors(look.nameEffect);
+  const base = look.color ?? ACCENT_HEX[look.accent ?? "sky"] ?? ACCENT_HEX.sky!;
+  const from = own ? look.nameFrom ?? base : base;
+  return { own, from, to: (own ? look.nameColor : undefined) ?? matchingNameColor(from) };
+}
+
+export function nameAttrs(look: Parameters<typeof nameColors>[0]) {
+  if (!look.nameGradient) return {};
   return {
-    "data-gradient": (tinted && !effect) || undefined,
-    "data-effect": effect,
-    "data-text": effect && COPIED.has(effect) ? text : undefined,
-    "data-tinted": (tinted && Boolean(effect)) || undefined,
-    style: tinted ? colors as CSSProperties : undefined,
+    "data-gradient": true,
+    style: { "--name-to": nameColors(look).to, ...(look.nameFrom ? { "--name-start": look.nameFrom } : {}) } as CSSProperties,
   };
 }

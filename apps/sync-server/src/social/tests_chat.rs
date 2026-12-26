@@ -7,6 +7,7 @@ fn send(body: &str) -> ChatSend {
     ChatSend {
         client_id: Uuid::new_v4().to_string(),
         body: body.into(),
+        reply_to: None,
     }
 }
 
@@ -145,6 +146,7 @@ async fn pagination_returns_contiguous_ordered_pages_in_both_directions() {
             Cursor {
                 before: Some(newest.messages[0].id),
                 after: None,
+                since: None,
             },
         )
         .await
@@ -158,6 +160,7 @@ async fn pagination_returns_contiguous_ordered_pages_in_both_directions() {
             Cursor {
                 before: None,
                 after: Some(0),
+                since: None,
             },
         )
         .await
@@ -172,6 +175,7 @@ async fn pagination_returns_contiguous_ordered_pages_in_both_directions() {
             Cursor {
                 before: None,
                 after: Some(catchup.messages[49].id),
+                since: None,
             },
         )
         .await
@@ -186,7 +190,8 @@ async fn pagination_returns_contiguous_ordered_pages_in_both_directions() {
                 a,
                 Cursor {
                     before: Some(1),
-                    after: Some(1)
+                    after: Some(1),
+                    since: None,
                 }
             )
             .await
@@ -219,4 +224,59 @@ async fn invalid_text_and_spam_are_rejected_but_retries_are_free() {
         "limitReached"
     );
     assert_eq!(store.chat_send(a, b, input).await.unwrap().id, original.id);
+}
+
+#[tokio::test]
+async fn answers_reactions_edits_and_deletes_reach_the_other_side() {
+    let store = Store::memory().await;
+    let one = user(&store, "One").await;
+    let two = user(&store, "Two").await;
+    befriend(&store, &one, &two).await;
+    let a = &one.snapshot.me.id;
+    let b = &two.snapshot.me.id;
+    let first = store.chat_send(a, b, send("Kennst du den Song?")).await.unwrap();
+    let answer = store.chat_send(b, a, ChatSend { reply_to: Some(first.id), ..send("Ja!") }).await.unwrap();
+    assert_eq!(answer.reply_to.as_ref().map(|quote| quote.body.as_str()), Some("Kennst du den Song?"));
+    let page = store.chat_page(a, b, Cursor::default()).await.unwrap();
+    assert_eq!((page.messages.len(), page.rev, page.changed.len()), (2, 0, 0));
+
+    let liked = store.chat_react(b, a, first.id, Some("🔥")).await.unwrap();
+    assert_eq!(liked.reactions.len(), 1);
+    assert_eq!(store.chat_react(b, a, first.id, Some("ok")).await.unwrap_err().code, "invalidMessage");
+    assert_eq!(store.chat_edit(b, a, first.id, "Nicht meins").await.unwrap_err().code, "notYours");
+    let edited = store.chat_edit(a, b, first.id, "Kennst du das Lied?").await.unwrap();
+    assert!(edited.edited_at_ms.is_some());
+
+    let news = store.chat_page(b, a, Cursor { before: None, after: Some(answer.id), since: Some(0) }).await.unwrap();
+    assert!(news.messages.is_empty());
+    assert_eq!(news.changed.len(), 1);
+    assert_eq!((news.changed[0].body.as_str(), news.changed[0].reactions.len()), ("Kennst du das Lied?", 1));
+    let quiet = store.chat_page(b, a, Cursor { before: None, after: Some(answer.id), since: Some(news.rev) }).await.unwrap();
+    assert!(quiet.changed.is_empty());
+
+    assert_eq!(store.chat_delete(a, b, answer.id).await.unwrap_err().code, "notYours");
+    store.chat_delete(b, a, answer.id).await.unwrap();
+    let after = store.chat_page(a, b, Cursor { before: None, after: None, since: Some(news.rev) }).await.unwrap();
+    assert_eq!(after.messages.len(), 1);
+    assert!(after.changed.iter().any(|message| message.id == answer.id && message.deleted && message.body.is_empty()));
+    let chat = store.chat_inbox(a).await.unwrap().into_iter().find(|chat| chat.profile.id == *b).unwrap();
+    assert_eq!((chat.unread, chat.last_message.map(|message| message.id)), (0, Some(first.id)));
+    assert!(store.chat_react(a, b, answer.id, Some("👍")).await.is_err());
+}
+
+#[tokio::test]
+async fn typing_shows_for_the_friend_until_the_message_is_sent() {
+    let store = Store::memory().await;
+    let one = user(&store, "One").await;
+    let two = user(&store, "Two").await;
+    befriend(&store, &one, &two).await;
+    let a = &one.snapshot.me.id;
+    let b = &two.snapshot.me.id;
+    let typing = |inbox: Vec<luft_listen_together::chat::ChatConversation>| inbox[0].typing;
+    assert!(store.chat_typing(a, b).await.unwrap());
+    assert!(!store.chat_typing(a, b).await.unwrap(), "no second push right away");
+    assert!(typing(store.chat_inbox(b).await.unwrap()));
+    assert!(!typing(store.chat_inbox(a).await.unwrap()));
+    store.chat_send(a, b, send("Fertig")).await.unwrap();
+    assert!(!typing(store.chat_inbox(b).await.unwrap()));
 }

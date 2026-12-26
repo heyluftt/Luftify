@@ -33,6 +33,20 @@ async fn listening_counts_towards_stats_achievements_and_the_record_frame() {
     assert_eq!(store.action(id, SocialAction::SetStyle { style: Some(named("fire")) }).await.unwrap_err().code, "invalidStyle");
     store.action(id, SocialAction::SetStyle { style: Some(record) }).await.unwrap();
 
+    // marathon, duett und ihre belohnungen
+    let duet = ProfileStyle { accent: "rose".into(), frame: "mercury".into(), ..Default::default() };
+    let rainy = ProfileStyle { accent: "rose".into(), effect: "rain".into(), ..Default::default() };
+    assert_eq!(store.action(id, SocialAction::SetStyle { style: Some(duet.clone()) }).await.unwrap_err().code, "invalidStyle");
+    assert_eq!(store.action(id, SocialAction::SetStyle { style: Some(rainy) }).await.unwrap_err().code, "invalidStyle");
+    store.write_run(id, 3 * 60 * 60_000).await.unwrap();
+    store.write_run(id, 60_000).await.unwrap();
+    store.write_shared(id, 10 * 60 * 60_000).await.unwrap();
+    let far = store.snapshot(id).await.unwrap();
+    for reached in ["marathon", "duet", "listen_50"] {
+        assert!(far.me.achievements.iter().any(|known| known == reached), "{reached}");
+    }
+    store.action(id, SocialAction::SetStyle { style: Some(duet) }).await.unwrap();
+
     // freunde nur mit freigabe
     let friend = &two.snapshot.me.id;
     assert!(store.snapshot(friend).await.unwrap().friends[0].stats.is_none());

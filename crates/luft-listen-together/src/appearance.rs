@@ -9,10 +9,11 @@ pub const PROFILE_ACCENTS: [&str; 8] = ["sky", "violet", "rose", "amber", "mint"
 pub const PROFILE_BANNERS: [&str; 9] = ["aurora", "sunset", "ocean", "nebula", "mono", "cover", "midnight", "candy", "city"];
 /// Avatar ring; empty keeps the role's ring. New keys only at the end:
 /// older apps show unknown ones as no ring.
-pub const PROFILE_FRAMES: [&str; 14] = ["", "accent", "glow", "none", "prism", "orbit", "aurum", "pulse", "vinyl", "wave", "comet", "record", "ember", "volt"];
-pub const PROFILE_NAME_EFFECTS: [&str; 8] = ["", "shine", "glow", "rainbow", "fire", "ice", "glitch", "gold"];
+pub const PROFILE_FRAMES: [&str; 20] = ["", "accent", "glow", "none", "prism", "orbit", "aurum", "pulse", "vinyl", "wave", "comet", "record", "ember", "volt",
+    "glass", "bearing", "mercury", "eclipse", "horizon", "kintsugi"];
+pub const PROFILE_NAME_EFFECTS: [&str; 12] = ["", "shine", "glow", "rainbow", "fire", "ice", "glitch", "gold", "chrome", "neon", "holo", "magma"];
 /// A calm animated layer over the banner; unknown keys show nothing in older apps.
-pub const PROFILE_EFFECTS: [&str; 7] = ["", "stars", "sparkle", "waves", "veil", "lights", "petals"];
+pub const PROFILE_EFFECTS: [&str; 11] = ["", "stars", "sparkle", "waves", "veil", "lights", "petals", "rain", "spheres", "smoke", "silk"];
 /// The emoji in front of the status line.
 pub const PROFILE_EMOJIS: [&str; 24] = [
     "🎧", "🎶", "🔥", "✨", "💜", "💙", "🖤", "🌙", "☀️", "🌊", "🌸", "🍀",

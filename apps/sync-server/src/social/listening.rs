@@ -15,6 +15,8 @@ const DAY_MS: i64 = 24 * 60 * 60_000;
 const GAP_MS: i64 = 40_000;
 const COUNT_SONG_AFTER_MS: i64 = 30_000;
 const WRITE_EVERY_MS: i64 = 60_000;
+// so lange darf eine pause sein, ohne den marathon zu beenden
+const BREAK_MS: i64 = 5 * 60_000;
 pub(super) const RECENT_TTL_MS: i64 = 7 * DAY_MS;
 
 #[derive(Default)]
@@ -24,6 +26,7 @@ pub(super) struct ListenClock {
     song_ms: i64,
     counted: bool,
     unwritten_ms: i64,
+    run_ms: i64,
 }
 
 pub(super) fn stats(row: &SqliteRow) -> ListeningStats {
@@ -68,13 +71,18 @@ impl Store {
         let now = server_now_ms();
         let mut clocks = self.clocks.lock().await;
         let Some(uri) = uri else {
-            let rest = clocks.remove(me).map_or(0, |clock| clock.unwritten_ms);
+            let Some(clock) = clocks.get_mut(me) else { return Ok(()) };
+            let rest = std::mem::take(&mut clock.unwritten_ms);
+            clock.uri.clear();
+            if now - clock.last_at > BREAK_MS { clocks.remove(me); }
             drop(clocks);
             return if rest > 0 { self.write_listening(me, rest, 0, now).await } else { Ok(()) };
         };
         let clock = clocks.entry(me.to_owned()).or_insert_with(|| ListenClock { last_at: now, ..Default::default() });
         let gap = now - clock.last_at;
-        let step = if (0..=GAP_MS).contains(&gap) { gap } else { 0 };
+        let step = if !clock.uri.is_empty() && (0..=GAP_MS).contains(&gap) { gap } else { 0 };
+        if gap > BREAK_MS { clock.run_ms = 0; }
+        clock.run_ms += step;
         clock.last_at = now;
         if clock.uri != uri {
             clock.uri = uri.to_owned();
@@ -89,8 +97,35 @@ impl Store {
             return Ok(());
         }
         let ms = std::mem::take(&mut clock.unwritten_ms);
+        let run = clock.run_ms;
         drop(clocks);
+        self.write_run(me, run).await?;
         self.write_listening(me, ms, u32::from(song), now).await
+    }
+
+    pub(super) async fn write_run(&self, me: &str, ms: i64) -> ApiResult<()> {
+        sqlx::query("UPDATE profiles SET longest_ms = ? WHERE id = ? AND longest_ms < ?").bind(ms).bind(me).bind(ms).execute(&self.pool).await?;
+        Ok(())
+    }
+
+    /// Raum und Mithören können sich überschneiden
+    pub(super) async fn count_shared(&self, me: &str) -> ApiResult<()> {
+        let now = server_now_ms();
+        let mut clocks = self.shared_clocks.lock().await;
+        if clocks.len() > 512 { clocks.retain(|id, (at, _)| id == me || now - *at < BREAK_MS); }
+        let (at, unwritten) = clocks.entry(me.to_owned()).or_insert((now, 0));
+        let gap = now - *at;
+        *at = now;
+        if (0..=GAP_MS).contains(&gap) { *unwritten += gap; }
+        if *unwritten < WRITE_EVERY_MS { return Ok(()); }
+        let ms = std::mem::take(unwritten);
+        drop(clocks);
+        self.write_shared(me, ms).await
+    }
+
+    pub(super) async fn write_shared(&self, me: &str, ms: i64) -> ApiResult<()> {
+        sqlx::query("UPDATE profiles SET shared_ms = shared_ms + ? WHERE id = ?").bind(ms).bind(me).execute(&self.pool).await?;
+        Ok(())
     }
 
     pub(super) async fn write_listening(&self, me: &str, ms: i64, songs: u32, now: i64) -> ApiResult<()> {
