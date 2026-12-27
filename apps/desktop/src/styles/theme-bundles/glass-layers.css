@@ -1,5 +1,5 @@
 /* dickes glas: mitte matt, am rand bricht es (GlassLens.tsx) */
-:root[data-theme="luft.glass"] :is(.track-actions-menu, .settings-select-menu, .audio-quick-settings, .command-palette, .ds-dialog, .close-confirm, .app-notice) {
+:root[data-theme="luft.glass"] :is(.track-actions-menu, .settings-select-menu, .audio-quick-settings, .command-palette, .ds-dialog, .close-confirm, .app-notice, .update-notice, .notice-center-panel) {
   border-color: transparent;
   background:
     linear-gradient(160deg, rgb(255 255 255 / 14%), rgb(255 255 255 / 2%) 38%, rgb(255 255 255 / 6%)),

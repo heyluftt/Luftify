@@ -1,15 +1,13 @@
 import type { CSSProperties } from "react";
 import { appLanguage, t, type MessageKey } from "../../../i18n";
-import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_INFO, achievementHint, achievementName, rewardOf, type Reward } from "../achievements/achievements";
+import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_INFO, achievementHint, achievementName, rewardOf } from "../achievements/achievements";
 import { MedalCoin } from "../achievements/MedalCoin";
 import { RewardPreview } from "../achievements/RewardPreview";
-import { effectLabel, frameLabel, nameEffectLabel } from "../appearance";
+import { rewardText } from "../achievements/rewardText";
 import type { SocialSnapshot } from "../friendsTypes";
 import { ListeningNumbers } from "../profile/ListeningNumbers";
 
 const dateFormat = () => new Intl.DateTimeFormat(appLanguage() === "en" ? "en-GB" : "de-DE", { day: "numeric", month: "short", year: "numeric" });
-const rewardText = ({ kind, key }: Reward) => kind === "frame" ? t("achievements.frame", { name: t(frameLabel(key)) })
-  : kind === "effect" ? t("achievements.effect", { name: t(effectLabel(key)) }) : t("achievements.nameEffect", { name: t(nameEffectLabel(key)) });
 
 export function Medals({ snapshot }: { snapshot: SocialSnapshot }) {
   const states = new Map((snapshot.achievementProgress ?? []).map((state) => [state.id, state]));

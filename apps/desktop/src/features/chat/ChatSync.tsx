@@ -5,8 +5,9 @@ import { useLocation } from "react-router-dom";
 import { t } from "../../i18n";
 import { desktopApi } from "../../services/desktopApi";
 import { useFriends } from "../friends/useFriends";
+import { noticePerson } from "../notices/noticeDiff";
 import { allowsNotice } from "../notices/noticePrefs";
-import { acknowledgeNotice, dismissNotice, pushNotice, retireNotice, useNotices } from "../notices/noticeStore";
+import { acknowledgeNotice, dismissNotice, pushNotice, retireNotice, useNotices, type AppNotice } from "../notices/noticeStore";
 import { chatKey, inboxKey, threadKey, type ChatAccount, type ChatMessage } from "./chatApi";
 import { mergeChatMessages, type ChatThreadData } from "./chatMessages";
 import { messagePreview } from "./chatPreview";
@@ -30,7 +31,8 @@ export function ChatSync() {
     previousScope.current = scope;
     useChatDrafts.getState().clear();
     client.removeQueries({ predicate: (query) => query.queryKey[0] === "chat" && JSON.stringify(query.queryKey.slice(1, 3)) !== scope });
-    useNotices.setState((state) => ({ notices: state.notices.filter((entry) => entry.kind !== "chat"), history: state.history.filter((entry) => entry.kind !== "chat") }));
+    const mine = (entry: AppNotice) => entry.kind !== "chat" || entry.id.startsWith(`chat:${scope}:`);
+    useNotices.setState((state) => ({ notices: state.notices.filter(mine), history: state.history.filter(mine) }));
   }, [scope, client]);
   // The server announces a changed conversation over the live connection: fetch it now.
   useEffect(() => {
@@ -57,8 +59,8 @@ export function ChatSync() {
       if (!allowsNotice(settings.data?.notifications, "chat") || (visible && path === `/messages/${chat.profile.id}`)) { dismissNotice(id); continue; }
       if (baseline || !message || message.senderId === account.profileId || message.id <= (previous.current.last.get(chat.profile.id) ?? 0)) continue;
       if (settings.data && allowsNotice(settings.data.notifications, "chat")) pushNotice({
-        id, kind: "chat", title: t("chat.notice", { name: chat.profile.displayName, text: messagePreview(message.body).slice(0, 100) }),
-        person: { name: chat.profile.displayName, avatarUri: chat.profile.avatarUri, roles: chat.profile.roles },
+        id, kind: "chat", title: chat.profile.displayName, text: messagePreview(message.body).slice(0, 160), count: chat.unread,
+        person: noticePerson(chat.profile), ask: { type: "chat", peer: chat.profile.id, through: message.id },
         action: { label: t("chat.open"), to: `/messages/${chat.profile.id}` },
       }, { quiet });
     }

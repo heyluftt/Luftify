@@ -1,3 +1,11 @@
+# 0.1.51
+
+- Notifications redesigned
+- Answer requests, invitations and messages right in the notice
+- Notifications are kept after a restart
+- Swipe notices away
+- Cover no longer jumps when opening a friend
+
 # 0.1.50
 
 - Messages redesigned

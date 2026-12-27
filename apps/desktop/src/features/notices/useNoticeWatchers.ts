@@ -11,6 +11,7 @@ import { REPORTS_QUERY_KEY, problemReportApi, type ProblemReportSummary } from "
 import { achievementChanges, friendChanges, reportChanges, roomChanges, type NoticeChanges } from "./noticeDiff";
 import { desktopApi } from "../../services/desktopApi";
 import { allowsNotice } from "./noticePrefs";
+import { claimNotices, settleNotices } from "./noticeHistory";
 import { pushNotice, retireNotice } from "./noticeStore";
 
 const REPORTS_EVERY_MS = 5 * 60_000;
@@ -43,11 +44,13 @@ export function useNoticeWatchers() {
   const lastFriends = useRef<SocialSnapshot | null>(null);
   useEffect(() => {
     if (!snapshot) return;
+    claimNotices(snapshot.me.id);
     // Invitations expire within minutes, so one already waiting at start still shows.
     const before = lastFriends.current ?? { ...snapshot, invitations: [] };
     apply(friendChanges(before, snapshot), path !== "/friends");
     // The first snapshot after start is the baseline: nothing old pops up.
     if (lastFriends.current) apply(achievementChanges(lastFriends.current, snapshot), true);
+    settleNotices(snapshot);
     lastFriends.current = snapshot;
   }, [snapshot]);
 

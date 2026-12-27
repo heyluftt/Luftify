@@ -142,7 +142,7 @@
   gap: var(--sp-1);
 }
 
-.topbar-history button {
+.topbar-history > button {
   display: grid;
   width: 32px;
   height: 32px;
@@ -152,11 +152,11 @@
   color: var(--text);
 }
 
-.topbar-history button:hover:not(:disabled) {
+.topbar-history > button:hover:not(:disabled) {
   background: var(--fill-2);
 }
 
-.topbar-history button:disabled {
+.topbar-history > button:disabled {
   opacity: .35;
 }
 

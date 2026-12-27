@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isTauri } from "@tauri-apps/api/core";
-import { MessageSquareWarning, X } from "lucide-react";
+import { MessageSquareWarning } from "lucide-react";
 import { useState } from "react";
 import { t } from "../../i18n";
 import { useFriends } from "../friends/useFriends";
+import { NoticeShell } from "../notices/NoticeShell";
 import { canReport, problemReportApi } from "./problemReportApi";
 import { ProblemReportDialog } from "./ProblemReportDialog";
 
@@ -29,12 +30,10 @@ export function CrashPrompt() {
     return <ProblemReportDialog initialMessage={t(hang ? "crash.messageHang" : "crash.message")}
       onClose={() => { setOpen(false); if (sent) dismiss(); }} onSent={() => setSent(true)} />;
   }
-  return <aside className="app-notice" data-kind="report" role="status">
-    <span className="app-notice-icon" aria-hidden="true"><MessageSquareWarning size={17} /></span>
-    <strong>{t(hang ? "crash.titleHang" : "crash.title")}</strong>
+  return <NoticeShell kind="report" onClose={dismiss} actions={() => <div className="notice-actions">
     <button type="button" className="secondary-button" onClick={() => setOpen(true)}>{t("report.title")}</button>
-    <button type="button" className="icon-button" onClick={dismiss} title={t("update.close")} aria-label={t("update.close")}>
-      <X size={15} aria-hidden="true" />
-    </button>
-  </aside>;
+  </div>}>
+    <span className="notice-face" data-symbol="" aria-hidden="true"><MessageSquareWarning size={18} /></span>
+    <span className="notice-copy"><strong><b>{t(hang ? "crash.titleHang" : "crash.title")}</b></strong></span>
+  </NoticeShell>;
 }

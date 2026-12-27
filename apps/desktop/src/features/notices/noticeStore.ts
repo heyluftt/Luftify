@@ -8,13 +8,23 @@ export interface NoticePerson {
   name: string;
   avatarUri?: string | null | undefined;
   roles?: SocialRole[] | undefined;
+  frame?: string | undefined;
+  accent?: string | undefined;
+  color?: string | undefined;
 }
+
+export type NoticeAsk = { type: "request" | "invite"; id: string } | { type: "chat"; peer: string; through: number };
 
 export interface AppNotice {
   /** Stable per event, so a repeat replaces instead of stacking. */
   id: string;
   kind: NoticeKind;
   title: string;
+  text?: string | undefined;
+  /** Unread messages in the conversation. */
+  count?: number | undefined;
+  coverUri?: string | undefined;
+  ask?: NoticeAsk | undefined;
   action?: { label: string; to: string } | undefined;
   /** Stays until this time (invitations) instead of fading after a few seconds. */
   untilMs?: number | undefined;
@@ -28,24 +38,24 @@ export interface NoticeEntry extends AppNotice {
   seen?: boolean | undefined;
 }
 
-const MAX_NOTICES = 4;
+const MAX_NOTICES = 3;
 const MAX_HISTORY = 40;
 
 interface NoticeState {
   /** The cards on screen. */
   notices: AppNotice[];
-  /** Everything since start, newest first, also what "Do not disturb" kept quiet. */
+  /** Newest first, also what "Do not disturb" kept quiet. */
   history: NoticeEntry[];
   readAtMs: number;
   /** `quiet` only adds it to the list. */
   push: (notice: AppNotice, options?: { quiet?: boolean }) => void;
   /** Closed by hand: the card goes, the list keeps it. */
   dismiss: (id: string) => void;
-  dismissAll: () => void;
   /** The event is over (request withdrawn, invitation gone): card goes, the list keeps it without its link. */
   retire: (id: string) => void;
   /** The card goes and the list entry stops counting as new; it stays in the list. */
   acknowledge: (id: string) => void;
+  remove: (id: string) => void;
   markRead: () => void;
   clearHistory: () => void;
 }
@@ -60,10 +70,9 @@ export const useNotices = create<NoticeState>((set) => ({
     history: [{ ...notice, atMs: Date.now() }, ...history.filter((entry) => entry.id !== notice.id)].slice(0, MAX_HISTORY),
   })),
   dismiss: (id) => set(({ notices }) => ({ notices: notices.filter((entry) => entry.id !== id) })),
-  dismissAll: () => set({ notices: [] }),
   retire: (id) => set(({ notices, history }) => ({
     notices: notices.filter((entry) => entry.id !== id),
-    history: history.map((entry) => entry.id === id ? { ...entry, action: undefined, untilMs: undefined } : entry),
+    history: history.map((entry) => entry.id === id ? { ...entry, action: undefined, ask: undefined, untilMs: undefined } : entry),
   })),
   acknowledge: (id) => set((state) => {
     const open = state.notices.some((entry) => entry.id === id);
@@ -74,6 +83,7 @@ export const useNotices = create<NoticeState>((set) => ({
       history: state.history.map((entry) => entry.id === id ? { ...entry, seen: true } : entry),
     };
   }),
+  remove: (id) => set(({ history }) => ({ history: history.filter((entry) => entry.id !== id) })),
   markRead: () => set({ readAtMs: Date.now() }),
   clearHistory: () => set({ history: [] }),
 }));

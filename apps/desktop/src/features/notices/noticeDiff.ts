@@ -2,13 +2,18 @@ import { t } from "../../i18n";
 import type { SocialProfile, SocialSnapshot } from "../friends/friendsTypes";
 import type { ListenTogetherStatus } from "../listen-together/listenTogetherTypes";
 import type { ProblemReportSummary } from "../problem-report/problemReportApi";
+import { profileLook } from "../friends/appearance";
 import type { AppNotice, NoticePerson } from "./noticeStore";
 import { achievementName, isAchievement } from "../friends/achievements/achievements";
 
 export interface NoticeChanges { push: AppNotice[]; dismiss: string[] }
 
 const none = (): NoticeChanges => ({ push: [], dismiss: [] });
-const person = (profile: SocialProfile): NoticePerson => ({ name: profile.displayName, avatarUri: profile.avatarUri, roles: profile.roles });
+export function noticePerson(profile: SocialProfile): NoticePerson {
+  const { frame, accent, color } = profileLook(profile);
+  return { name: profile.displayName, avatarUri: profile.avatarUri, roles: profile.roles, frame, accent, color };
+}
+const from = (profile: SocialProfile) => ({ person: noticePerson(profile), title: profile.displayName });
 
 /** What changed between two friends snapshots that is worth a notice. */
 export function friendChanges(before: SocialSnapshot, after: SocialSnapshot, now = Date.now()): NoticeChanges {
@@ -16,8 +21,7 @@ export function friendChanges(before: SocialSnapshot, after: SocialSnapshot, now
   const known = new Set(before.incomingRequests.map((request) => request.id));
   for (const request of after.incomingRequests) {
     if (!known.has(request.id)) changes.push.push({
-      id: `request-${request.id}`, kind: "friend", person: person(request.profile),
-      title: t("notice.request", { name: request.profile.displayName }),
+      id: `request-${request.id}`, kind: "friend", ...from(request.profile), text: t("notice.request"), ask: { type: "request", id: request.id },
       action: { label: t("notice.view"), to: "/friends" },
     });
   }
@@ -28,18 +32,17 @@ export function friendChanges(before: SocialSnapshot, after: SocialSnapshot, now
   const friends = new Set(before.friends.map((friend) => friend.profile.id));
   for (const friend of after.friends) {
     if (waiting.has(friend.profile.id) && !friends.has(friend.profile.id)) changes.push.push({
-      id: `accepted-${friend.profile.id}`, kind: "friend", person: person(friend.profile),
-      title: t("notice.accepted", { name: friend.profile.displayName }),
+      id: `accepted-${friend.profile.id}`, kind: "friend", ...from(friend.profile), text: t("notice.accepted"),
+      action: { label: t("notice.view"), to: "/friends" },
     });
   }
 
   const invited = new Set(before.invitations.map((invitation) => invitation.id));
   for (const invitation of after.invitations) {
-    const song = after.friends.find((friend) => friend.profile.id === invitation.from.id)?.presence?.track?.title;
+    const song = after.friends.find((friend) => friend.profile.id === invitation.from.id)?.presence?.track;
     if (!invited.has(invitation.id) && invitation.expiresAtMs > now) changes.push.push({
-      id: `invite-${invitation.id}`, kind: "invite", person: person(invitation.from),
-      title: song ? t("friends.invitationNoticeSong", { name: invitation.from.displayName, title: song })
-        : t("friends.invitationNotice", { name: invitation.from.displayName }),
+      id: `invite-${invitation.id}`, kind: "invite", ...from(invitation.from), coverUri: song?.coverUri ?? undefined, ask: { type: "invite", id: invitation.id },
+      text: song?.title ? t("friends.invitationNoticeSong", { title: song.title }) : t("friends.invitationNotice"),
       action: { label: t("friends.viewInvitation"), to: "/friends#invitations" },
       untilMs: invitation.expiresAtMs,
     });
@@ -50,8 +53,8 @@ export function friendChanges(before: SocialSnapshot, after: SocialSnapshot, now
   const shared = new Set((before.playlistShares ?? []).map((share) => share.id));
   for (const share of after.playlistShares ?? []) {
     if (!shared.has(share.id)) changes.push.push({
-      id: `playlist-${share.id}`, kind: "playlist", person: person(share.from),
-      title: t("playlists.sharedNotice", { name: share.from.displayName, playlist: share.playlist.name }),
+      id: `playlist-${share.id}`, kind: "playlist", ...from(share.from), coverUri: share.playlist.coverUri ?? undefined,
+      text: t("playlists.sharedNotice", { playlist: share.playlist.name }),
       action: { label: t("playlists.view"), to: "/friends#playlist-shares" },
     });
   }
@@ -62,7 +65,7 @@ export function friendChanges(before: SocialSnapshot, after: SocialSnapshot, now
   for (const id of after.listeners ?? []) {
     const profile = after.friends.find((friend) => friend.profile.id === id)?.profile;
     if (!listening.has(id) && profile) changes.push.push({
-      id: `along-${id}`, kind: "along", person: person(profile), title: t("listenAlong.notice", { name: profile.displayName }),
+      id: `along-${id}`, kind: "along", ...from(profile), text: t("listenAlong.notice"),
     });
   }
   return changes;
@@ -75,7 +78,7 @@ export function achievementChanges(before: SocialSnapshot, after: SocialSnapshot
   for (const id of after.me.achievements ?? []) {
     if (!known.has(id) && isAchievement(id)) changes.push.push({
       id: `achievement-${id}`, kind: "achievement",
-      title: t("achievements.unlocked", { name: t(achievementName(id)) }),
+      title: t(achievementName(id)), text: t("achievements.unlocked"),
       action: { label: t("notice.view"), to: "/friends#achievements" },
     });
   }
@@ -92,7 +95,7 @@ export function roomChanges(before: ListenTogetherStatus, after: ListenTogetherS
   if (before.role !== "host" && after.role === "host") {
     changes.push.push({ id: `host-${after.roomId}`, kind: "host", title: t("notice.youHost") });
   } else if (after.role === "guest" && after.hostName && before.hostName && after.hostName !== before.hostName) {
-    changes.push.push({ id: `host-${after.roomId}`, kind: "host", title: t("notice.newHost", { name: after.hostName }) });
+    changes.push.push({ id: `host-${after.roomId}`, kind: "host", title: after.hostName, text: t("notice.newHost") });
   }
   const others = (status: ListenTogetherStatus) => status.participants.filter((p) => p.id !== status.youId);
   const was = others(before);
@@ -102,10 +105,10 @@ export function roomChanges(before: ListenTogetherStatus, after: ListenTogetherS
     return { name, avatarUri: member?.avatarUri, roles: member?.roles };
   };
   for (const name of difference(now.map((p) => p.displayName), was.map((p) => p.displayName))) {
-    changes.push.push({ id: `joined-${after.roomId}-${name}`, kind: "room", person: face(now, name), title: t("notice.joined", { name }) });
+    changes.push.push({ id: `joined-${after.roomId}-${name}`, kind: "room", person: face(now, name), title: name, text: t("notice.joined") });
   }
   for (const name of difference(was.map((p) => p.displayName), now.map((p) => p.displayName))) {
-    changes.push.push({ id: `left-${after.roomId}-${name}`, kind: "room", person: face(was, name), title: t("notice.left", { name }) });
+    changes.push.push({ id: `left-${after.roomId}-${name}`, kind: "room", person: face(was, name), title: name, text: t("notice.left") });
   }
   return changes;
 }
@@ -117,7 +120,7 @@ export function reportChanges(before: ProblemReportSummary[], after: ProblemRepo
   for (const report of after) {
     if (!known.has(report.id)) changes.push.push({
       id: `report-${report.id}`, kind: "report",
-      title: t("notice.report", { name: report.reporterName }),
+      title: report.reporterName, text: t("notice.report"),
       action: { label: t("notice.view"), to: "/friends#luft" },
     });
   }

@@ -43,7 +43,7 @@ describe("listening along notices", () => {
     });
     const changes = friendChanges(before, after, 1_000);
     expect(changes.push.map((notice) => notice.id)).toEqual(["invite-inv", "along-m"]);
-    expect(changes.push[0]?.title).toContain("Nachtbus");
+    expect(changes.push[0]?.text).toContain("Nachtbus");
     // Still listening along: no second notice.
     expect(friendChanges(after, after, 1_000).push).toEqual([]);
   });

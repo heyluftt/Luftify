@@ -52,7 +52,7 @@
   box-shadow: inset 0 1px 0 var(--aeris-edge), var(--shadow-1);
 }
 :root[data-theme="luft.aeris"] .global-search:hover { background: var(--aeris-panel-hover); }
-:root[data-theme="luft.aeris"] .topbar-history button { box-shadow: inset 0 1px 0 var(--aeris-edge); }
+:root[data-theme="luft.aeris"] .topbar-history > button { box-shadow: inset 0 1px 0 var(--aeris-edge); }
 
 :root[data-theme="luft.aeris"] .home-feature {
   padding: var(--sp-8);

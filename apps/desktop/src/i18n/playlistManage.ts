@@ -52,7 +52,7 @@ export const playlistManageDe = {
   "playlists.join": "Beitreten",
   "playlists.decline": "Ablehnen",
   "playlists.declineFrom": "Playlist von {name} ablehnen",
-  "playlists.sharedNotice": "{name} hat dir „{playlist}“ geschickt",
+  "playlists.sharedNotice": "Hat dir „{playlist}“ geschickt",
   "playlists.view": "Ansehen",
 } as const;
 
@@ -110,6 +110,6 @@ export const playlistManageEn: { [K in keyof typeof playlistManageDe]: string } 
   "playlists.join": "Join",
   "playlists.decline": "Decline",
   "playlists.declineFrom": "Decline playlist from {name}",
-  "playlists.sharedNotice": "{name} sent you “{playlist}”",
+  "playlists.sharedNotice": "Sent you “{playlist}”",
   "playlists.view": "View",
 };

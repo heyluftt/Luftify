@@ -1,7 +1,8 @@
-import { Megaphone, X } from "lucide-react";
+import { Megaphone } from "lucide-react";
 import { useState } from "react";
 import { t } from "../../i18n";
 import { useFriends } from "../friends/useFriends";
+import { NoticeShell } from "./NoticeShell";
 
 const SEEN_KEY = "luftify.announcement.dismissed";
 
@@ -18,11 +19,8 @@ export function AnnouncementNotice() {
     setClosed(text);
     try { window.localStorage.setItem(SEEN_KEY, text); } catch { /* Only a convenience. */ }
   };
-  return <aside className="app-notice app-announcement" data-kind="announcement" role="status">
-    <span className="app-notice-icon" aria-hidden="true"><Megaphone size={17} /></span>
-    <strong><small>{t("announcement.title")}</small>{text}</strong>
-    <button type="button" className="icon-button" onClick={close} title={t("update.close")} aria-label={t("update.close")}>
-      <X size={15} aria-hidden="true" />
-    </button>
-  </aside>;
+  return <NoticeShell kind="announcement" onClose={close}>
+    <span className="notice-face" data-symbol="" aria-hidden="true"><Megaphone size={18} /></span>
+    <span className="notice-copy"><strong><b>{t("announcement.title")}</b></strong><small>{text}</small></span>
+  </NoticeShell>;
 }

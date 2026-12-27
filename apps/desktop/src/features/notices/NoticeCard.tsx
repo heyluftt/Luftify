@@ -1,31 +1,19 @@
-import { X } from "lucide-react";
-import { useState, type CSSProperties } from "react";
-import { Link } from "react-router-dom";
-import { t } from "../../i18n";
-import { NoticeFace } from "./NoticeFace";
+import { useState } from "react";
+import { NoticeActions } from "./NoticeActions";
+import { NoticeAside, NoticeCopy, NoticeFace } from "./NoticeBody";
+import { NoticeShell } from "./NoticeShell";
 import { useNotices, type AppNotice } from "./noticeStore";
 
-const SHOWN_MS = 6_000;
+const SHOWN_MS = 7_000;
 
-/**
- * One notice. A thin line runs down while it shows; pointer or keyboard
- * focus on the card holds it (and a minimised window pauses it), invitations
- * run until they expire. Closing slides it out.
- */
-export function NoticeCard({ notice }: { notice: AppNotice }) {
+export function NoticeCard({ notice, sweep }: { notice: AppNotice; sweep: boolean }) {
   const dismiss = useNotices((state) => state.dismiss);
-  const [ms] = useState(() => Math.max(800, notice.untilMs ? notice.untilMs - Date.now() : SHOWN_MS));
-  const [leaving, setLeaving] = useState(false);
-  const leave = () => setLeaving(true);
-  return <aside className="app-notice" data-kind={notice.kind} data-leaving={leaving || undefined} role="status"
-    style={{ "--notice-ms": `${ms}ms` } as CSSProperties}
-    onAnimationEnd={(event) => { if (leaving && event.target === event.currentTarget) dismiss(notice.id); }}>
-    <NoticeFace notice={notice} />
-    <strong>{notice.title}</strong>
-    {notice.action && <Link className="secondary-button" to={notice.action.to} onClick={leave}>{notice.action.label}</Link>}
-    <button type="button" className="icon-button" onClick={leave} title={t("update.close")} aria-label={t("update.close")}>
-      <X size={15} aria-hidden="true" />
-    </button>
-    <i className="app-notice-timer" aria-hidden="true" onAnimationEnd={(event) => { event.stopPropagation(); leave(); }} />
-  </aside>;
+  const acknowledge = useNotices((state) => state.acknowledge);
+  const [ms] = useState(() => notice.untilMs ? Math.max(1_000, notice.untilMs - Date.now()) : SHOWN_MS);
+  return <NoticeShell kind={notice.kind} to={notice.action?.to} ms={ms} round={notice.text} gone={sweep} onClose={() => dismiss(notice.id)}
+    actions={notice.ask && ((leave) => <NoticeActions ask={notice.ask!} name={notice.person?.name ?? ""} onDone={(left) => { if (left) acknowledge(notice.id); else leave(); }} />)}>
+    <NoticeFace notice={notice} fresh />
+    <NoticeCopy notice={notice} />
+    <NoticeAside notice={notice} />
+  </NoticeShell>;
 }

@@ -10,7 +10,7 @@ export const listenAlongDe = {
   "listenAlong.paused": "{name} hat pausiert",
   "listenAlong.listener": "{name} hört bei dir mit",
   "listenAlong.listeners": "{names} hören bei dir mit",
-  "listenAlong.notice": "{name} hört jetzt bei dir mit",
+  "listenAlong.notice": "Hört jetzt bei dir mit",
   "listenAlong.ended.tookOver": "Mithören beendet, du hörst jetzt selbst.",
   "listenAlong.ended.offline": "Mithören beendet, {name} ist offline.",
   "listenAlong.ended.paused": "Mithören beendet, {name} hat länger pausiert.",
@@ -19,7 +19,7 @@ export const listenAlongDe = {
   "listenAlong.ended.friend": "Mithören beendet.",
   "listenAlong.ended.playback": "Mithören beendet, der Song ließ sich nicht starten.",
   "listenAlong.inviteSong": "Läuft gerade: {title}",
-  "friends.invitationNoticeSong": "{name} lädt dich ein, gerade läuft {title}",
+  "friends.invitationNoticeSong": "Lädt dich ein, gerade läuft {title}",
   "friends.error.notListening": "Bei diesem Freund läuft gerade nichts zum Mithören.",
 };
 
@@ -34,7 +34,7 @@ export const listenAlongEn: Record<keyof typeof listenAlongDe, string> = {
   "listenAlong.paused": "{name} paused",
   "listenAlong.listener": "{name} is listening along",
   "listenAlong.listeners": "{names} are listening along",
-  "listenAlong.notice": "{name} is now listening along with you",
+  "listenAlong.notice": "Is now listening along with you",
   "listenAlong.ended.tookOver": "Stopped listening along, you are playing your own music.",
   "listenAlong.ended.offline": "Stopped listening along, {name} is offline.",
   "listenAlong.ended.paused": "Stopped listening along, {name} paused for a while.",
@@ -43,6 +43,6 @@ export const listenAlongEn: Record<keyof typeof listenAlongDe, string> = {
   "listenAlong.ended.friend": "Stopped listening along.",
   "listenAlong.ended.playback": "Stopped listening along, the song could not be started.",
   "listenAlong.inviteSong": "Playing now: {title}",
-  "friends.invitationNoticeSong": "{name} invites you, {title} is playing",
+  "friends.invitationNoticeSong": "Invites you, {title} is playing",
   "friends.error.notListening": "This friend is not playing anything to listen along to.",
 };

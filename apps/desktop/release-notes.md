@@ -1,3 +1,11 @@
+# 0.1.51
+
+- Benachrichtigungen neu gestaltet
+- Anfragen, Einladungen und Nachrichten direkt im Hinweis beantworten
+- Benachrichtigungen bleiben nach einem Neustart erhalten
+- Hinweise zur Seite wischen
+- Cover springt beim Aufklappen eines Freundes nicht mehr
+
 # 0.1.50
 
 - Nachrichten neu gestaltet

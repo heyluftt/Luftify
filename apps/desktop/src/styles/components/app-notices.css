@@ -7,78 +7,99 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--sp-2);
-  width: min(380px, calc(100vw - 48px));
+  width: min(372px, calc(100vw - 48px));
   pointer-events: none;
 }
 .app-notices > * { pointer-events: auto; }
-.app-notices:empty { display: none; }
+.app-notices > .update-notice { margin-top: var(--sp-2); }
+
+/* der platz geht auf und zu, die anderen karten rutschen mit */
+.app-notice-slot { display: grid; grid-template-rows: 1fr; margin-top: var(--sp-2); animation: notice-room calc(420ms * var(--motion-scale)) var(--ease-out); }
+.app-notice-slot > .app-notice { align-self: end; min-height: 0; }
+.app-notice-slot[data-leaving] { animation: notice-room-out calc(380ms * var(--motion-scale)) var(--ease-out) forwards; pointer-events: none; }
+@keyframes notice-room { from { grid-template-rows: 0fr; margin-top: 0; } }
+@keyframes notice-room-out { to { grid-template-rows: 0fr; margin-top: 0; } }
 
 .app-notice {
   position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
   border-radius: var(--r-lg);
   background: var(--raised);
   box-shadow: var(--shadow-2), inset 0 0 0 1px var(--line-strong);
   color: var(--text);
-  animation: update-notice-in var(--duration-slow) var(--ease-spring);
+  translate: var(--swipe, 0) 0;
+  opacity: calc(1 - var(--swipe, 0px) / 420px);
+  transition: translate calc(420ms * var(--motion-scale)) var(--ease-out), opacity calc(420ms * var(--motion-scale)) ease;
+  animation: notice-in calc(460ms * var(--motion-scale)) var(--ease-spring);
 }
-.app-notice > strong { min-width: 0; flex: 1; font-size: var(--fs-sm); font-weight: var(--fw-medium); line-height: 1.35; overflow-wrap: anywhere; }
-.app-notice > .secondary-button { min-height: 30px; padding-inline: var(--sp-3); font-size: var(--fs-xs); white-space: nowrap; }
-.app-notice-icon { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
-.app-notice[data-kind="host"] .app-notice-icon { background: color-mix(in srgb, var(--warning) 18%, transparent); color: var(--warning); }
+.app-notice[data-dragging] { cursor: grabbing; transition: none; user-select: none; }
+.app-notice-slot[data-leaving] > .app-notice { animation: notice-out calc(260ms * var(--motion-scale)) var(--ease-exit) forwards; }
+@keyframes notice-in { from { opacity: 0; transform: translate3d(0, 24px, 0) scale(.96); } }
+@keyframes notice-out { to { opacity: 0; transform: translate3d(56px, 0, 0); } }
 
 @media (max-width: 620px) {
   .app-notices { right: var(--sp-4); width: calc(100vw - 32px); }
 }
 
-/* Luft's announcement: a little more room for the line, stays until closed. */
-.app-announcement > strong { display: grid; gap: 2px; }
-.app-announcement > strong > small { color: var(--accent); font-size: var(--fs-2xs); font-weight: var(--fw-bold); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
+/* ---------- Shared by the cards and the list ---------- */
+.notice-main { display: flex; min-width: 0; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: inherit; color: var(--text); text-decoration: none; -webkit-user-drag: none; }
+.app-notice > .notice-main { min-height: 68px; padding-right: calc(var(--sp-8) + var(--sp-3)); }
 
-/* The person's picture with the kind as a small mark. */
-.app-notice-coin { flex: 0 0 auto; margin: calc(-1 * var(--sp-2)) 0; }
-.app-notice-coin > .medal-coin { width: 52px; height: 52px; }
-.app-notice-face { position: relative; flex: 0 0 auto; }
-.app-notice-face > i {
+.notice-face { position: relative; display: grid; width: 40px; height: 40px; flex: none; place-items: center; }
+.notice-face .role-avatar, .notice-face .role-avatar > .listen-avatar { width: 40px; height: 40px; }
+.notice-face[data-symbol] { border-radius: 50%; background: var(--notice-soft, var(--accent-soft)); color: var(--notice-ink, var(--accent)); }
+.notice-face[data-coin] > .medal-coin { position: absolute; inset: -6px; width: 52px; height: 52px; }
+.notice-face > i {
   position: absolute;
-  right: -3px;
-  bottom: -3px;
+  z-index: 2;
+  right: -4px;
+  bottom: -4px;
   display: grid;
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
   place-items: center;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--notice-ink, var(--accent));
   box-shadow: 0 0 0 2px var(--raised);
   color: var(--on-accent);
 }
-.app-notice[data-kind="host"] .app-notice-face > i { background: var(--warning); }
+:is(.app-notice, .notice-center-panel li):is([data-kind="host"], [data-kind="report"]) { --notice-ink: var(--warning); --notice-soft: color-mix(in srgb, var(--warning) 18%, transparent); }
 
-/* Time left: runs down, holds while the pointer or focus is on the card. */
-.app-notice-timer {
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  background: color-mix(in srgb, var(--accent) 55%, transparent);
-  transform-origin: left;
-  animation: app-notice-time var(--notice-ms, 6s) linear forwards;
-  pointer-events: none;
-}
-.app-notice:is(:hover, :focus-within) .app-notice-timer { animation-play-state: paused; }
-.app-notice[data-leaving] { animation: app-notice-out var(--duration-normal) var(--ease-exit) forwards; pointer-events: none; }
-.app-notice[data-leaving] .app-notice-timer { animation-play-state: paused; }
+.notice-copy { display: grid; flex: 1; min-width: 0; gap: 2px; }
+.notice-copy > strong { display: flex; min-width: 0; align-items: center; gap: var(--sp-2); font-size: var(--fs-md); font-weight: var(--fw-semibold); line-height: 1.3; }
+.notice-copy > strong > b { overflow: hidden; font-weight: inherit; text-overflow: ellipsis; white-space: nowrap; }
+.notice-copy > strong > em { flex: none; min-width: 18px; padding: 0 5px; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); font-size: var(--fs-2xs); font-style: normal; font-weight: var(--fw-bold); line-height: 18px; text-align: center; }
+.notice-copy > strong > time { flex: none; margin-left: auto; color: var(--text-3); font-size: var(--fs-xs); font-weight: var(--fw-regular); }
+.notice-copy > small { display: -webkit-box; overflow: hidden; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.4; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.app-notice[data-kind="announcement"] .notice-copy > small { -webkit-line-clamp: 6; }
+.notice-copy > .notice-reward { color: var(--accent); font-weight: var(--fw-medium); }
 
-@keyframes app-notice-time { to { transform: scaleX(0); } }
-@keyframes app-notice-out { to { opacity: 0; transform: translate3d(24px, 0, 0); } }
+.notice-aside { flex: none; }
+.notice-aside[data-cover] { width: 44px; height: 44px; overflow: hidden; border-radius: var(--r-sm); box-shadow: var(--shadow-1); }
+.notice-aside .album-art { width: 100%; height: 100%; border-radius: inherit; }
+.notice-aside > .medal-prize { width: 56px; height: 48px; }
 
-/* The line is a clock, not decoration: it keeps its pace with reduced motion. */
+.notice-actions, .notice-reply { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3) var(--sp-3) calc(var(--sp-3) * 2 + 40px); }
+.notice-actions > button { min-height: 32px; padding-inline: var(--sp-3); font-size: var(--fs-sm); }
+.notice-actions > small { width: 100%; color: var(--danger); font-size: var(--fs-xs); }
+.notice-reply { flex-wrap: nowrap; padding-left: var(--sp-3); animation: notice-reply-in var(--duration-slow) var(--ease-out); }
+.notice-reply > input { flex: 1; min-width: 0; height: 36px; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-full); outline: none; background: var(--fill-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font-size: var(--fs-sm); }
+.notice-reply > input:focus { box-shadow: inset 0 0 0 1px var(--accent); }
+.notice-reply > button { display: grid; width: 36px; height: 36px; flex: none; place-items: center; border-radius: 50%; background: var(--accent); color: var(--on-accent); transition: opacity var(--duration-fast) ease, scale var(--duration-fast) ease; }
+.notice-reply > button:disabled { opacity: .4; }
+.notice-reply > button:active:not(:disabled) { scale: .92; }
+@keyframes notice-reply-in { from { opacity: 0; transform: translateY(-6px); } }
+
+.notice-close { position: absolute; top: var(--sp-2); right: var(--sp-2); display: grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; color: var(--text-3); transition: background var(--duration-fast) ease, color var(--duration-fast) ease, opacity var(--duration-fast) ease; }
+.notice-close:hover { background: var(--fill-2); color: var(--text); }
+/* restzeit läuft um das x */
+.notice-close > svg:first-child:not(:only-child) { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: color-mix(in srgb, var(--notice-ink, var(--accent)) 70%, transparent); stroke-width: 1.5; stroke-linecap: round; rotate: -90deg; }
+.notice-close circle { stroke-dasharray: 1; animation: notice-time var(--notice-ms, 7s) linear forwards; }
+.app-notices:is(:hover, :focus-within) .notice-close circle { animation-play-state: paused; }
+@keyframes notice-time { to { stroke-dashoffset: 1; } }
+/* läuft auch bei wenig bewegung in echtzeit */
+:root[data-motion="off"] .notice-close circle { animation-duration: var(--notice-ms, 7s) !important; }
 @media (prefers-reduced-motion: reduce) {
-  .app-notice-timer { animation-duration: var(--notice-ms, 6s) !important; }
+  :root:not([data-motion]) .notice-close circle { animation-duration: var(--notice-ms, 7s) !important; }
 }
 
 .app-notices-clear {
@@ -90,12 +111,16 @@
   color: var(--text-2);
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
+  animation: notice-in var(--duration-slow) var(--ease-out);
 }
 .app-notices-clear:hover:where(:not(:disabled)) { color: var(--text); }
 
 /* ---------- The bell in the top bar ---------- */
 .notice-center { position: relative; }
 .notice-center > button { position: relative; }
+.notice-bell { display: grid; place-items: center; transform-origin: 50% 10%; }
+.notice-bell[data-ring] { animation: notice-ring calc(900ms * var(--motion-scale)) ease-in-out; }
+@keyframes notice-ring { 15% { rotate: 16deg; } 32% { rotate: -13deg; } 50% { rotate: 9deg; } 68% { rotate: -5deg; } 84% { rotate: 2deg; } }
 .notice-center-count {
   position: absolute;
   top: -3px;
@@ -111,50 +136,55 @@
   font-weight: var(--fw-bold);
   line-height: 16px;
   text-align: center;
+  animation: notice-count calc(380ms * var(--motion-scale)) var(--ease-bounce);
 }
+@keyframes notice-count { from { scale: 0; } }
 
 .notice-center-panel {
   position: absolute;
   z-index: 40;
-  top: calc(100% + var(--sp-2));
+  top: calc(100% + var(--sp-3));
   right: 0;
-  display: grid;
-  width: min(360px, calc(100vw - 32px));
-  max-height: min(480px, 70vh);
-  grid-template-rows: auto auto minmax(0, 1fr);
-  padding: var(--sp-2);
-  border-radius: var(--r-lg);
+  display: flex;
+  flex-direction: column;
+  width: min(404px, calc(100vw - 32px));
+  max-height: min(600px, calc(100vh - var(--player-height) - 120px));
+  overflow: hidden;
+  border-radius: var(--r-xl);
   background: var(--raised);
   box-shadow: var(--shadow-2), inset 0 0 0 1px var(--line-strong);
-  animation: update-notice-in var(--duration-normal) var(--ease-spring);
+  transform-origin: calc(100% - 16px) 0;
+  animation: notice-panel-in calc(340ms * var(--motion-scale)) var(--ease-spring);
 }
-.notice-center-panel > header { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-1) var(--sp-2) var(--sp-2); }
-.notice-center-panel h2 { flex: 1; margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
-.notice-center-panel .text-button { min-height: 28px; padding-inline: var(--sp-2); font-size: var(--fs-xs); }
-.notice-center-quiet {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  margin: 0 0 var(--sp-2);
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-md);
-  background: var(--fill-1);
-  color: var(--text-2);
-  font-size: var(--fs-xs);
-}
-.notice-center-empty { margin: 0; padding: var(--sp-6) var(--sp-3); color: var(--text-3); font-size: var(--fs-sm); text-align: center; }
-.notice-center-panel ul { display: grid; gap: 2px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
-.notice-center-panel li > :is(a, div) {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-2);
-  border-radius: var(--r-md);
-  color: var(--text);
-}
-.notice-center-panel li > a:hover { background: var(--fill-1); }
-.notice-center-panel li > :is(a, div) > span:last-child { display: grid; min-width: 0; gap: 1px; }
-.notice-center-panel li > :is(a, div) > span:last-child > strong { font-size: var(--fs-sm); font-weight: var(--fw-medium); line-height: 1.35; overflow-wrap: anywhere; }
-.notice-center-panel li > :is(a, div) > span:last-child > small { color: var(--text-3); font-size: var(--fs-2xs); }
-.notice-center-panel .app-notice-icon { width: 30px; height: 30px; }
-.notice-center-panel .app-notice-face > i { box-shadow: 0 0 0 2px var(--raised); }
+.notice-center-panel[data-closing] { animation: notice-panel-out calc(170ms * var(--motion-scale)) var(--ease-exit) forwards; pointer-events: none; }
+@keyframes notice-panel-in { from { opacity: 0; transform: translateY(-8px) scale(.95); } }
+@keyframes notice-panel-out { to { opacity: 0; transform: translateY(-6px) scale(.97); } }
+.notice-center-panel > header { display: flex; align-items: center; gap: var(--sp-1); padding: var(--sp-4) var(--sp-3) var(--sp-2) var(--sp-5); }
+.notice-center-panel h2 { flex: 1; margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-tight); }
+.notice-center-panel > header > .text-button { min-height: 32px; padding-inline: var(--sp-3); font-size: var(--fs-sm); }
+.notice-center-quiet { display: flex; align-items: center; gap: var(--sp-2); margin: 0 var(--sp-3) var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--fill-1); color: var(--text-2); font-size: var(--fs-xs); }
+.notice-center-empty { display: grid; justify-items: center; gap: var(--sp-3); padding: var(--sp-8) var(--sp-4) calc(var(--sp-8) + var(--sp-4)); color: var(--text-3); }
+.notice-center-empty > p { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
+
+.notice-center-list { min-height: 0; padding: 0 var(--sp-2) var(--sp-2); overflow-y: auto; overscroll-behavior: contain; }
+.notice-center-list[data-clearing] { animation: notice-out calc(220ms * var(--motion-scale)) var(--ease-exit) forwards; }
+.notice-center-list h3 { margin: 0; padding: var(--sp-3) var(--sp-3) var(--sp-1); color: var(--text-2); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+.notice-center-list > section:first-child > h3 { padding-top: var(--sp-1); }
+.notice-center-list ul { margin: 0; padding: 0; list-style: none; }
+.notice-center-list li { display: grid; grid-template-rows: 1fr; animation: notice-row-in calc(360ms * var(--motion-scale)) var(--ease-out) calc(var(--n) * 28ms * var(--motion-scale)) backwards; }
+.notice-center-list li[data-leaving] { animation: notice-row-out calc(260ms * var(--motion-scale)) var(--ease-out) forwards; pointer-events: none; }
+@keyframes notice-row-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes notice-row-out { 45% { opacity: 0; } to { grid-template-rows: 0fr; opacity: 0; transform: translateX(24px); } }
+.notice-row { position: relative; min-height: 0; overflow: clip; border-radius: var(--r-md); transition: background var(--duration-fast) ease; }
+.notice-row > .notice-main { padding: var(--sp-3); outline-offset: -2px; }
+.notice-row:has(> a:hover) { background: var(--fill-1); }
+.notice-center-list li[data-new] > .notice-row { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.notice-center-list li[data-new] > .notice-row:has(> a:hover) { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.notice-center-list li + li[data-new] { margin-top: 2px; }
+/* das x liegt auf der uhrzeit und löst sie ab */
+.notice-row > .notice-close { opacity: 0; }
+.notice-row:hover > .notice-close, .notice-row > .notice-close:focus-visible { opacity: 1; }
+.notice-row time { transition: opacity var(--duration-fast) ease; }
+.notice-row:hover time, .notice-row:has(> .notice-close:focus-visible) time { opacity: 0; }
+.notice-row:has(.notice-aside) > .notice-close { right: calc(var(--sp-3) + 56px + var(--sp-2)); }
+.notice-row:has(.notice-aside[data-cover]) > .notice-close { right: calc(var(--sp-3) + 44px + var(--sp-2)); }

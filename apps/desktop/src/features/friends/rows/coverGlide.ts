@@ -7,7 +7,8 @@ const picture = (art: HTMLElement | null | undefined) => art?.style.backgroundIm
 
 // the small cover of a row glides into the big one below
 export function glideCover(source: HTMLElement, from: DOMRect, target: HTMLElement) {
-  const size = target.getBoundingClientRect();
+  // nicht per rect: die karte wächst beim aufgehen noch
+  const size = { width: target.offsetWidth, height: target.offsetHeight };
   if (motionLevel() !== "full" || !from.width || !size.width) return;
   // in zielgröße gebaut und verkleinert, sonst wird das kleine cover unscharf hochgezogen
   const ghost = target.cloneNode(true) as HTMLElement;
