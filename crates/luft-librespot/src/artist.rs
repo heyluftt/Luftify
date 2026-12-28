@@ -150,7 +150,10 @@ async fn load_release(
     uri: SpotifyUri,
     fallback_type: ArtistReleaseType,
 ) -> Option<ArtistRelease> {
-    let album = Album::get(session, &uri).await.ok()?;
+    release_from_album(Album::get(session, &uri).await.ok()?, fallback_type)
+}
+
+pub(crate) fn release_from_album(album: Album, fallback_type: ArtistReleaseType) -> Option<ArtistRelease> {
     let album_uri = album.id.to_uri().ok()?;
     let (release_date, year) = album_release_fields(&album.date);
     Some(ArtistRelease {

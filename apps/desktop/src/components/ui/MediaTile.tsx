@@ -1,4 +1,4 @@
-import { Pause, Play } from "lucide-react";
+import { MoreHorizontal, Pause, Play } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { AlbumArt } from "../AlbumArt";
 
@@ -16,6 +16,8 @@ interface MediaTileProps {
   style?: CSSProperties;
   onOpen: () => void;
   onPlay?: (() => void) | undefined;
+  menuLabel?: string;
+  onMenu?: (x: number, y: number) => void;
 }
 
 /**
@@ -35,9 +37,12 @@ export function MediaTile({
   style,
   onOpen,
   onPlay,
+  menuLabel,
+  onMenu,
 }: MediaTileProps) {
   return (
-    <article className={round ? "ds-tile is-round" : "ds-tile"} style={style}>
+    <article className={round ? "ds-tile is-round" : "ds-tile"} style={style}
+      onContextMenu={onMenu && ((event) => { event.preventDefault(); onMenu(event.clientX, event.clientY); })}>
       <button type="button" className="ds-tile-open" aria-label={openLabel} onClick={onOpen}>
         <span className="ds-tile-art">
           {art ?? <AlbumArt title={title} image={image} size="medium" />}
@@ -59,6 +64,15 @@ export function MediaTile({
           {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
         </button>
       )}
+      {onMenu && (
+        <button type="button" className="ds-tile-menu" aria-haspopup="menu" aria-label={menuLabel} title={menuLabel}
+          onClick={(event) => {
+            const bounds = event.currentTarget.getBoundingClientRect();
+            onMenu(bounds.right - 208, bounds.bottom + 6);
+          }}>
+          <MoreHorizontal size={16} />
+        </button>
+      )}
     </article>
   );
 }
@@ -74,7 +88,7 @@ export function RowTile({
   playing = false,
   onOpen,
   onPlay,
-}: Omit<MediaTileProps, "round" | "badge" | "style">) {
+}: Omit<MediaTileProps, "round" | "badge" | "style" | "menuLabel" | "onMenu">) {
   return (
     <article className="ds-row-tile">
       <button type="button" className="ds-row-tile-open" aria-label={openLabel} onClick={onOpen}>

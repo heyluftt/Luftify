@@ -24,6 +24,7 @@ import {
   selectHomeFeature,
   selectPersonalizedPlaylists,
 } from "../features/home/homeFeature";
+import { ReleaseShelf } from "../features/releases/ReleaseShelf";
 import { buildHomeShelves } from "../features/home/homeShelves";
 import { isReleaseRadar } from "../features/home/homeNames";
 import { useHomeNewReleases } from "../features/home/useHomeNewReleases";
@@ -131,9 +132,8 @@ export function HomePage() {
     releaseRadar,
     connected && newReleases.isSuccess && (newReleases.data?.length ?? 0) === 0,
   );
-  const releaseItems = (newReleases.data?.length ?? 0) > 0
-    ? newReleases.data!
-    : releaseRadarReleases.data ?? [];
+  const releases = newReleases.data ?? [];
+  const releaseItems = releases.length > 0 ? [] : releaseRadarReleases.data ?? [];
   const shelves = buildHomeShelves(
     playlistItems,
     new Set(featured?.uri ? [featured.uri] : []),
@@ -241,9 +241,10 @@ export function HomePage() {
         />
       )}
 
+      <ReleaseShelf releases={releases} onShowAll={() => navigate("/releases")} />
       {releaseItems.length > 0 && (
         <HomePlaylistSection
-          title={t("home.releasesTitle")}
+          title={t("releases.title")}
           items={releaseItems.slice(0, 6)}
           getSubtitle={(release) => release.subtitle?.trim() || t("home.newMusic")}
           onOpen={openEntity}

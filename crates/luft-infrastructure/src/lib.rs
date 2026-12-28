@@ -13,7 +13,7 @@ pub use analytics::{
     ListeningBehavior,
     ListeningOverview, ListeningRecap, ListeningSessionRecord, MAX_FEEDBACK_URIS, PlaylistListeningStat,
     RecapAlbum, RecapDiscovery, RecapPreview, RecapPreviewRange, RecapRequest, RecapTrackDay,
-    TrackListeningFeedback, TrackListeningStat, TrackSnapshot, parse_export_file,
+    TasteArtist, TasteProfile, TasteTrack, TrackListeningFeedback, TrackListeningStat, TrackSnapshot, parse_export_file,
 };
 pub use cover::{CoverCache, CoverCacheUsage};
 pub use database::{

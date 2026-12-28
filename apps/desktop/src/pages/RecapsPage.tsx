@@ -1,32 +1,36 @@
 import { Gift } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { StateView } from "../components/ui/StateView";
 import { t } from "../i18n";
 import { AnalyticsDisabledState } from "../features/analytics/AnalyticsStates";
 import { recapYears } from "../features/recap/page/recapArchive";
-import { RecapFeatured } from "../features/recap/page/RecapFeatured";
-import { shortTime } from "../features/recap/page/recapPageFormat";
+import { RecapHero } from "../features/recap/page/RecapHero";
 import { RecapYearSection } from "../features/recap/page/RecapYearSection";
+import { featuredRecap } from "../features/recap/recapPeriods";
 import { useRecapStore } from "../features/recap/recapStore";
 import type { RecapPeriod } from "../features/recap/recapTypes";
+import { useRecapLook } from "../features/recap/useRecapLook";
 import { useRecapCatalog, useRecapPreviews } from "../features/recap/useRecaps";
 import "../styles/pages/recaps.css";
 
-/**
- * Every look back in one place: the one to watch next up front, then the
- * archive by year — a listening calendar, the highlights, twelve months and
- * the weeks.
- */
+const PATIENCE_MS = 1_500;
+
 export function RecapsPage() {
   const { periods, seen, query, days, enabled } = useRecapCatalog();
-  const previews = useRecapPreviews(periods);
+  const { previews, settled } = useRecapPreviews(periods);
   const open = useRecapStore((store) => store.open);
   const isNew = (period: RecapPeriod) => period.fresh && !seen.has(period.id);
   const years = useMemo(() => recapYears(periods, days ?? []), [periods, days]);
-  const fresh = periods.filter(isNew);
-  const featured = fresh[0] ?? periods[0];
-  const [chosen, setChosen] = useState<number | null>(null);
-  const year = years.find((entry) => entry.year === chosen) ?? years[0];
+  const featured = featuredRecap(periods, seen);
+  const look = useRecapLook(featured && previews.get(featured.id)?.coverUris[0]);
+  const [patient, setPatient] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setPatient(false), PATIENCE_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const ready = query.isSuccess && (!periods.length || !patient || (settled && look.ready));
+  const [chosen, setChosen] = useState<{ year: number; from: "older" | "newer" }>();
+  const year = years.find((entry) => entry.year === chosen?.year) ?? years[0];
 
   let content: ReactNode;
   if (!enabled) {
@@ -35,8 +39,8 @@ export function RecapsPage() {
     content = (
       <StateView kind="error" icon={Gift} title={t("recap.page.unavailable")} onRetry={() => void query.refetch()} />
     );
-  } else if (!query.isSuccess) {
-    content = <div className="recaps-loading" aria-label={t("recap.story.loading")}><span /><span /><span /><span /></div>;
+  } else if (!ready) {
+    content = <div className="recaps-loading" role="status" aria-label={t("recap.story.loading")} />;
   } else if (!featured || !year) {
     content = (
       <StateView icon={Gift} title={t("recap.page.emptyTitle")} detail={t("recap.page.emptyBody")} />
@@ -44,24 +48,13 @@ export function RecapsPage() {
   } else {
     content = (
       <div className="recaps-content">
-        <RecapFeatured period={featured} preview={previews.get(featured.id)} isNew={isNew(featured)}
-          others={fresh.filter((period) => period !== featured)} onOpen={open} />
-        <section className="recaps-archive" aria-labelledby="recaps-archive-title">
-          <div className="recaps-archive-head">
-            <h2 id="recaps-archive-title">{t("recap.page.archive")}</h2>
-            {years.length > 1 && (
-              <div className="recaps-years" role="tablist" aria-label={t("recap.page.archive")}>
-                {years.map((entry) => {
-                  const total = (days ?? []).reduce((sum, day) => new Date(day.dayStartMs + 43_200_000).getFullYear() === entry.year ? sum + day.listeningMs : sum, 0);
-                  return <button key={entry.year} type="button" role="tab" aria-selected={entry === year} onClick={() => setChosen(entry.year)}>
-                    {entry.year}{total > 0 && <small>{shortTime(total)}</small>}
-                  </button>;
-                })}
-              </div>
-            )}
-          </div>
-          <RecapYearSection key={year.year} year={year} days={days ?? []} previews={previews} isNew={isNew} onOpen={open} />
-        </section>
+        <RecapHero period={featured} preview={previews.get(featured.id)} days={days ?? []} isNew={isNew(featured)}
+          others={periods.filter((period) => isNew(period) && period !== featured)} onOpen={open} />
+        <div className="recaps-years" role="tablist" aria-label={t("recap.page.years")}>
+          {years.map((entry) => <button key={entry.year} type="button" role="tab" aria-selected={entry === year}
+            onClick={() => setChosen({ year: entry.year, from: entry.year < year.year ? "older" : "newer" })}>{entry.year}</button>)}
+        </div>
+        <RecapYearSection key={year.year} year={year} direction={chosen?.from} days={days ?? []} previews={previews} featured={featured} isNew={isNew} onOpen={open} />
       </div>
     );
   }

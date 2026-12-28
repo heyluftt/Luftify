@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import "../../styles/components/mix-shelf.css";
 
 export interface MixMenuItem {
   label: string;

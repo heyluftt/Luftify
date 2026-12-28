@@ -13,6 +13,7 @@ import { ThemeSync } from "./features/theme/ThemeSync";
 import { StartupSync } from "./features/spotify/StartupSync";
 import { MediaPrefetch } from "./features/prefetch/MediaPrefetch";
 import { HomeContentPrefetch } from "./features/prefetch/HomeContentPrefetch";
+import { RecapPrefetch } from "./features/recap/RecapPrefetch";
 import { AppShell } from "./layouts/AppShell";
 import { HomePage } from "./pages/HomePage";
 import {
@@ -20,6 +21,7 @@ import {
   DiagnosticsPage,
   InsightsPage,
   RecapsPage,
+  ReleasesPage,
   ListenTogetherPage,
   FriendsPage,
   MessagesPage,
@@ -45,6 +47,7 @@ export function App() {
         <ListenTogetherSync />
         <MediaPrefetch />
         <HomeContentPrefetch />
+        <RecapPrefetch />
         <AudioControlSync />
         <ThemeSync />
         <HashRouter useTransitions={false}>
@@ -63,6 +66,7 @@ export function App() {
               <Route path="lyrics" element={<LyricsPage />} />
               <Route path="insights" element={<InsightsPage />} />
               <Route path="recaps" element={<RecapsPage />} />
+              <Route path="releases" element={<ReleasesPage />} />
               <Route path="listen" element={<ListenTogetherPage />} />
               <Route path="friends" element={<FriendsPage />} />
               <Route path="messages" element={<MessagesPage />} />

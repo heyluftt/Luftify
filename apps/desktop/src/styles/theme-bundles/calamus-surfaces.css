@@ -22,8 +22,6 @@
   .diagnostic-actions,
   .capability-section,
   .module-card,
-  .recap-week-row,
-  .recap-timeline-chart,
   .home-feature
 ) {
   background: transparent;
@@ -38,7 +36,7 @@
   box-shadow: inset 0 1px 0 var(--line);
 }
 
-:root[data-theme="luft.calamus"] :is(.ds-row-tile, .module-card, .recap-week-row):hover {
+:root[data-theme="luft.calamus"] :is(.ds-row-tile, .module-card, .recap-week):hover {
   background: color-mix(in srgb, var(--calamus-paper) 3.5%, var(--canvas));
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
@@ -75,7 +73,7 @@
   background: var(--calamus-rubric);
 }
 
-:root[data-theme="luft.calamus"] .recap-new-badge {
+:root[data-theme="luft.calamus"] .recap-new {
   background: var(--calamus-rubric);
   color: #1a0d08;
 }

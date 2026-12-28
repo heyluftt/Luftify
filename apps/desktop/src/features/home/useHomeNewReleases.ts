@@ -1,28 +1,30 @@
-import type { EntitySummary, Page } from "@luft/protocol-types";
+import type { ArtistRelease } from "@luft/protocol-types";
 import { useQuery } from "@tanstack/react-query";
 import { desktopApi } from "../../services/desktopApi";
+import { useAutoMixes } from "../discovery/autoMixes";
+import { useTasteHides } from "../taste/tasteHides";
 import { usePlaybackEngine } from "../playback/usePlaybackEngine";
+
+export const NEW_RELEASES_KEY = ["home", "new-releases", "taste"];
 
 export function useHomeNewReleases(enabled = true, pollEmpty = true) {
   const { engineReady } = usePlaybackEngine();
   const canFetch = engineReady;
-  const sourceKey = "librespot";
 
   return useQuery({
-    queryKey: ["home", "new-releases", sourceKey],
-    queryFn: desktopApi.newReleases,
+    queryKey: NEW_RELEASES_KEY,
+    queryFn: () => desktopApi.newReleases(useTasteHides.getState().artists.map(({ uri }) => uri), useAutoMixes.getState().unheard),
     enabled: canFetch && enabled,
     staleTime: 30 * 60_000,
     gcTime: 60 * 60_000,
     retry: false,
     refetchInterval: (query) => {
-      const page = query.state.data as Page<EntitySummary> | undefined;
-      if (!pollEmpty || (page && page.items.length > 0)) return false;
+      const releases = query.state.data as ArtistRelease[] | undefined;
+      if (!pollEmpty || releases?.length) return false;
       // A rate-limited request fails instead of returning an empty page;
       // counting only empty answers kept the retry at 10 s forever.
       return emptyReleasesRetryMs(query.state.dataUpdateCount + query.state.errorUpdateCount);
     },
-    select: (page: Page<EntitySummary>) => page.items.slice(0, 12),
   });
 }
 

@@ -1,0 +1,29 @@
+.releases-filter,
+.releases-muted {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.releases-filter {
+  margin-top: var(--sp-4);
+}
+
+.releases-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+  gap: var(--sp-3);
+  margin: 0 calc(var(--sp-2) * -1);
+}
+
+.releases-muted {
+  margin-top: var(--sp-8);
+}
+
+.releases-muted h2 {
+  margin: 0 var(--sp-2) 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}

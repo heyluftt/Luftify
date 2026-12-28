@@ -1,615 +1,241 @@
-/* Luftify Rückblick: the story takes its colours from the top cover
-   (--recap-*), the shelf and the home card follow the theme. */
+/* the story and the card on home; the end card is in recap-poster.css */
 
-/* ---------- Story ---------- */
+/* ---------- Stage ---------- */
 .recap-backdrop {
   --recap-ink: #fff;
-  --recap-ink-soft: rgb(255 255 255 / 72%);
-  --recap-glass: rgb(255 255 255 / 12%);
-  --recap-glass-strong: rgb(255 255 255 / 20%);
+  --recap-ink-soft: rgb(255 255 255 / 74%);
+  --recap-line: rgb(255 255 255 / 16%);
+  --recap-glass: rgb(255 255 255 / 13%);
+  --recap-glass-strong: rgb(255 255 255 / 22%);
   position: fixed;
-  inset: 0;
   z-index: var(--z-dialog);
+  inset: 0;
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: color-mix(in srgb, var(--recap-shadow) 88%, #000);
-  animation: recap-fade 320ms ease both;
+  background: var(--recap-shadow);
+  animation: recap-fade calc(260ms * var(--motion-scale)) ease backwards;
 }
 
-.recap-backdrop-art {
-  position: absolute;
-  inset: -12%;
-  width: 124%;
-  height: 124%;
-  object-fit: cover;
-  filter: blur(70px) saturate(1.35) brightness(.55);
-  opacity: .7;
+.recap-backdrop[data-closing] {
+  opacity: 0;
   pointer-events: none;
+  transition: opacity calc(200ms * var(--motion-scale)) ease;
 }
+.recap-backdrop[data-closing] .recap-story { transform: scale(.96); transition: transform calc(200ms * var(--motion-scale)) ease; }
 
-.recap-backdrop::after {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at 50% 40%, transparent 30%, rgb(0 0 0 / 55%));
-  content: "";
-  pointer-events: none;
-}
+.recap-washes { position: absolute; z-index: -1; inset: 0; pointer-events: none; }
+.recap-washes img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity calc(900ms * var(--motion-scale)) ease; }
+.recap-washes img[data-active] { opacity: 1; }
+.recap-washes::after { position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / 38%), rgb(0 0 0 / 62%)); content: ""; }
+.recap-backdrop > .recap-washes { z-index: 0; }
+.recap-backdrop > .recap-washes::after { background: rgb(0 0 0 / 68%); }
 
 .recap-story {
   position: relative;
   z-index: 1;
-  width: min(460px, calc(100vw - 32px));
-  height: min(820px, calc(100vh - 48px));
+  width: min(480px, calc(100vw - 32px), calc((100vh - 48px) * .62));
+  min-width: min(380px, calc(100vw - 32px));
+  height: min(860px, calc(100vh - 48px));
   overflow: hidden;
   isolation: isolate;
-  border-radius: 30px;
-  background:
-    linear-gradient(calc(var(--recap-angle) + 150deg),
-      color-mix(in srgb, var(--recap-primary) 78%, #000) 0%,
-      color-mix(in srgb, var(--recap-secondary) 62%, #000) 58%,
-      color-mix(in srgb, var(--recap-shadow) 80%, #000) 100%);
-  box-shadow: 0 40px 120px rgb(0 0 0 / 55%), inset 0 0 0 1px rgb(255 255 255 / 10%);
+  border-radius: var(--r-xl);
+  background: var(--recap-shadow);
+  box-shadow: 0 30px 90px rgb(0 0 0 / 50%);
   color: var(--recap-ink);
+  container-type: size;
   outline: none;
-  animation: recap-rise 520ms cubic-bezier(.2, .8, .2, 1) both;
 }
 
-/* Two soft lights that move to a new place on every page. */
-.recap-story::before,
-.recap-story::after {
-  position: absolute;
-  z-index: -1;
-  width: 70%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  content: "";
-  filter: blur(60px);
-  opacity: .55;
-  transition: transform calc(1100ms * var(--motion-scale)) cubic-bezier(.2, .8, .2, 1), opacity calc(900ms * var(--motion-scale)) ease;
-}
+.recap-stage { position: absolute; inset: 0; cursor: pointer; user-select: none; }
+.recap-page { position: absolute; inset: 0; }
+.recap-page[data-leaving] { pointer-events: none; animation: recap-leave calc(260ms * var(--motion-scale)) ease both; }
+.recap-stage[data-back] { --recap-way: -1; }
 
-.recap-story::before {
-  top: -18%;
-  right: -22%;
-  background: var(--recap-highlight);
-  opacity: .32;
-}
+.recap-progress { position: absolute; z-index: 3; top: 14px; right: 16px; left: 16px; display: flex; gap: 4px; pointer-events: none; animation: recap-fade 300ms ease backwards; }
+.recap-progress > span { position: relative; height: 3px; flex: 1; overflow: hidden; border-radius: var(--r-full); background: rgb(255 255 255 / 30%); }
+.recap-progress > span.is-done { background: var(--recap-ink); }
+.recap-progress i { position: absolute; inset: 0; background: var(--recap-ink); transform-origin: left; animation: recap-progress linear forwards; }
+.recap-progress i.is-still { animation: none; }
+.recap-story[data-paused="true"] .recap-progress i { animation-play-state: paused; }
 
-.recap-story::after {
-  bottom: -24%;
-  left: -26%;
-  background: var(--recap-primary);
-}
-
-.recap-story[data-slide="time"]::before { transform: translate(-40%, 55%) scale(1.2); }
-.recap-story[data-slide="topTrack"]::before { transform: translate(-20%, 20%); }
-.recap-story[data-slide="topTracks"]::after { transform: translate(40%, -60%); }
-.recap-story[data-slide="topArtist"]::before { transform: translate(-55%, 35%) scale(1.3); }
-.recap-story[data-slide="discoveries"]::after { transform: translate(60%, -30%) scale(1.25); }
-.recap-story[data-slide="onRepeat"]::before { transform: translate(-30%, 70%); }
-.recap-story[data-slide="rhythm"]::after { transform: translate(50%, -80%) scale(1.4); }
-.recap-story[data-slide="places"]::before { transform: translate(-60%, 10%); }
-.recap-story[data-slide="summary"]::before { opacity: .22; }
-
-.recap-progress {
-  position: absolute;
-  z-index: 3;
-  top: 16px;
-  right: 18px;
-  left: 18px;
-  display: flex;
-  gap: 5px;
-}
-
-.recap-progress > span {
-  position: relative;
-  flex: 1;
-  height: 3px;
-  overflow: hidden;
-  border-radius: var(--r-full);
-  background: rgb(255 255 255 / 26%);
-}
-
-.recap-progress > span.is-done {
-  background: var(--recap-ink);
-}
-
-.recap-progress > span > i {
-  position: absolute;
-  inset: 0;
-  transform-origin: left;
-  background: var(--recap-ink);
-  animation: recap-progress linear forwards;
-}
-
-.recap-story[data-paused="true"] .recap-progress > span > i {
-  animation-play-state: paused;
-}
-
-.recap-controls {
-  position: absolute;
-  z-index: 3;
-  top: 30px;
-  right: 14px;
-  display: flex;
-  gap: 6px;
-}
-
+.recap-controls { position: absolute; z-index: 3; top: 28px; right: 14px; display: flex; gap: 6px; }
 .recap-controls button,
 .recap-nav {
   display: grid;
   width: 36px;
   height: 36px;
   place-items: center;
-  padding: 0;
-  border: 0;
   border-radius: var(--r-full);
-  background: rgb(0 0 0 / 22%);
+  background: rgb(0 0 0 / 34%);
   color: var(--recap-ink);
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-  transition: background var(--duration-normal) ease, transform var(--duration-normal) ease;
+  transition: background var(--duration-fast) ease, opacity var(--duration-normal) ease;
 }
+.recap-controls button:hover { background: rgb(0 0 0 / 55%); }
 
-.recap-controls button:hover:where(:not(:disabled)),
-.recap-nav:hover:not(:disabled) {
-  background: rgb(0 0 0 / 36%);
-  transform: scale(1.05);
-}
-
-.recap-nav {
-  position: absolute;
-  z-index: 2;
-  top: 50%;
-  width: 46px;
-  height: 46px;
-  background: rgb(255 255 255 / 12%);
-  transform: translateY(-50%);
-}
-
-.recap-nav:hover:not(:disabled) { transform: translateY(-50%) scale(1.06); }
+.recap-nav { position: absolute; z-index: 2; top: calc(50% - 23px); width: 46px; height: 46px; background: rgb(255 255 255 / 12%); }
+.recap-nav:hover:not(:disabled) { background: rgb(255 255 255 / 22%); }
 .recap-nav:disabled { opacity: 0; pointer-events: none; }
-.recap-nav.is-previous { left: max(16px, calc(50% - 300px)); }
-.recap-nav.is-next { right: max(16px, calc(50% - 300px)); }
+.recap-nav.is-previous { left: max(16px, calc(50% - 316px)); }
+.recap-nav.is-next { right: max(16px, calc(50% - 316px)); }
 
-.recap-stage {
-  position: absolute;
-  inset: 72px 0 44px;
-  display: flex;
-  padding: 0 30px;
-  cursor: pointer;
-  user-select: none;
-}
+.recap-hint { position: absolute; right: 0; bottom: 14px; left: 0; margin: 0; color: rgb(255 255 255 / 60%); font-size: var(--fs-xs); text-align: center; pointer-events: none; }
 
-.recap-hint {
-  position: absolute;
-  right: 0;
-  bottom: 16px;
-  left: 0;
-  margin: 0;
-  color: rgb(255 255 255 / 45%);
-  font-size: var(--fs-2xs);
-  text-align: center;
-}
+.recap-backdrop :focus-visible { outline: 2px solid var(--recap-ink); outline-offset: 3px; }
+/* takes focus only so the keys reach it */
+.recap-backdrop .recap-story:is(:focus, :focus-visible) { outline: none; }
 
-.recap-backdrop :focus-visible {
-  outline: 2px solid var(--recap-ink);
-  outline-offset: 3px;
-}
+/* ---------- Words ---------- */
+.recap-slide { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 84px 32px 48px; }
+.recap-slide > * { max-width: 100%; }
+.recap-slide :is(h2, p, ul, ol) { margin: 0; }
 
-/* The dialog takes focus only so keys reach it; no ring around the card. */
-.recap-backdrop .recap-story:focus,
-.recap-backdrop .recap-story:focus-visible {
-  outline: none;
-}
+.recap-enter { animation: recap-in calc(560ms * var(--motion-scale)) cubic-bezier(.2, .8, .2, 1) calc(var(--recap-delay, 0ms) * var(--motion-scale)) backwards; }
 
-/* ---------- Slides ---------- */
-.recap-slide {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  flex-direction: column;
-  justify-content: center;
-  gap: 14px;
-  text-align: center;
-}
-
-.recap-slide h2,
-.recap-slide p {
-  margin: 0;
-}
-
-.recap-enter {
-  opacity: 0;
-  transform: translateY(18px);
-  animation: recap-in 720ms cubic-bezier(.2, .8, .2, 1) var(--recap-delay, 0ms) forwards;
-}
-
-.recap-pop {
-  transform: scale(.88);
-  animation-name: recap-pop;
-}
-
-.recap-eyebrow {
-  color: var(--recap-ink-soft);
-  font-size: 12px;
-  font-weight: 750;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-}
-
-.recap-headline {
+.recap-eyebrow { color: var(--recap-ink-soft); font-size: 15px; font-weight: var(--fw-semibold); }
+.recap-headline,
+.recap-intro-title {
+  display: -webkit-box;
+  padding-bottom: .1em;
+  overflow: hidden;
   overflow-wrap: anywhere;
-  font-size: clamp(26px, 4.2vh, 34px);
-  font-weight: 850;
-  letter-spacing: -.02em;
-  line-height: 1.12;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 5.4cqh, 44px);
+  font-weight: 780;
+  letter-spacing: -.03em;
+  line-height: 1.08;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
+.recap-slide .recap-headline { margin-top: 4px; }
+.recap-intro-title { font-size: clamp(42px, 8cqh, 68px); }
+.recap-subline { color: var(--recap-ink-soft); font-size: 17px; line-height: 1.4; }
+.recap-note { color: var(--recap-ink-soft); font-size: var(--fs-sm); }
 
-.recap-subline {
-  color: var(--recap-ink-soft);
-  font-size: 15px;
-  line-height: 1.45;
-}
-
-.recap-note {
-  color: var(--recap-ink-soft);
-  font-size: 12px;
-}
-
-.recap-facts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-
-.recap-facts span,
-.recap-chip,
-.recap-statement {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 13px;
-  border-radius: var(--r-full);
-  background: var(--recap-glass);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.recap-statement {
-  align-self: center;
-  max-width: 100%;
-  border-radius: var(--r-lg);
-  font-size: var(--fs-md);
-  line-height: 1.4;
-  text-align: left;
-}
+.recap-rows { width: 100%; padding: 0; list-style: none; }
+.recap-slide .recap-rows { margin-top: clamp(12px, 2.4cqh, 22px); }
+.recap-rows li { padding: clamp(8px, 1.4cqh, 12px) 0; border-top: 1px solid var(--recap-line); font-size: 15px; font-weight: var(--fw-medium); line-height: 1.4; }
+.recap-runners li { display: flex; gap: 12px; }
+.recap-runners b { width: 1ch; color: var(--recap-ink-soft); font-weight: inherit; }
+.recap-runners span { margin-left: auto; color: var(--recap-ink-soft); white-space: nowrap; }
 
 .recap-action {
   display: inline-flex;
-  align-self: center;
+  min-height: 42px;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 0 18px;
-  border: 1px solid rgb(255 255 255 / 30%);
+  padding: 0 20px 0 16px;
   border-radius: var(--r-full);
-  background: var(--recap-glass);
-  color: var(--recap-ink);
-  cursor: pointer;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  transition: background var(--duration-normal) ease, transform var(--duration-normal) ease;
-}
-
-.recap-action:hover:not(:disabled) {
-  background: var(--recap-glass-strong);
-  transform: translateY(-1px);
-}
-
-.recap-action.is-primary {
-  border-color: transparent;
   background: var(--recap-ink);
-  color: color-mix(in srgb, var(--recap-shadow) 90%, #000);
-}
-
-.recap-action:disabled {
-  cursor: default;
-  opacity: .5;
-}
-
-.recap-state {
-  align-items: center;
-  color: var(--recap-ink-soft);
-}
-
-.recap-spin { animation: recap-spin 900ms linear infinite; }
-
-/* Covers inside the story size to their frame, not to AlbumArt's classes. */
-.recap-backdrop .recap-story .album-art {
-  max-width: none;
-  margin: 0;
-  transform: none;
-}
-
-/* Intro */
-.recap-intro {
-  position: relative;
-}
-
-.recap-intro-covers {
-  position: absolute;
-  inset: -10px -8px auto;
-  height: 250px;
-  pointer-events: none;
-}
-
-.recap-intro-cover {
-  position: absolute;
-  width: 128px;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 18px;
-  box-shadow: 0 18px 40px rgb(0 0 0 / 40%);
-  opacity: 0;
-  animation: recap-cover-in 900ms cubic-bezier(.2, .8, .2, 1) forwards, recap-float 7s ease-in-out 900ms infinite alternate;
-}
-
-.recap-story .recap-intro-cover .album-art { width: 100%; height: 100%; }
-.recap-intro-cover-0 { top: 30px; left: 6%; --recap-tilt: -10deg; animation-delay: 60ms, 900ms; }
-.recap-intro-cover-1 { top: 16px; right: 12%; width: 112px; --recap-tilt: 8deg; animation-delay: 180ms, 1100ms; }
-.recap-intro-cover-2 { top: 120px; left: 32%; width: 96px; --recap-tilt: 4deg; animation-delay: 300ms, 1300ms; }
-.recap-intro-cover-3 { top: 146px; right: 4%; width: 84px; --recap-tilt: -6deg; animation-delay: 420ms, 1500ms; }
-
-.recap-intro-title {
-  margin-top: 150px;
-  overflow-wrap: anywhere;
-  font-size: clamp(38px, 6.4vh, 54px);
-  font-weight: 900;
-  letter-spacing: -.035em;
-  line-height: 1.02;
-}
-
-.recap-intro-dates { color: var(--recap-ink-soft); font-size: var(--fs-md); }
-.recap-intro-lead { margin-top: 18px !important; font-size: 19px; font-weight: 650; }
-
-/* Time */
-.recap-big-number {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 1;
-}
-
-.recap-big-number strong {
-  font-size: clamp(72px, 13vh, 112px);
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -.045em;
-}
-
-.recap-big-number span {
-  margin-top: 8px;
-  color: var(--recap-ink-soft);
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.recap-change {
-  align-self: center;
-  padding: 8px 14px;
-  border-radius: var(--r-full);
-  background: var(--recap-glass-strong);
-  font-size: var(--fs-md);
-  font-weight: 700;
-}
-
-/* Top track */
-.recap-hero-cover {
-  align-self: center;
-  width: min(62%, 36vh);
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: var(--r-xl);
-  box-shadow: 0 30px 70px rgb(0 0 0 / 45%);
-}
-
-.recap-story .recap-hero-cover .album-art { width: 100%; height: 100%; }
-
-/* Rankings */
-.recap-list {
-  display: grid;
-  gap: 6px;
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-  text-align: left;
-}
-
-.recap-list button {
-  display: grid;
-  grid-template-columns: 30px 48px minmax(0, 1fr) auto;
-  width: 100%;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: var(--r-lg);
-  background: transparent;
-  color: var(--recap-ink);
-  cursor: pointer;
+  color: #000;
   font: inherit;
-  text-align: left;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  transition: transform var(--duration-normal) var(--ease-spring);
 }
+.recap-slide > .recap-action { margin-top: clamp(10px, 2cqh, 18px); }
+.recap-action:hover:not(:disabled) { transform: scale(1.03); }
+.recap-action:disabled { opacity: .5; }
 
-.recap-list li:first-child button {
-  background: var(--recap-glass);
+/* ---------- Pictures ---------- */
+/* up to the edges, the bottom dissolves into the page */
+.recap-art {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 60cqh;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 58%, transparent);
+  mask-image: linear-gradient(#000 58%, transparent);
 }
+.recap-page:not([data-leaving]) .recap-art { animation: recap-art calc(900ms * var(--motion-scale)) cubic-bezier(.2, .8, .2, 1) backwards; }
+.recap-story .recap-art .album-art { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.recap-art::after { position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / 42%), transparent 24%); content: ""; }
 
-.recap-list button:hover:where(:not(:disabled)) { background: var(--recap-glass-strong); }
-.recap-story .recap-list .album-art { width: 48px; height: 48px; border-radius: 10px; }
-.recap-rank { font-size: 22px; font-weight: 900; text-align: center; }
+.recap-intro-covers { display: grid; grid-template-columns: 1fr 1fr; }
+.recap-intro-covers[data-count="1"], .recap-intro-covers[data-count="0"] { grid-template-columns: 1fr; }
+.recap-intro-covers > span { overflow: hidden; animation: recap-tile calc(700ms * var(--motion-scale)) cubic-bezier(.2, .8, .2, 1) calc(var(--recap-delay) * var(--motion-scale)) backwards; }
+.recap-page:not([data-leaving]) .recap-intro-covers { animation: none; }
+.recap-intro .recap-subline { margin-top: 6px; }
+
+/* ---------- Numbers ---------- */
+.recap-big-number { display: grid; line-height: .95; }
+.recap-big-number strong { margin-left: -.04em; font-family: var(--font-display); font-size: min(21cqh, 40cqw); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.055em; }
+.recap-big-number span { margin-top: 6px; font-size: 26px; font-weight: var(--fw-semibold); letter-spacing: -.01em; }
+.recap-time .recap-chart { margin-top: clamp(14px, 3cqh, 28px); }
+.recap-discoveries .recap-subline { margin-top: 8px; }
+
+/* ---------- Top five ---------- */
+.recap-list { display: grid; width: 100%; padding: 0; list-style: none; }
+.recap-slide .recap-list { margin: 10px -10px 0; width: calc(100% + 20px); max-width: none; }
+.recap-list button { display: grid; width: 100%; grid-template-columns: 22px auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 8px 10px; border-radius: var(--r-md); color: inherit; font: inherit; text-align: left; transition: background var(--duration-fast) ease; }
+.recap-list button:hover { background: var(--recap-glass); }
+.recap-story .recap-list .album-art { width: clamp(44px, 9cqh, 76px); height: auto; aspect-ratio: 1; border-radius: var(--r-sm); }
+.recap-story .recap-list li:first-child .album-art { width: clamp(84px, 21cqh, 180px); }
+.recap-rank { font-size: 20px; font-weight: 780; font-variant-numeric: tabular-nums; text-align: center; }
 .recap-list-copy { min-width: 0; }
-.recap-list-copy strong,
-.recap-list-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.recap-list-copy strong { font-size: 15px; font-weight: 750; }
-.recap-list-copy small { margin-top: 2px; color: var(--recap-ink-soft); font-size: 12px; }
-.recap-list-meta { color: var(--recap-ink-soft); font-size: 13px; font-weight: 700; }
+.recap-list-copy :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recap-list-copy strong { font-size: 17px; font-weight: var(--fw-semibold); }
+.recap-list li:first-child .recap-list-copy strong { display: -webkit-box; font-size: 24px; line-height: 1.2; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.recap-list-copy small { margin-top: 2px; color: var(--recap-ink-soft); font-size: 14px; }
+.recap-list-meta { color: var(--recap-ink-soft); font-size: 14px; font-variant-numeric: tabular-nums; }
 
-/* Top artist */
-.recap-artist-portrait {
-  align-self: center;
-  width: min(56%, 32vh);
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 50%;
-  box-shadow: 0 0 0 6px var(--recap-glass), 0 30px 70px rgb(0 0 0 / 45%);
-}
+/* ---------- Discoveries and places ---------- */
+.recap-picks { display: grid; width: 100%; gap: 10px; margin-top: clamp(20px, 4cqh, 36px); }
+.recap-pick { display: grid; width: 100%; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 16px; color: inherit; font: inherit; text-align: left; }
+.recap-story .recap-pick .album-art { width: 64px; height: 64px; border-radius: var(--r-sm); }
+.recap-story .recap-pick[data-round] .album-art { border-radius: 50%; }
+.recap-pick > span { display: grid; min-width: 0; }
+.recap-pick :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recap-pick strong { font-size: 18px; font-weight: var(--fw-semibold); }
+.recap-pick small { color: var(--recap-ink-soft); font-size: 14px; }
+.recap-pick > svg { margin-right: 6px; transition: transform var(--duration-normal) var(--ease-spring); }
+.recap-pick:hover > svg { transform: scale(1.2); }
 
-.recap-story .recap-artist-portrait .album-art { width: 100%; height: 100%; border-radius: 50%; }
+.recap-places { gap: clamp(16px, 3cqh, 28px); }
+.recap-place { display: grid; justify-items: start; }
+.recap-story .recap-place .album-art { width: min(27cqh, 240px); height: auto; aspect-ratio: 1; margin-bottom: 12px; border-radius: var(--r-md); box-shadow: 0 16px 40px -12px rgb(0 0 0 / 55%); }
+.recap-place small, .recap-place span { color: var(--recap-ink-soft); font-size: 14px; }
+.recap-place strong { max-width: 100%; overflow: hidden; font-size: 22px; font-weight: var(--fw-bold); letter-spacing: -.015em; text-overflow: ellipsis; white-space: nowrap; }
+.recap-place:nth-of-type(2) { align-self: flex-end; justify-items: end; text-align: right; }
 
-.recap-runners {
-  display: grid;
-  gap: 8px;
-  margin-top: 6px;
-}
+/* ---------- On repeat ---------- */
+.recap-echo { position: absolute; top: 92px; left: 32px; width: min(38cqh, 62cqw); aspect-ratio: 1; }
+.recap-echo > span { position: absolute; inset: 0; opacity: calc(1 - var(--n) * .24); transform: translateX(calc(var(--n) * 15%)) scale(calc(1 - var(--n) * .11)); transform-origin: right center; animation: recap-echo calc(800ms * var(--motion-scale)) cubic-bezier(.2, .8, .2, 1) backwards; }
+.recap-echo [data-layer="0"] { --n: 0; }
+.recap-echo [data-layer="1"] { --n: 1; }
+.recap-echo [data-layer="2"] { --n: 2; }
+.recap-echo [data-layer="3"] { --n: 3; }
+.recap-story .recap-echo .album-art { width: 100%; height: 100%; border-radius: var(--r-md); box-shadow: 0 16px 40px -14px rgb(0 0 0 / 60%); }
+.recap-slide .recap-times { font-family: var(--font-display); font-size: min(12cqh, 96px); font-weight: 800; letter-spacing: -.05em; line-height: 1; }
 
-.recap-runners small { color: var(--recap-ink-soft); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-.recap-runners ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.recap-runners li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--r-full); background: var(--recap-glass); font-size: 13px; font-weight: 650; }
-.recap-runners li span { color: var(--recap-ink-soft); font-weight: 800; }
+/* ---------- The day as a dial ---------- */
+.recap-clock { position: absolute; top: 72px; left: 50%; width: min(47cqh, 88cqw); aspect-ratio: 1; transform: translateX(-50%); }
+.recap-clock svg { width: 100%; height: 100%; overflow: visible; }
+.recap-clock line { stroke-linecap: round; stroke-width: 7; }
+.recap-clock-rail { stroke: rgb(255 255 255 / 10%); }
+.recap-clock-bar { stroke: rgb(255 255 255 / 55%); stroke-dasharray: 1; animation: recap-draw calc(620ms * var(--motion-scale)) cubic-bezier(.2, .8, .2, 1) calc(var(--recap-delay) * var(--motion-scale)) backwards; }
+.recap-clock-bar.is-peak { stroke: var(--recap-ink); }
+.recap-clock text { fill: var(--recap-ink-soft); dominant-baseline: central; font-size: 9px; text-anchor: middle; }
+.recap-clock strong { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(20px, 3.6cqh, 28px); font-weight: var(--fw-bold); }
 
-/* Discoveries */
-.recap-icon {
-  display: grid;
-  align-self: center;
-  width: 84px;
-  height: 84px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--recap-glass-strong);
-}
-
-.recap-chips { display: grid; justify-items: center; gap: 8px; }
-.recap-chip { align-self: center; max-width: 100%; padding: 6px 14px 6px 6px; }
-.recap-chip span:last-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.recap-chip.is-song { border: 0; color: inherit; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; transition: background var(--duration-normal) ease, transform var(--duration-normal) ease; }
-.recap-chip.is-song:hover:where(:not(:disabled)) { background: var(--recap-glass-strong, var(--recap-glass)); transform: scale(1.03); }
-.recap-chip-image.is-square, .recap-story .recap-chip-image.is-square .album-art { border-radius: var(--r-sm); }
-.recap-chip-image { display: grid; width: 30px; height: 30px; overflow: hidden; place-items: center; border-radius: 50%; background: var(--recap-glass); }
-.recap-story .recap-chip-image .album-art { width: 30px; height: 30px; border-radius: 50%; }
-
-/* On repeat */
-.recap-repeat-stack {
-  position: relative;
-  align-self: center;
-  width: min(54%, 30vh);
-  aspect-ratio: 1;
-  margin-bottom: 14px;
-}
-
-.recap-repeat-layer {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 20px;
-  box-shadow: 0 20px 50px rgb(0 0 0 / 40%);
-}
-
-.recap-story .recap-repeat-layer .album-art { width: 100%; height: 100%; }
-.recap-repeat-layer-2 { opacity: .35; transform: rotate(-12deg) translate(-14%, 4%); }
-.recap-repeat-layer-1 { opacity: .6; transform: rotate(-6deg) translate(-7%, 2%); }
-
-/* Rhythm */
-.recap-persona {
-  font-size: clamp(34px, 6vh, 46px);
-  font-weight: 900;
-  letter-spacing: -.03em;
-  line-height: 1.05;
-}
-
-.recap-stat-list {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.recap-stat-list li {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 11px 14px;
-  border-radius: var(--r-lg);
-  background: var(--recap-glass);
-  font-size: var(--fs-md);
-  font-weight: 650;
-}
-
-/* Places */
-.recap-place-cards {
-  display: grid;
-  gap: 14px;
-}
-
-.recap-place {
-  display: grid;
-  grid-template-columns: 86px minmax(0, 1fr);
-  grid-template-rows: auto auto auto;
-  align-items: center;
-  column-gap: 16px;
-  row-gap: 2px;
-  padding: 14px;
-  border-radius: var(--r-xl);
-  background: var(--recap-glass);
-  text-align: left;
-}
-
-.recap-story .recap-place .album-art { grid-row: 1 / 4; width: 86px; height: 86px; border-radius: 14px; }
-.recap-place small { display: inline-flex; align-items: center; gap: 5px; color: var(--recap-ink-soft); font-size: var(--fs-2xs); font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
-.recap-place strong { overflow: hidden; font-size: 18px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
-.recap-place span { color: var(--recap-ink-soft); font-size: 13px; }
-
-/* Summary */
-.recap-summary { gap: 12px; }
-
-.recap-summary-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-
-.recap-summary-actions .recap-action { min-height: 36px; padding: 0 14px; font-size: 12px; }
-.recap-summary-status { min-height: 16px; color: var(--recap-ink-soft); font-size: var(--fs-xs); overflow-wrap: anywhere; }
-/* The next new recap, so several play one after another. */
-.recap-next {
-  display: inline-flex;
-  justify-self: center;
-  align-self: center;
-  max-width: 100%;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--r-full);
-  background: var(--recap-glass-strong);
-  color: inherit;
-  font: inherit;
-  font-size: var(--fs-sm);
-  font-weight: 750;
-  transition: background var(--duration-normal) ease, transform var(--duration-normal) ease;
-}
+/* ---------- Summary ---------- */
+.recap-summary { align-items: center; justify-content: center; gap: 16px; padding: 64px 28px 16px; }
+.recap-summary-actions { display: flex; align-items: center; justify-content: center; gap: 8px; }
+[data-slide="summary"] > .recap-washes::after { background: rgb(0 0 0 / 66%); }
+.recap-round { display: grid; width: 42px; height: 42px; place-items: center; border-radius: var(--r-full); background: var(--recap-glass); color: var(--recap-ink); transition: background var(--duration-fast) ease; }
+.recap-round:hover:not(:disabled) { background: var(--recap-glass-strong); }
+.recap-round:disabled { opacity: .5; }
+.recap-summary-status { overflow: hidden; color: var(--recap-ink-soft); font-size: var(--fs-sm); line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+.recap-next { display: inline-flex; max-width: 100%; align-items: center; gap: 8px; color: inherit; font: inherit; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
 .recap-next > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.recap-next small { flex: 0 0 auto; color: var(--recap-ink-soft); font-size: var(--fs-2xs); font-weight: 700; }
-.recap-next:hover { background: color-mix(in srgb, var(--recap-ink) 28%, transparent); transform: translateY(-1px); }
-.recap-next:focus-visible { outline: 2px solid var(--recap-ink); outline-offset: 2px; }
+.recap-next small { flex: 0 0 auto; color: var(--recap-ink-soft); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+.recap-next svg { transition: transform var(--duration-normal) var(--ease-spring); }
+.recap-next:hover svg { transform: translateX(4px); }
+
+.recap-state { align-items: center; justify-content: center; gap: 16px; text-align: center; }
 
 /* ---------- Home card ---------- */
 .recap-home-card {
@@ -618,15 +244,16 @@
   align-items: center;
   gap: 16px;
   margin: 0 0 22px;
-  padding: 16px 18px;
-
-  border-radius: 20px;
+  padding: 14px 18px 14px 14px;
+  border-radius: var(--r-xl);
   background:
     linear-gradient(120deg, var(--accent-soft), transparent 65%),
     var(--fill-1);
-  animation: recap-in 520ms cubic-bezier(.2, .8, .2, 1) both;
+  animation: recap-fade calc(400ms * var(--motion-scale)) ease backwards;
 }
 
+.recap-home-art { display: grid; width: 72px; height: 72px; overflow: hidden; place-items: center; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); }
+.recap-home-art .album-art { width: 100%; height: 100%; border-radius: inherit; }
 .recap-home-icon { display: grid; width: 48px; height: 48px; place-items: center; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); }
 .recap-home-copy small { color: var(--text-2); font-size: var(--fs-xs); font-weight: 650; }
 .recap-home-copy h2 { margin: 2px 0 4px; font-size: 18px; letter-spacing: -.01em; }
@@ -637,34 +264,13 @@
 
 /* ---------- Motion ---------- */
 @keyframes recap-fade { from { opacity: 0; } }
-@keyframes recap-rise { from { opacity: 0; transform: translateY(24px) scale(.97); } }
-/* Big screens: a larger page, the same portrait shape. */
-@media (min-width: 1500px) and (min-height: 960px) {
-  .recap-story { width: 500px; height: 890px; }
-}
-
-@keyframes recap-in { to { opacity: 1; transform: none; } }
-@keyframes recap-pop { 0% { opacity: 0; transform: scale(.88); } 70% { opacity: 1; transform: scale(1.02); } 100% { opacity: 1; transform: none; } }
+@keyframes recap-leave { to { opacity: 0; transform: translateX(calc(var(--recap-way, 1) * -28px)); } }
+@keyframes recap-in { from { opacity: 0; transform: translate(calc(var(--recap-way, 1) * 18px), 0); } }
+@keyframes recap-art { from { opacity: 0; transform: scale(1.06); } }
+@keyframes recap-tile { from { opacity: 0; transform: scale(1.12); } }
+@keyframes recap-echo { from { opacity: 0; transform: none; } }
+@keyframes recap-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes recap-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes recap-spin { to { transform: rotate(360deg); } }
-@keyframes recap-cover-in { from { opacity: 0; transform: translateY(30px) rotate(0deg) scale(.8); } to { opacity: 1; transform: rotate(var(--recap-tilt)); } }
-@keyframes recap-float { from { transform: rotate(var(--recap-tilt)) translateY(0); } to { transform: rotate(calc(var(--recap-tilt) * -0.6)) translateY(-12px); } }
-
-@media (prefers-reduced-motion: reduce) {
-  .recap-backdrop,
-  .recap-story,
-  .recap-home-card,
-  .recap-enter,
-  .recap-intro-cover {
-    animation: none !important;
-    opacity: 1;
-    transform: none;
-  }
-  .recap-intro-cover { transform: rotate(var(--recap-tilt)); }
-  .recap-story::before,
-  .recap-story::after { transition: none; }
-  .recap-spin { animation: none; }
-}
 
 @media (max-width: 720px) {
   .recap-nav { display: none; }

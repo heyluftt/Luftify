@@ -28,6 +28,7 @@ const lyrics = preloadablePage(() => import("./LyricsPage"), "LyricsPage");
 const queue = preloadablePage(() => import("./QueuePage"), "QueuePage");
 const insights = preloadablePage(() => import("./InsightsPage"), "InsightsPage");
 const recaps = preloadablePage(() => import("./RecapsPage"), "RecapsPage");
+const releases = preloadablePage(() => import("./ReleasesPage"), "ReleasesPage");
 const listen = preloadablePage(() => import("./ListenTogetherPage"), "ListenTogetherPage");
 const friends = preloadablePage(() => import("./FriendsPage"), "FriendsPage");
 const messages = preloadablePage(() => import("./MessagesPage"), "MessagesPage");
@@ -44,6 +45,7 @@ export const LyricsPage = lyrics.Page;
 export const QueuePage = queue.Page;
 export const InsightsPage = insights.Page;
 export const RecapsPage = recaps.Page;
+export const ReleasesPage = releases.Page;
 export const ListenTogetherPage = listen.Page;
 export const FriendsPage = friends.Page;
 export const MessagesPage = messages.Page;
@@ -53,7 +55,7 @@ export const AudioControlPage = audio.Page;
 export const DiagnosticsPage = diagnostics.Page;
 
 // Most likely next page first; the sidebar order after that.
-const PRELOAD_ORDER = [library, search, entity, lyrics, queue, insights, recaps, listen, friends, messages, settings, modules, audio, diagnostics];
+const PRELOAD_ORDER = [library, search, entity, lyrics, queue, insights, recaps, releases, listen, friends, messages, settings, modules, audio, diagnostics];
 
 /**
  * Loads every page chunk after start, one per idle slot so parsing never

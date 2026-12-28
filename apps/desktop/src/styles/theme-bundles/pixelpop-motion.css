@@ -4,8 +4,8 @@
 }
 
 /* the page change is the entrance, so cards and rows just stand there */
-:root[data-theme="luft.pixelpop"] .page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .home-feature, .recap-tile, .track-row, .mix-card),
-:root[data-theme="luft.pixelpop"] .page-scroll :is(.recap-featured, .recap-year, .recap-weeks li, .insights-content, .insights-rank-list li) {
+:root[data-theme="luft.pixelpop"] .page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .home-feature, .track-row, .mix-card),
+:root[data-theme="luft.pixelpop"] .page-scroll :is(.recap-year, .recap-weeks li, .insights-content, .insights-rank-list li) {
   animation: none;
 }
 

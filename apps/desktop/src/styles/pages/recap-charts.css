@@ -55,23 +55,8 @@
   --recap-bar-gap: 8px;
 }
 
-.recap-chart-day:has(.recap-chart-bars > span:nth-child(8)),
-.recap-chart-hours {
-  --recap-bar-gap: 2px;
-}
-
-.recap-chart-day:has(.recap-chart-bars > span:nth-child(8)) .recap-chart-axis > span,
-.recap-chart-hours .recap-chart-axis > span {
-  text-align: left;
-}
-
-.recap-chart-hours .recap-chart-bars {
-  height: 64px;
-}
-
-.recap-chart-hours .recap-chart-bars > span {
-  border-radius: 2px;
-}
+.recap-chart-day:has(.recap-chart-bars > span:nth-child(8)) { --recap-bar-gap: 2px; }
+.recap-chart-day:has(.recap-chart-bars > span:nth-child(8)) .recap-chart-axis > span { text-align: left; }
 
 @keyframes recap-bar-grow {
   to { transform: scaleY(var(--bar)); }

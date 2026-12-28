@@ -30,6 +30,7 @@ mod queue;
 mod service;
 mod session_http;
 
+pub use catalog::{ReleaseArtist, ReleaseTaste};
 pub use audio_output::{AudioOutputDevice, list_output_devices};
 pub use luft_audio::{DspSettings, PlayerSetup, VisualizerFrame};
 pub use local_audio::{LocalAction, LocalAudio, LocalSnapshot};

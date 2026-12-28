@@ -1,4 +1,4 @@
-import type { DailyListeningActivity } from "../analytics/analyticsTypes";
+import type { AnalyticsCreator, DailyListeningActivity } from "../analytics/analyticsTypes";
 import { peakDaypart } from "../analytics/peakDaypart";
 import type { ListeningRecap, RecapPeriod } from "./recapTypes";
 
@@ -91,4 +91,17 @@ export function recapSlides(recap: ListeningRecap, period: RecapPeriod, facts: R
   if (overview.topPlaylists[0] || recap.topAlbum) slides.push("places");
   slides.push("summary");
   return slides;
+}
+
+export function slideCover(slide: RecapSlideId, recap: ListeningRecap, artistImage: (creator: AnalyticsCreator) => string | undefined): string | undefined {
+  const { topTracks, topArtists } = recap.overview;
+  switch (slide) {
+    case "topTracks": return topTracks[1]?.track.coverUri;
+    case "topArtist": return topArtists[0] && artistImage(topArtists[0].creator);
+    case "discoveries": return recap.topDiscovery?.track.coverUri;
+    case "onRepeat": return recap.onRepeat?.track.coverUri;
+    case "rhythm": return topTracks[2]?.track.coverUri;
+    case "places": return recap.topAlbum?.coverUri ?? undefined;
+    default: return undefined;
+  }
 }

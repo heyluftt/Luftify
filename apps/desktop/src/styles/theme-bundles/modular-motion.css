@@ -4,8 +4,8 @@
   animation-name: none;
 }
 
-:root[data-theme="luft.modular"] .page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .home-feature, .recap-tile, .track-row, .mix-card),
-:root[data-theme="luft.modular"] .page-scroll :is(.recap-featured, .recap-year, .recap-weeks li, .insights-content, .insights-rank-list li) {
+:root[data-theme="luft.modular"] .page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .home-feature, .track-row, .mix-card),
+:root[data-theme="luft.modular"] .page-scroll :is(.recap-year, .recap-weeks li, .insights-content, .insights-rank-list li) {
   animation: none;
 }
 

@@ -17,6 +17,7 @@ import { lyricsUiDe, lyricsUiEn } from "./lyricsUi";
 import { analyticsDe, analyticsEn } from "./analytics";
 import { discoveryDe, discoveryEn } from "./discovery";
 import { homeUiDe, homeUiEn } from "./homeUi";
+import { releasesDe, releasesEn } from "./releases";
 import { playlistUiDe, playlistUiEn } from "./playlistUi";
 import { queueUiDe, queueUiEn } from "./queueUi";
 import { listenTogetherDe, listenTogetherEn } from "./listenTogether";
@@ -55,6 +56,7 @@ export const de = {
   ...settingsUiDe,
   ...discoveryDe,
   ...homeUiDe,
+  ...releasesDe,
   ...playlistUiDe,
   ...queueUiDe,
   ...analyticsDe,
@@ -158,7 +160,6 @@ export const de = {
   "home.waitConnection": "Wartet auf Verbindung",
   "home.playAfterConnect": "Nach Verbindung abspielen",
   "home.openPlaylist": "Playlist öffnen",
-  "home.releasesTitle": "Neu erschienen",
   "home.justPlayed": "Gerade gehört",
   "home.minutesAgo": "Vor {n} Min.",
   "home.hoursAgo": "Vor {n} Std.",
@@ -493,6 +494,7 @@ export const en: { [K in keyof typeof de]: string } = {
   ...settingsUiEn,
   ...discoveryEn,
   ...homeUiEn,
+  ...releasesEn,
   ...playlistUiEn,
   ...queueUiEn,
   ...analyticsEn,
@@ -596,7 +598,6 @@ export const en: { [K in keyof typeof de]: string } = {
   "home.waitConnection": "Waiting for connection",
   "home.playAfterConnect": "Play after connecting",
   "home.openPlaylist": "Open playlist",
-  "home.releasesTitle": "New releases",
   "home.justPlayed": "Just played",
   "home.minutesAgo": "{n} min. ago",
   "home.hoursAgo": "{n} hr. ago",

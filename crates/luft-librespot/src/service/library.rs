@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use chrono::Utc;
 use luft_core::{
-    AlbumDetails, ArtistDetails, EntitySummary, MediaItem, Page, PageRequest, PlaylistDetails,
+    AlbumDetails, ArtistDetails, ArtistRelease, EntitySummary, MediaItem, Page, PageRequest, PlaylistDetails,
     ProviderError, SearchRequest, SearchResult,
 };
 
@@ -64,11 +64,20 @@ impl LibrespotService {
 
     pub async fn get_new_releases(
         &self,
-        request: PageRequest,
-    ) -> Result<Page<EntitySummary>, ProviderError> {
+        taste: &crate::ReleaseTaste,
+        limit: usize,
+    ) -> Result<Vec<ArtistRelease>, ProviderError> {
         self.ensure_ready().await?;
         let session = self.session_clone().await?;
-        crate::catalog::new_releases(&session, request).await
+        Ok(crate::catalog::new_releases(&session, taste, limit).await)
+    }
+
+    /// empty without a radio
+    pub async fn get_radio_tracks(&self, seed: &str) -> Result<Vec<MediaItem>, ProviderError> {
+        self.ensure_ready().await?;
+        let session = self.session_clone().await?;
+        let Some(playlist) = crate::catalog::radio_playlist(&session, seed).await else { return Ok(Vec::new()) };
+        Ok(self.get_playlist(&playlist, PageRequest { offset: 0, limit: 100 }).await?.tracks)
     }
 
     pub async fn get_playlist(

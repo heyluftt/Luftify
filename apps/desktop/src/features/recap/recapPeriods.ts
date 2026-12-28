@@ -197,6 +197,10 @@ export function buildRecapCatalog(days: DailyListeningActivity[], now = new Date
   return periods.sort((left, right) => right.toMs - left.toMs || kindOrder(left.kind) - kindOrder(right.kind));
 }
 
+export function featuredRecap(periods: RecapPeriod[], seen: ReadonlySet<string>): RecapPeriod | undefined {
+  return periods.find((period) => period.fresh && !seen.has(period.id)) ?? periods[0];
+}
+
 /** On the same end date the bigger look back leads. */
 function kindOrder(kind: RecapKind): number {
   return ["milestone", "year", "season", "month", "week"].indexOf(kind);

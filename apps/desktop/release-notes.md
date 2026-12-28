@@ -1,3 +1,14 @@
+# 0.1.52
+
+- Neuerscheinungen passend zu dem, was du wirklich hörst
+- Neue Künstler unter den Neuerscheinungen
+- Eigene Seite für Neuerscheinungen mit Filter
+- Künstler ausblenden
+- Luftify-Mixe neu: jeden Tag frisch, einer je Musikrichtung
+- Neuer Mix „Neuland“ nur mit unbekannten Künstlern
+- Rückblicke komplett neu gestaltet
+- Neue Endkarte zum Teilen: jeder Tag als Strahl
+
 # 0.1.51
 
 - Benachrichtigungen neu gestaltet

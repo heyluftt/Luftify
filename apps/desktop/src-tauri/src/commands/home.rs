@@ -1,9 +1,12 @@
-use luft_core::{EntitySummary, Page, PageRequest};
-use luft_infrastructure::PlaylistUsage;
+use luft_core::{ArtistRelease, MediaItem};
+use luft_infrastructure::{PlaylistUsage, TasteProfile};
+use luft_librespot::{ReleaseArtist, ReleaseTaste};
 use tauri::State;
 use tracing::debug;
 
 use crate::{error::CommandError, state::AppState};
+
+const NEW_RELEASES: usize = 60;
 
 #[tauri::command]
 pub async fn get_playlist_usage(
@@ -37,31 +40,51 @@ pub async fn reset_playlist_usage(state: State<'_, AppState>) -> Result<(), Comm
 }
 
 #[tauri::command]
+pub async fn get_taste_profile(state: State<'_, AppState>) -> Result<TasteProfile, CommandError> {
+    if !state.listening_analytics.is_enabled() {
+        return Ok(TasteProfile::default());
+    }
+    state
+        .database
+        .get()
+        .await
+        .map_err(|error| CommandError::internal(error.to_string()))?
+        .taste_profile(chrono::Utc::now().timestamp_millis())
+        .await
+        .map_err(|error| CommandError::internal(error.to_string()))
+}
+
+#[tauri::command]
 pub async fn get_new_releases(
+    muted: Vec<String>,
+    unheard: Vec<String>,
     state: State<'_, AppState>,
-) -> Result<Page<EntitySummary>, CommandError> {
-    let request = PageRequest {
-        offset: 0,
-        limit: 12,
-    };
-    if state.uses_librespot() {
-        match state.librespot.get_new_releases(request).await {
-            Ok(page) if !page.items.is_empty() => return Ok(page),
-            Ok(_) => {}
-            // The Web API already warns about the 429 behind this; repeating it
-            // for every poll during the rest only filled the log.
-            Err(error) => debug!(
-                adapter = "librespot",
-                error = %error,
-                "new releases via librespot unavailable"
-            ),
+) -> Result<Vec<ArtistRelease>, CommandError> {
+    if !state.uses_librespot() {
+        return Ok(Vec::new());
+    }
+    let mut taste = ReleaseTaste { muted_artists: muted.into_iter().collect(), unheard, ..Default::default() };
+    if state.listening_analytics.is_enabled()
+        && let Ok(database) = state.database.get().await
+    {
+        // without the history the library alone still gives a list
+        if let Ok(profile) = database.taste_profile(chrono::Utc::now().timestamp_millis()).await {
+            taste.artists = profile.artists.into_iter()
+                .map(|artist| ReleaseArtist { uri: artist.uri, share: artist.share, direction: artist.direction })
+                .collect();
+        }
+        taste.heard_albums = database.heard_albums().await.unwrap_or_default();
+    }
+    match state.librespot.get_new_releases(&taste, NEW_RELEASES).await {
+        Ok(releases) => Ok(releases),
+        Err(error) => {
+            debug!(adapter = "librespot", error = %error, "new releases via librespot unavailable");
+            Ok(Vec::new())
         }
     }
-    Ok(Page {
-        items: Vec::new(),
-        offset: 0,
-        limit: 12,
-        total: Some(0),
-        has_more: false,
-    })
+}
+
+#[tauri::command]
+pub async fn get_radio_tracks(seed: String, state: State<'_, AppState>) -> Result<Vec<MediaItem>, CommandError> {
+    state.librespot.get_radio_tracks(&seed).await.map_err(Into::into)
 }

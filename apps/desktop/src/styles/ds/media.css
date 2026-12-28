@@ -75,6 +75,7 @@
   margin: 0 calc(var(--sp-2) * -1 - var(--tile-inset, var(--sp-2)));
   padding: 0 var(--sp-2) var(--sp-2);
   overflow-x: auto;
+  scroll-padding-inline: var(--sp-2);
   scroll-snap-type: x proximity;
   scrollbar-width: none;
 }
@@ -183,6 +184,26 @@
 
 .ds-tile-play svg {
   margin-left: 2px;
+}
+
+.ds-tile-menu {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, #000 58%, transparent);
+  color: #fff;
+  opacity: 0;
+  transition: opacity var(--duration-fast) ease;
+}
+
+.ds-tile:hover .ds-tile-menu,
+.ds-tile-menu:focus-visible {
+  opacity: 1;
 }
 
 .ds-tile-badge {

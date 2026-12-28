@@ -72,6 +72,19 @@ export function yearStats(days: DailyListeningActivity[], year: number): YearSta
   return { listeningMs, activeDays: own.length, longestStreak: longestStreak(own), ...(busiestDay ? { busiestDay } : {}), monthMs };
 }
 
+export interface RecapMonth { month: number; period?: RecapPeriod; running: boolean; listeningMs: number }
+
+export function shownMonths(year: RecapYear, days: DailyListeningActivity[], now = new Date()): RecapMonth[] {
+  const { monthMs } = yearStats(days, year.year);
+  const first = Math.min(...days.filter((day) => day.listeningMs > 0).map((day) => dayDate(day).getTime()));
+  return year.months.flatMap((period, month) => {
+    const start = new Date(year.year, month, 1);
+    const end = new Date(year.year, month + 1, 1);
+    if (!period && (start > now || !(end.getTime() > first))) return [];
+    return [{ month, ...(period ? { period } : {}), running: start <= now && end > now, listeningMs: monthMs[month] ?? 0 }];
+  });
+}
+
 export interface HeatCell {
   /** Local midnight of the day. */
   date: Date;

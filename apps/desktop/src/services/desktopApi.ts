@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type {
   AlbumDetails,
   ArtistDetails,
+  ArtistRelease,
   EntitySummary,
   MediaItem,
   Page,
@@ -17,6 +18,7 @@ import type {
 import type { ListeningRecap, RecapPreview, RecapPreviewRange, RecapRequest } from "../features/recap/recapTypes";
 import type { ListenTogetherStatus, RoomControlAction, RoomControlMode, RoomQueuePolicy, ServerCheck, SharedQueueEdit } from "../features/listen-together/listenTogetherTypes";
 import type { AudioOutputDevice, ConnectionInfo, DspSettings, LibrespotStatus, LyricsDocument, LyricsRequest, MiniPlayerSettings, ModuleStatus, PlaylistUsage, Settings, StartupEvent, TransportCommandRequest, VisualizerSnapshot, VolumeCommandRequest, VolumePreviewReceipt, VolumePreviewRequest } from "../types/tauri";
+import type { TasteProfile } from "../features/taste/taste";
 import type {
   AnalyticsRangeRequest,
   DailyListeningActivity,
@@ -52,7 +54,9 @@ export const desktopApi = {
   playContext: (contextUri: string, trackUri: string, contextTracks?: MediaItem[]) => invoke<PlaybackState>("play_context", { contextUri, trackUri, contextTracks }),
   search: (request: SearchRequest, signal?: AbortSignal) => abortable(invoke<SearchResult>("search", { request }), signal),
   playlists: (request: PageRequest) => invoke<Page<EntitySummary>>("get_playlists", { request }),
-  newReleases: () => invoke<Page<EntitySummary>>("get_new_releases"),
+  newReleases: (muted: string[], unheard: string[]) => invoke<ArtistRelease[]>("get_new_releases", { muted, unheard }),
+  tasteProfile: () => invoke<TasteProfile>("get_taste_profile"),
+  radioTracks: (seed: string) => invoke<MediaItem[]>("get_radio_tracks", { seed }),
   cachedPlaylists: (request: PageRequest) => invoke<Page<EntitySummary> | null>("get_cached_playlists", { request }),
   likedTracks: (request: PageRequest) => invoke<Page<import("@luft/protocol-types").MediaItem>>("get_liked_tracks", { request }),
   cachedLikedTracks: (request: PageRequest) => invoke<Page<import("@luft/protocol-types").MediaItem> | null>("get_cached_liked_tracks", { request }),

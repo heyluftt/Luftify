@@ -1,10 +1,9 @@
-//! New releases from the artists the listener actually has in the library.
-//! The Web API search for new albums is refused for this client (429), so
-//! this asks the same internal metadata the artist and album pages use:
-//! the most common artists among the remembered songs, their newest albums
-//! and singles, both in batches.
+//! New releases from the artists the listener plays, filled up with the ones
+//! in the library. The Web API search for new albums is refused for this
+//! client (429), so this asks the same internal metadata the artist and album
+//! pages use, in batches.
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     sync::{LazyLock, Mutex},
     time::{Duration, Instant},
 };
@@ -17,16 +16,17 @@ use librespot::{
         metadata::{Album as AlbumMessage, Artist as ArtistMessage},
     },
 };
-use luft_core::{EntitySummary, Page, PageRequest};
+use luft_core::{ArtistRelease, ArtistReleaseType};
 use protobuf::Message;
 use tracing::info;
 
-use crate::{metadata::cover_from_images, metadata_batch};
+use crate::{artist::release_from_album, metadata_batch};
 
-use super::page_from_items;
+use super::release_ranking::{Found, ReleaseTaste, rank};
 
-/// Artists asked; one batch.
-const ARTISTS: usize = 60;
+const HEARD_ARTISTS: usize = 140;
+const LIBRARY_ARTISTS: usize = 60;
+const UNHEARD_ARTISTS: usize = 80;
 /// Newest releases looked at per artist and kind (albums, singles).
 const PER_KIND: usize = 3;
 const MAX_AGE_DAYS: i64 = 120;
@@ -36,17 +36,24 @@ const FRESH_FOR: Duration = Duration::from_secs(60 * 60);
 
 struct Remembered {
     account: String,
+    unheard: Vec<String>,
     at: Instant,
-    items: Vec<EntitySummary>,
+    known: Known,
+}
+
+#[derive(Clone)]
+struct Known {
+    found: Vec<Found>,
+    library: Vec<String>,
+    catalogs: HashMap<String, usize>,
 }
 
 static LAST: LazyLock<Mutex<Option<Remembered>>> = LazyLock::new(Mutex::default);
 static FIRST_LOOKUP: Mutex<Option<(String, Instant)>> = Mutex::new(None);
 const LIBRARY_WARMUP: Duration = Duration::from_secs(60);
 
-/// The first home request often beats playlist hydration. Keep the Web API
-/// fallback available for small/empty libraries once the bounded grace ends.
-pub(crate) fn warming_up(session: &Session) -> bool {
+/// The first home request often beats playlist hydration.
+fn warming_up(session: &Session) -> bool {
     let Ok(mut first) = FIRST_LOOKUP.lock() else { return false };
     let account = session.username();
     if first.as_ref().is_none_or(|(previous, _)| previous != &account) {
@@ -59,36 +66,48 @@ fn wait_for_library(artists: usize, elapsed: Duration) -> bool {
     artists < MIN_ARTISTS && elapsed < LIBRARY_WARMUP
 }
 
-pub(crate) async fn new_releases(session: &Session, request: &PageRequest) -> Option<Page<EntitySummary>> {
+/// empty while the library is loading
+pub(crate) async fn new_releases(session: &Session, taste: &ReleaseTaste, limit: usize) -> Vec<ArtistRelease> {
+    if taste.artists.len() < MIN_ARTISTS && warming_up(session) {
+        return Vec::new();
+    }
     let account = session.username();
     let remembered = LAST.lock().ok().and_then(|last| {
-        last.as_ref().filter(|last| last.account == account && last.at.elapsed() < FRESH_FOR).map(|last| last.items.clone())
+        last.as_ref().filter(|last| last.account == account && last.unheard == taste.unheard && last.at.elapsed() < FRESH_FOR).map(|last| last.known.clone())
     });
-    let items = match remembered {
-        Some(items) => items,
+    let known = match remembered {
+        Some(known) => known,
         None => {
-            let items = load(session).await?;
-            if let Ok(mut last) = LAST.lock() {
-                *last = Some(Remembered { account, at: Instant::now(), items: items.clone() });
+            let known = load(session, taste).await;
+            if !known.found.is_empty()
+                && let Ok(mut last) = LAST.lock()
+            {
+                *last = Some(Remembered { account, unheard: taste.unheard.clone(), at: Instant::now(), known: known.clone() });
             }
-            items
+            known
         }
     };
-    let page: Vec<EntitySummary> = items.into_iter().skip(request.offset as usize).take(request.limit.max(1) as usize).collect();
-    (!page.is_empty()).then(|| page_from_items(*request, page, None))
+    rank(&known.found, taste, &known.library, &known.catalogs, chrono::Utc::now().date_naive(), limit)
 }
 
-async fn load(session: &Session) -> Option<Vec<EntitySummary>> {
+async fn load(session: &Session, taste: &ReleaseTaste) -> Known {
     let started = Instant::now();
-    let artists = metadata_batch::top_artists(ARTISTS);
-    if artists.len() < MIN_ARTISTS {
-        return None;
-    }
+    let library = metadata_batch::top_artists(LIBRARY_ARTISTS);
+    let mut seen = HashSet::new();
+    let artists: Vec<String> = taste.artists.iter().take(HEARD_ARTISTS).map(|artist| &artist.uri).chain(&library)
+        .chain(taste.unheard.iter().take(UNHEARD_ARTISTS))
+        .filter(|uri| seen.insert(uri.as_str()))
+        .cloned()
+        .collect();
+    let mut catalogs = HashMap::new();
     let mut release_uris = Vec::new();
     let mut seen = HashSet::new();
-    for (_, bytes) in metadata_batch::entities(session, ExtensionKind::ARTIST_V4, &artists).await {
+    for (artist_uri, bytes) in metadata_batch::entities(session, ExtensionKind::ARTIST_V4, &artists).await {
         let Some(artist) = ArtistMessage::parse_from_bytes(&bytes).ok().and_then(|message| Artist::try_from(&message).ok()) else { continue };
-        for uri in newest(artist.albums_current().collect()).chain(newest(artist.singles_current().collect())) {
+        let albums: Vec<_> = artist.albums_current().collect();
+        let singles: Vec<_> = artist.singles_current().collect();
+        catalogs.insert(artist_uri, albums.len() + singles.len());
+        for uri in newest(albums).chain(newest(singles)) {
             if let Ok(uri) = uri.to_uri()
                 && seen.insert(uri.clone())
             {
@@ -97,31 +116,31 @@ async fn load(session: &Session) -> Option<Vec<EntitySummary>> {
         }
     }
     let today = chrono::Utc::now().date_naive();
-    let mut releases: Vec<(chrono::NaiveDate, EntitySummary)> = metadata_batch::entities(session, ExtensionKind::ALBUM_V4, &release_uris).await
+    let mut found: Vec<Found> = metadata_batch::entities(session, ExtensionKind::ALBUM_V4, &release_uris).await
         .into_iter()
-        .filter_map(|(uri, bytes)| {
+        .filter_map(|(_, bytes)| {
             let album = Album::try_from(&AlbumMessage::parse_from_bytes(&bytes).ok()?).ok()?;
             let date = release_date(&album)?;
-            recent(date, today).then(|| (date, summary(uri, &album)))
+            let release = recent(date, today).then(|| release_from_album(album, ArtistReleaseType::Single)).flatten()?;
+            Some(Found { release, date })
         })
         .collect();
-    releases.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.name.cmp(&b.1.name)));
+    found.sort_by(|a, b| b.date.cmp(&a.date).then(a.release.name.cmp(&b.release.name)));
     // The same release under two ids (clean and explicit) shows once.
     let mut titles = HashSet::new();
-    let items: Vec<EntitySummary> = releases.into_iter()
-        .map(|(_, item)| item)
-        .filter(|item| titles.insert((item.name.to_lowercase(), item.subtitle.clone())))
-        .collect();
+    found.retain(|entry| titles.insert((entry.release.name.to_lowercase(), entry.release.artists.first().map(|artist| artist.uri.clone()))));
     info!(
         adapter = "librespot",
         phase = "new-releases",
         artists = artists.len(),
+        heard = taste.artists.len().min(HEARD_ARTISTS),
+        directions = ?taste.artists.iter().filter_map(|artist| artist.direction).max().map_or(0, |last| last + 1),
         releases = release_uris.len(),
-        recent = items.len(),
+        recent = found.len(),
         elapsed_ms = started.elapsed().as_millis(),
-        "new releases from library artists"
+        "new releases loaded"
     );
-    Some(items)
+    Known { found, library, catalogs }
 }
 
 /// Spotify lists an artist's releases newest first; the end is kept as well
@@ -139,18 +158,6 @@ fn release_date(album: &Album) -> Option<chrono::NaiveDate> {
 fn recent(date: chrono::NaiveDate, today: chrono::NaiveDate) -> bool {
     let age = today.signed_duration_since(date).num_days();
     (-1..=MAX_AGE_DAYS).contains(&age)
-}
-
-fn summary(uri: String, album: &Album) -> EntitySummary {
-    let artists: Vec<&str> = album.artists.iter().map(|artist| artist.name.trim()).filter(|name| !name.is_empty()).collect();
-    EntitySummary {
-        uri,
-        name: album.name.clone(),
-        subtitle: (!artists.is_empty()).then(|| artists.join(", ")),
-        cover_uri: cover_from_images(&album.cover_group).or_else(|| cover_from_images(&album.covers)),
-        can_modify: None,
-        library: None,
-    }
 }
 
 #[cfg(test)]

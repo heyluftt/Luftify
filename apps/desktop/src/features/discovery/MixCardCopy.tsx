@@ -1,10 +1,8 @@
 import { useEffect, useRef } from "react";
 import { t } from "../../i18n";
-import { mixAge, mixSummary } from "./mixPresentation";
-import type { SavedMix } from "./mixLibrary";
 
-export function MixCardHeader({ mix, title, latest, selected, editing, onSelect, onFinish }: {
-  mix: SavedMix; title: string; latest: boolean; selected: boolean; editing: boolean;
+export function MixCardCopy({ title, detail, selected, editing, onSelect, onFinish }: {
+  title: string; detail: string; selected: boolean; editing: boolean;
   onSelect: () => void; onFinish: (name?: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -29,10 +27,6 @@ export function MixCardHeader({ mix, title, latest, selected, editing, onSelect,
       aria-label={t(selected ? "discovery.hideTracksOf" : "discovery.showTracksOf", { title })}
       aria-expanded={selected} onClick={onSelect} />
     <span className="mix-card-copy">
-      <small className="mix-card-meta">
-        {latest && <span className="mix-card-badge">{t("discovery.latestBadge")}</span>}
-        {mixAge(mix)}
-      </small>
       {editing ? <input ref={input} className="mix-card-name" aria-label={t("discovery.rename")}
         maxLength={80} defaultValue={title} onBlur={() => finish(true)}
         onContextMenu={(event) => event.stopPropagation()}
@@ -43,7 +37,7 @@ export function MixCardHeader({ mix, title, latest, selected, editing, onSelect,
             finish(event.key === "Enter", true);
           }
         }} /> : <strong title={title}>{title}</strong>}
-      <span>{mixSummary(mix)}</span>
+      <span title={detail}>{detail}</span>
     </span>
   </>;
 }

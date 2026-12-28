@@ -2,7 +2,7 @@ import type { DiscoveryPick } from "./discoveryRanking";
 
 export interface ScoredPick extends DiscoveryPick { score: number; artists: string[] }
 
-// Slots 3, 8, 13 and 18 of 20: four bridges, never two in a row.
+// Slots 3, 8, 13, …: bridges, never two in a row.
 const BRIDGE_INTERVAL = 5;
 const BRIDGE_OFFSET = 2;
 
@@ -11,12 +11,12 @@ const prefer = <T,>(pool: T[], predicate: (item: T) => boolean): T[] => {
   return preferred.length ? preferred : pool;
 };
 
-export function selectDiscovery(scored: ScoredPick[], previousTracks: ReadonlySet<string> = new Set()): DiscoveryPick[] {
+export function selectDiscovery(scored: ScoredPick[], previousTracks: ReadonlySet<string> = new Set(), limit = 20): DiscoveryPick[] {
   const remaining = [...scored];
   const counts = new Map<string, number>();
   const picks: DiscoveryPick[] = [];
   let previous: string[] = [];
-  while (picks.length < 20) {
+  while (picks.length < limit) {
     const eligible = remaining.filter((pick) => pick.artists.every((artist) => (counts.get(artist) ?? 0) < 2));
     if (!eligible.length) break;
     const freshPool = prefer(eligible, (pick) => !previousTracks.has(pick.track.uri));

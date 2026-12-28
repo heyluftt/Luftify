@@ -1,3 +1,14 @@
+# 0.1.52
+
+- New releases that match what you really listen to
+- New artists among the new releases
+- Own page for new releases with filters
+- Hide artists
+- New Luftify mixes: fresh every day, one per kind of music
+- New mix "New ground" with unknown artists only
+- Recaps completely redesigned
+- New end card to share: every day a ray
+
 # 0.1.51
 
 - Notifications redesigned

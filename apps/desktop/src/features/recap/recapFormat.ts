@@ -1,5 +1,5 @@
 import { appLanguage, t, type MessageKey } from "../../i18n";
-import { formatCount, formatHour } from "../analytics/analyticsFormatting";
+import { formatCount } from "../analytics/analyticsFormatting";
 import type { RecapFacts } from "./recapPlan";
 
 function locale() {
@@ -41,10 +41,6 @@ export function recapPersona(facts: RecapFacts): string {
 
 export function recapTaste(facts: RecapFacts): string {
   return t(`recap.taste.${facts.taste}` as MessageKey);
-}
-
-export function recapPeakHour(facts: RecapFacts): string | undefined {
-  return facts.peakHour === undefined ? undefined : t("recap.rhythm.peak", { hour: formatHour(facts.peakHour) });
 }
 
 export function recapCount(value: number): string {

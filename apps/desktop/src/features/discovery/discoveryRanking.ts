@@ -1,32 +1,28 @@
 import type { MediaItem } from "@luft/protocol-types";
-import type { ListeningOverview } from "../analytics/analyticsTypes";
 import { selectDiscovery } from "./discoverySelection";
 
 export interface DiscoveryCandidate { track: MediaItem; source: string; weight: number }
+/** Music that is no discovery anymore. */
+export interface KnownMusic { artists: readonly { name: string; uri?: string }[]; heardArtists: ReadonlySet<string> }
 export interface DiscoveryPick { track: MediaItem; novel: boolean; sources: number }
 const normalize = (name: string) => name.normalize("NFKC").trim().toLowerCase();
 export const artistKey = (artist: { name: string; uri?: string }) =>
   artist.uri || normalize(artist.name);
 
-export function rankDiscovery(candidates: DiscoveryCandidate[], profile: ListeningOverview,
+export function rankDiscovery(candidates: DiscoveryCandidate[], music: KnownMusic,
   previousTracks: ReadonlySet<string> = new Set(), random: () => number = Math.random,
-  trackPenalty: (uri: string) => number = () => 0): DiscoveryPick[] {
+  trackPenalty: (uri: string) => number = () => 0, limit = 20): DiscoveryPick[] {
   const aliases = new Map<string, string>();
 
   for (const { track } of candidates) for (const artist of track.creators) {
     if (artist.uri) aliases.set(normalize(artist.name), artist.uri);
   }
   const identity = (artist: { name: string; uri?: string }) => artist.uri || aliases.get(normalize(artist.name)) || normalize(artist.name);
-  const knownNames = new Set(profile.topArtists.map(({ creator }) => normalize(creator.name)));
-  const known = new Set(profile.topArtists.map(({ creator }) => artistKey(creator)));
-  const heard = new Set(profile.topTracks.map(({ track }) => track.uri));
-  for (const { track } of profile.topTracks) for (const artist of track.creators) {
-    known.add(artistKey(artist)); knownNames.add(normalize(artist.name));
-  }
+  const knownNames = new Set(music.artists.map(({ name }) => normalize(name)));
+  const known = new Set([...music.heardArtists, ...music.artists.map(artistKey)]);
   const pooled = new Map<string, { track: MediaItem; weights: Map<string, number> }>();
   for (const candidate of candidates) {
-    if (!candidate.track.playable || !candidate.track.uri.startsWith("spotify:track:")
-      || heard.has(candidate.track.uri) || !candidate.track.creators.length) continue;
+    if (!candidate.track.playable || !candidate.track.uri.startsWith("spotify:track:") || !candidate.track.creators.length) continue;
     const entry = pooled.get(candidate.track.uri) ?? { track: candidate.track, weights: new Map() };
     entry.weights.set(candidate.source, Math.max(entry.weights.get(candidate.source) ?? 0, candidate.weight));
     pooled.set(candidate.track.uri, entry);
@@ -48,5 +44,5 @@ export function rankDiscovery(candidates: DiscoveryCandidate[], profile: Listeni
       score: [...weights.values()].reduce((a, b) => a + b, 0) + (novel ? 4 + affinity(artists) : 0)
         - (previousTracks.has(track.uri) ? 3 : 0) - trackPenalty(track.uri) + random() * .5 };
   });
-  return selectDiscovery(scored, previousTracks);
+  return selectDiscovery(scored, previousTracks, limit);
 }

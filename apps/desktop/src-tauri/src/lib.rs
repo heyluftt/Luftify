@@ -162,6 +162,8 @@ pub fn run() {
             commands::mixes::save_mix_library,
             commands::home::reset_playlist_usage,
             commands::home::get_new_releases,
+            commands::home::get_taste_profile,
+            commands::home::get_radio_tracks,
             commands::search::search,
             commands::listen_together::listen_together_status,
             commands::friends::friends_status,

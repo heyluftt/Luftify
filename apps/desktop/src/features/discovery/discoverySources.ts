@@ -1,70 +1,39 @@
 import type { MediaItem } from "@luft/protocol-types";
 import { desktopApi } from "../../services/desktopApi";
-import type { DiscoverySeed } from "./discoverySeeds";
+import type { MixSources } from "./buildMix";
 import { artistKey, type DiscoveryCandidate } from "./discoveryRanking";
 
-// Per-generation caches and a hard network budget, including failed requests.
-export function discoverySources(signal: AbortSignal) {
-  const candidates: DiscoveryCandidate[] = [];
+const SEARCHED_PLAYLISTS = 2;
+
+export function discoverySources(signal: AbortSignal): MixSources {
+  const radios = new Map<string, MediaItem[]>();
   const playlists = new Map<string, MediaItem[]>();
-  const searches = new Map<string, string[]>();
-  const processed = new Map<string, Set<string>>();
-  const playlistCandidates = new Map<string, DiscoveryCandidate[]>();
-  const artists = new Set<string>();
-  let incomplete = false;
   const check = () => { if (signal.aborted) throw new DOMException("Cancelled", "AbortError"); };
-  async function collect(seed: DiscoverySeed, depth = 2) {
+  const once = async <T,>(cache: Map<string, T[]>, key: string, load: () => Promise<T[]>): Promise<T[]> => {
     check();
-    const weight = 1 + Math.min(3, Math.log2(1 + seed.completedCount));
-    const key = artistKey(seed.creator);
-    if (!artists.has(key)) {
-      artists.add(key);
-      if (seed.creator.uri?.startsWith("spotify:artist:")) {
-        try {
-          const artist = await desktopApi.artist(seed.creator.uri);
-          check();
-          for (const track of artist.popularTracks) candidates.push({ track, source: artist.uri, weight });
-        } catch { check(); incomplete = true; }
-      }
-    }
-    if (!searches.has(key)) {
-      searches.set(key, []);
-      try {
-        const result = await desktopApi.search({ query: seed.creator.name, offset: 0, limit: 12 }, signal);
-        check();
-        searches.set(key, [...new Set(result.playlists.map((item) => item.uri))]);
-      } catch { check(); incomplete = true; }
-    }
-    const visited = processed.get(key) ?? new Set<string>();
-    processed.set(key, visited);
-    for (const uri of searches.get(key)!.slice(0, depth)) {
-      if (visited.has(uri)) continue;
-      visited.add(uri);
+    let found = cache.get(key);
+    if (!found) {
+      found = await load().catch(() => []);
       check();
-      try {
-        let tracks = playlists.get(uri);
-        if (!tracks) {
-          if (playlists.size >= 12) continue;
-          playlists.set(uri, []);
-          tracks = (await desktopApi.playlist(uri, { offset: 0, limit: 100 })).tracks;
-          playlists.set(uri, tracks);
-        }
-        check();
-        const matches = tracks.some((track) => track.creators.some((creator) =>
-          artistKey(creator) === key || creator.name.trim().toLowerCase() === seed.creator.name.trim().toLowerCase()));
-        if (matches) {
-          const existing = playlistCandidates.get(uri);
-          if (existing) {
-            // Ranking uses the strongest weight per source, not repeated copies.
-            for (const candidate of existing) candidate.weight = Math.max(candidate.weight, weight);
-          } else {
-            const added = tracks.map((track) => ({ track, source: uri, weight }));
-            playlistCandidates.set(uri, added);
-            candidates.push(...added);
-          }
-        }
-      } catch { check(); incomplete = true; }
+      cache.set(key, found);
     }
-  }
-  return { candidates, collect, get incomplete() { return incomplete; } };
+    return found;
+  };
+  return {
+    radio: (seed) => once(radios, seed, () => desktopApi.radioTracks(seed)),
+    // ohne radio: playlists, in denen der künstler wirklich vorkommt
+    search: async ({ creator }) => {
+      const key = artistKey(creator);
+      const name = creator.name.trim().toLowerCase();
+      const hits = await desktopApi.search({ query: creator.name, offset: 0, limit: 12 }, signal).catch(() => undefined);
+      check();
+      const found: DiscoveryCandidate[] = [];
+      for (const { uri } of (hits?.playlists ?? []).slice(0, SEARCHED_PLAYLISTS)) {
+        const tracks = await once(playlists, uri, async () => (await desktopApi.playlist(uri, { offset: 0, limit: 100 })).tracks);
+        const fits = tracks.some((track) => track.creators.some((other) => artistKey(other) === key || other.name.trim().toLowerCase() === name));
+        if (fits) found.push(...tracks.map((track) => ({ track, source: uri, weight: 2 })));
+      }
+      return found;
+    },
+  };
 }

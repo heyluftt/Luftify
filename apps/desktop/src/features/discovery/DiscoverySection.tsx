@@ -1,17 +1,20 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Shuffle } from "lucide-react";
 import { memo, useCallback, useState } from "react";
 import { StateView } from "../../components/ui/StateView";
 import { DiscoveryTrack } from "./DiscoveryTrack";
 import { t } from "../../i18n";
+import { NEW_RELEASES_KEY } from "../home/useHomeNewReleases";
 import { playbackCommands } from "../playback/playbackCommands";
 import { usePlayerStore } from "../../stores/playerStore";
 import { usePlaybackEngine } from "../playback/usePlaybackEngine";
-import { discoveryQuery } from "./discoveryQuery";
+import { useTasteHides } from "../taste/tasteHides";
+import { useAutoMixes, type AutoMix } from "./autoMixes";
 import { MixShelf } from "./MixShelf";
 import { MixUndoNotice } from "./MixUndoNotice";
-import { replacementCandidate, useMixLibrary, type SavedMix } from "./mixLibrary";
-import { mixContextUri, mixTitle } from "./mixPresentation";
+import { useMixLibrary, type SavedMix } from "./mixLibrary";
+import { autoMixTitle, keptName, mixContextUri, mixTitle } from "./mixPresentation";
+import { refreshMixes } from "./refreshMixes";
 import "../../styles/components/discovery.css";
 
 const DISCOVERY_CONTEXT_PREFIX = "spotify:search:luftify-discovery-";
@@ -24,59 +27,63 @@ export const DiscoverySection = memo(function DiscoverySection({ analyticsEnable
   const isPlaying = usePlayerStore((store) => !!store.playback?.isPlaying);
   const { playContext, playUri } = playbackCommands;
   const client = useQueryClient();
-  const result = useQuery({ ...discoveryQuery(client), enabled: false });
-  const { mixes, storageError, ready: libraryReady, remove, restore } = useMixLibrary();
+  const { mixes, mixing, failed, save } = useAutoMixes();
+  const { mixes: kept, storageError, keep, remove, restore } = useMixLibrary();
+  const { directions: hidden, hideDirection, showDirections } = useTasteHides();
   const [selected, setSelected] = useState<string>();
-  const [previewReplace, setPreviewReplace] = useState(false);
   const [removed, setRemoved] = useState<SavedMix>();
   const dismissRemoved = useCallback(() => setRemoved(undefined), []);
-  const opened = mixes.find((mix) => mix.id === selected);
-  const picks = opened?.picks ?? [];
-  const tracks = picks.map((pick) => pick.track);
-  const ready = localReady && analyticsEnabled && libraryReady;
-  const replacing = replacementCandidate(mixes);
+  const openedAuto = mixes.find((mix) => mix.id === selected);
+  const opened = openedAuto ?? kept.find((mix) => mix.id === selected);
+  const openedTitle = openedAuto ? autoMixTitle(openedAuto) : opened && mixTitle(opened);
+  const tracks = opened?.picks.map((pick) => pick.track) ?? [];
+  const ready = localReady && analyticsEnabled;
   const mixId = playingContext?.startsWith(DISCOVERY_CONTEXT_PREFIX)
     ? playingContext.slice(DISCOVERY_CONTEXT_PREFIX.length)
     : undefined;
 
-  const generate = () => {
-    setPreviewReplace(false);
-    void result.refetch().then(({ data }) => {
-      // Open the fresh mix; add() may have skipped an identical duplicate.
-      const newest = useMixLibrary.getState().mixes[0];
-      if (data?.picks.length && newest) setSelected(newest.id);
-    });
+  const refresh = (options: Partial<Parameters<typeof refreshMixes>[0]> = {}) => {
+    void refreshMixes({ signal: new AbortController().signal, ...options })
+      .then((changed) => { if (changed) void client.invalidateQueries({ queryKey: NEW_RELEASES_KEY }); })
+      .catch(() => useAutoMixes.setState({ failed: true }));
   };
+  const withoutMix = (mix: AutoMix) => save({ mixes: useAutoMixes.getState().mixes.filter(({ id }) => id !== mix.id) });
 
   return <section className="section-block discovery-section" aria-label={t("discovery.collection")}>
     <div className="section-title"><h2>{t("discovery.collection")}</h2>
       <div className="discovery-actions">
-        <button className="secondary-button discovery-generate" type="button" disabled={!ready || result.isFetching}
-          title={replacing ? t("discovery.replaceHint", { title: mixTitle(replacing) }) : undefined}
-          onPointerEnter={() => setPreviewReplace(true)} onPointerLeave={() => setPreviewReplace(false)}
-          onFocus={() => setPreviewReplace(true)} onBlur={() => setPreviewReplace(false)}
-          onClick={generate}>
-          <Sparkles size={15} aria-hidden="true" />
-          {t(result.isFetching ? "discovery.loading" : "discovery.regenerate")}
+        {hidden.length > 0 && <button className="text-button" type="button" disabled={!ready || mixing !== undefined}
+          onClick={() => { showDirections(); refresh({ missing: true }); }}>{t("discovery.showDirections")}</button>}
+        <button className="secondary-button discovery-generate" type="button" disabled={!ready || mixing !== undefined}
+          onClick={() => refresh({ force: true })}>
+          <Shuffle size={15} aria-hidden="true" />
+          {t(mixing !== undefined ? "discovery.remixing" : "discovery.remix")}
         </button>
       </div>
     </div>
     {(!analyticsEnabled || !localReady) && <p className="discovery-note">{t(!analyticsEnabled ? "discovery.analytics" : "discovery.libre")}</p>}
     <div role="status" aria-live="polite">
       {storageError && <StateView compact kind="error" title={t("discovery.storageError")} />}
-      {result.isError && <StateView compact kind="error" title={t("discovery.error")} onRetry={generate} />}
-      {result.data && !result.data.picks.length && <StateView compact title={t(result.data.noProfile ? "discovery.noProfile" : "discovery.empty")} />}
+      {failed && <StateView compact kind="error" title={t("discovery.error")} onRetry={() => refresh({ missing: true })} />}
     </div>
-    {ready && !mixes.length && !result.isFetching && !result.data && <p className="discovery-note">{t("discovery.firstMix")}</p>}
-    <MixShelf selected={selected} onSelect={(id) => setSelected(selected === id ? undefined : id)}
-      generating={result.isFetching}
-      replacingId={replacing?.id} previewReplace={previewReplace && ready}
-      canPlay={localReady}
+    {ready && !mixes.length && !kept.length && mixing === undefined && !failed && <p className="discovery-note">{t("discovery.noProfile")}</p>}
+    <MixShelf mixes={mixes} kept={kept} mixing={mixing} selected={selected} canPlay={localReady}
+      onSelect={(id) => setSelected(selected === id ? undefined : id)}
       playback={{
         ...(mixId ? { mixId } : {}),
         playing: isPlaying,
         play: (mix) => playUri(mixContextUri(mix), mix.picks.map(({ track }) => track)),
         pause: () => playbackCommands.send({ command: "pause" }),
+      }}
+      onKeep={(mix) => {
+        if (!keep({ ...mix, name: keptName(mix) })) return;
+        withoutMix(mix);
+        refresh({ missing: true });
+      }}
+      onRemix={(mix) => refresh({ only: mix.id })}
+      onHide={(mix) => {
+        hideDirection({ title: autoMixTitle(mix), artists: mix.artists });
+        withoutMix(mix);
       }}
       onRemove={(mix) => {
         if (!remove(mix.id)) return;
@@ -85,15 +92,17 @@ export const DiscoverySection = memo(function DiscoverySection({ analyticsEnable
       }} />
     {removed && <MixUndoNotice title={mixTitle(removed)} onDismiss={dismissRemoved}
       onUndo={() => { restore(removed); setRemoved(undefined); }} />}
-    {opened && <div className="mix-detail-heading">
-      <strong className="mix-detail-title">{mixTitle(opened)}</strong>
-      <span>{t("discovery.count", { count: picks.length })}</span>
-      <button type="button" className="ghost-button" onClick={() => setSelected(undefined)}>{t("discovery.closeMix")}</button>
-    </div>}
-    {!!picks.length && opened && <ol className="discovery-tracks" aria-busy={result.isFetching}>{picks.map((pick) =>
-      <DiscoveryTrack key={pick.track.uri} {...pick} disabled={!localReady}
-        current={currentUri === pick.track.uri}
-        saved={currentUri === pick.track.uri && !!isSaved}
-        onPlay={() => playContext(mixContextUri(opened), pick.track.uri, tracks)} />)}</ol>}
+    {opened && <>
+      <div className="mix-detail-heading">
+        <strong className="mix-detail-title">{openedTitle}</strong>
+        <span>{t("discovery.count", { count: tracks.length })}</span>
+        <button type="button" className="ghost-button" onClick={() => setSelected(undefined)}>{t("discovery.closeMix")}</button>
+      </div>
+      <ol className="discovery-tracks">{opened.picks.map((pick) =>
+        <DiscoveryTrack key={pick.track.uri} {...pick} disabled={!localReady}
+          current={currentUri === pick.track.uri}
+          saved={currentUri === pick.track.uri && !!isSaved}
+          onPlay={() => playContext(mixContextUri(opened), pick.track.uri, tracks)} />)}</ol>
+    </>}
   </section>;
 });

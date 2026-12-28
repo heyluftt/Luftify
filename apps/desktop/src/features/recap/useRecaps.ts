@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { desktopApi } from "../../services/desktopApi";
 import { buildRecapCatalog } from "./recapPeriods";
@@ -45,12 +45,14 @@ export function useRecapPreviews(periods: RecapPeriod[]) {
     queryFn: () => desktopApi.recapPreviews(ranges),
     enabled: ranges.length > 0,
     staleTime: 10 * 60_000,
+    placeholderData: keepPreviousData,
     retry: 1,
   });
-  return useMemo(
+  const previews = useMemo(
     () => new Map<string, RecapPreview>((query.data ?? []).map((preview) => [preview.id, preview])),
     [query.data],
   );
+  return { previews, settled: query.isSuccess || query.isError };
 }
 
 export function useRecap(period: RecapPeriod | undefined) {

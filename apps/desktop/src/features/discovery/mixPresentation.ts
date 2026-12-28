@@ -1,8 +1,8 @@
 import { appLanguage, t } from "../../i18n";
+import type { AutoMix } from "./autoMixes";
 import type { SavedMix } from "./mixLibrary";
 
 const DAY_MS = 86_400_000;
-const FRESH_MIX_MS = 3 * DAY_MS;
 const normalize = (name: string) => name.normalize("NFKC").trim().toLowerCase();
 
 export const mixContextUri = (mix: Pick<SavedMix, "id">) => `spotify:search:luftify-discovery-${mix.id}`;
@@ -25,8 +25,18 @@ export function mixTitle(mix: SavedMix): string {
   return first ?? t("discovery.mixFallback");
 }
 
-/** "New" only while the mix is actually recent, not merely the newest one. */
-export const isFreshMix = (mix: SavedMix, now = Date.now()) => now - mix.createdAt < FRESH_MIX_MS;
+export function autoMixTitle(mix: Pick<AutoMix, "kind" | "lead">): string {
+  if (mix.kind === "all") return t("discovery.forYou");
+  if (mix.kind === "new") return t("discovery.newGround");
+  const [first, second] = mix.lead;
+  if (first && second) return t("discovery.mixWith", { first, second });
+  return first ? t("discovery.mixAround", { first }) : t("discovery.mixFallback");
+}
+
+/** tomorrow the same title is back */
+export function keptName(mix: AutoMix): string {
+  return `${autoMixTitle(mix)} · ${new Date(mix.createdAt).toLocaleDateString(appLanguage(), { day: "numeric", month: "numeric" })}`;
+}
 
 export function mixAge(mix: SavedMix, now = Date.now()): string {
   const created = new Date(mix.createdAt);

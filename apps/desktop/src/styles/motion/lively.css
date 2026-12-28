@@ -12,19 +12,19 @@
   animation: lively-page-in calc(460ms * var(--motion-scale)) var(--ease-pop) backwards;
 }
 
-.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .home-feature, .recap-tile, .track-row:nth-child(-n + 10)) {
+.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .home-feature, .track-row:nth-child(-n + 10)) {
   animation: lively-pop-in calc(520ms * var(--motion-scale)) var(--ease-bounce) backwards;
   animation-delay: calc(var(--lively-order, 0) * 45ms * var(--motion-scale));
 }
 
-.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .recap-tile, .track-row):nth-child(2) { --lively-order: 1; }
-.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .recap-tile, .track-row):nth-child(3) { --lively-order: 2; }
-.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .recap-tile, .track-row):nth-child(4) { --lively-order: 3; }
-.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .recap-tile, .track-row):nth-child(5) { --lively-order: 4; }
-.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .recap-tile, .track-row):nth-child(6) { --lively-order: 5; }
-.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .recap-tile, .track-row):nth-child(7) { --lively-order: 6; }
-.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .recap-tile, .track-row):nth-child(8) { --lively-order: 7; }
-.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .recap-tile, .track-row):nth-child(n + 9) { --lively-order: 8; }
+.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .track-row):nth-child(2) { --lively-order: 1; }
+.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .track-row):nth-child(3) { --lively-order: 2; }
+.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .track-row):nth-child(4) { --lively-order: 3; }
+.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .track-row):nth-child(5) { --lively-order: 4; }
+.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .track-row):nth-child(6) { --lively-order: 5; }
+.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .track-row):nth-child(7) { --lively-order: 6; }
+.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .track-row):nth-child(8) { --lively-order: 7; }
+.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .track-row):nth-child(n + 9) { --lively-order: 8; }
 
 @keyframes lively-page-in {
   from {

@@ -12,10 +12,12 @@ mod recap;
 mod recap_preview;
 mod recent;
 mod spotify_export;
+mod taste;
 pub use spotify_export::{ExportFile, ExportImport, ExportPlay, ExportStatus, parse_export_file};
 pub use recap::{ListeningRecap, RecapAlbum, RecapDiscovery, RecapRequest, RecapTrackDay};
 pub use recap_preview::{RecapPreview, RecapPreviewRange};
 pub use feedback::{MAX_FEEDBACK_URIS, TrackListeningFeedback};
+pub use taste::{TasteArtist, TasteProfile, TasteTrack};
 
 const DEFAULT_RESULT_LIMIT: u32 = 10;
 const MAX_RESULT_LIMIT: u32 = 100;

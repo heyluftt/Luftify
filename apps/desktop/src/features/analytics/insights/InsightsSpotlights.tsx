@@ -1,7 +1,7 @@
 import { ArrowRight, Play, UserRound } from "lucide-react";
 import { AlbumArt } from "../../../components/AlbumArt";
 import { t } from "../../../i18n";
-import { useCoverPalette } from "../../recap/page/useCoverPalette";
+import { useRecapLook } from "../../recap/useRecapLook";
 import { formatListeningTime, formatPlays, formatPercentage, joinCreatorNames } from "../analyticsFormatting";
 import type { AnalyticsTrack, ListeningOverview } from "../analyticsTypes";
 import { analyticsArtistDisplayKey, type AnalyticsArtistDisplay } from "../useAnalyticsArtistDisplays";
@@ -17,7 +17,7 @@ export function InsightsSpotlights({ overview, artistDisplays, onPlayTrack, onOp
   const artist = overview.topArtists[0];
   const display = artist ? artistDisplays.get(analyticsArtistDisplayKey(artist.creator)) : undefined;
   const artistUri = display?.uri ?? artist?.creator.uri;
-  const { style } = useCoverPalette(song?.track.coverUri);
+  const { style } = useRecapLook(song?.track.coverUri);
   const share = (listeningMs: number) => overview.totalListeningMs > 0
     ? ` · ${t("analytics.ofListening", { pct: formatPercentage(listeningMs / overview.totalListeningMs) })}` : "";
   if (!song && !artist) return null;

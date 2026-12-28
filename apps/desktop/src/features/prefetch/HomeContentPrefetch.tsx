@@ -2,18 +2,18 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { desktopApi } from "../../services/desktopApi";
 import { usePlaybackEngine } from "../playback/usePlaybackEngine";
-import { discoveryQuery } from "../discovery/discoveryQuery";
-import { useHomeNewReleases } from "../home/useHomeNewReleases";
 import { initializeMixLibrary, useMixLibrary } from "../discovery/mixLibrary";
+import { refreshMixes } from "../discovery/refreshMixes";
+import { NEW_RELEASES_KEY, useHomeNewReleases } from "../home/useHomeNewReleases";
+
+// nach mitternacht gibts neue mixe, auch wenn die app einfach offen bleibt
+const LOOK_AGAIN_MS = 30 * 60_000;
 
 // Runs only in the main window and shares the page's cache/in-flight requests.
 export function HomeContentPrefetch() {
   useEffect(() => { void initializeMixLibrary().catch(() => {}); }, []);
   const libraryReady = useMixLibrary((store) => store.ready);
   const client = useQueryClient();
-  // Retain an observer outside the route: consuming the query's AbortSignal
-  // otherwise makes leaving Home cancel both manual and prefetched mixes.
-  useQuery({ ...discoveryQuery(client), enabled: false });
   const { localReady, engineReady } = usePlaybackEngine();
   const settings = useQuery({ queryKey: ["settings"], queryFn: desktopApi.settings, staleTime: 30_000 });
   const [settled, setSettled] = useState(false);
@@ -26,19 +26,20 @@ export function HomeContentPrefetch() {
   }, [ready]);
   const releases = useHomeNewReleases(settled, false);
   const canDiscover = libraryReady && localReady && settings.data?.listeningAnalyticsEnabled === true;
+  const [releasesDone, setReleasesDone] = useState(false);
+  useEffect(() => { if (settled && !releases.isFetching) setReleasesDone(true); }, [settled, releases.isFetching]);
+  const start = canDiscover && releasesDone;
   useEffect(() => {
-    if (!canDiscover) {
-      void client.cancelQueries({ queryKey: ["discovery-mix"] });
-      return;
-    }
-    // Let releases finish first; no automatic retry loop, even after failure.
-    if (!settled || releases.isFetching) return;
-    // The query cache is empty after restart even when the durable collection
-    // is full. Only a deliberate "New mix" may evict a saved mix.
-    if (useMixLibrary.getState().mixes.length >= 5) return;
-    const mix = client.getQueryState(["discovery-mix"]);
-    if (mix && (mix.data !== undefined || mix.status === "error" || mix.fetchStatus !== "idle")) return;
-    void client.prefetchQuery(discoveryQuery(client));
-  }, [canDiscover, settled, releases.isFetching, client]);
+    if (!start) return;
+    const controller = new AbortController();
+    const look = () => {
+      void refreshMixes({ signal: controller.signal })
+        .then((changed) => { if (changed) void client.invalidateQueries({ queryKey: NEW_RELEASES_KEY }); })
+        .catch(() => undefined);
+    };
+    look();
+    const timer = window.setInterval(look, LOOK_AGAIN_MS);
+    return () => { controller.abort(); window.clearInterval(timer); };
+  }, [start, client]);
   return null;
 }

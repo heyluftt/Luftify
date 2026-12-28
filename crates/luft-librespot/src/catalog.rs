@@ -1,12 +1,15 @@
 mod artist_releases;
 mod covers;
 mod permissions;
-mod releases;
+mod radio;
+mod release_ranking;
 mod rootlist;
 mod search;
 
 use covers::hydrate_missing_playlist_covers;
-pub(crate) use releases::new_releases;
+pub(crate) use artist_releases::new_releases;
+pub(crate) use radio::radio_playlist;
+pub use release_ranking::{ReleaseArtist, ReleaseTaste};
 use rootlist::rootlist_playlists;
 pub(crate) use search::search;
 
