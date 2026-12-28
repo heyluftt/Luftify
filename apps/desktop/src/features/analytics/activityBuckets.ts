@@ -1,39 +1,22 @@
-import type {
-  AnalyticsRangeKey,
-  DailyListeningActivity,
-  HourlyListeningActivity,
-} from "./analyticsTypes";
+import type { DailyListeningActivity } from "./analyticsTypes";
 
-export type ActivityGranularity = "hour" | "day" | "week" | "month";
+export type CalendarGranularity = "day" | "week" | "month" | "year";
+export type ActivityGranularity = "hour" | CalendarGranularity;
 
 export interface ActivityBucket {
   key: string;
-  /** Local start of the bucket in epoch ms, or the hour (0-23) for hours. */
+  /** Local start of the bucket in epoch ms. */
   start: number;
   listeningMs: number;
 }
 
 const MILLIS_PER_DAY = 86_400_000;
-/** More days than this read better as weeks or months than as hairlines. */
-const MAX_DAILY_BARS = 100;
 
-/** Today by hour, up to ~3 months by day, a year by week, longer by month. */
-export function activityGranularity(
-  rangeKey: AnalyticsRangeKey,
-  dayCount: number,
-): ActivityGranularity {
-  if (rangeKey === "today") return "hour";
-  if (dayCount <= MAX_DAILY_BARS) return "day";
-  return dayCount <= 400 ? "week" : "month";
-}
-
-export function hourlyBuckets(hourly: HourlyListeningActivity[]): ActivityBucket[] {
-  const byHour = new Map(hourly.map((entry) => [entry.hour, entry.listeningMs] as const));
-  return Array.from({ length: 24 }, (_, hour) => ({
-    key: `h${hour}`,
-    start: hour,
-    listeningMs: byHour.get(hour) ?? 0,
-  }));
+/** Few enough bars to stay readable in a narrow column. */
+export function activityGranularity(dayCount: number): CalendarGranularity {
+  if (dayCount <= 45) return "day";
+  if (dayCount <= 130) return "week";
+  return dayCount <= 1_100 ? "month" : "year";
 }
 
 /**
@@ -45,7 +28,7 @@ export function calendarBuckets(
   fromUnixMs: number,
   toUnixMs: number,
   timezoneOffsetMinutes: number,
-  granularity: Exclude<ActivityGranularity, "hour">,
+  granularity: CalendarGranularity,
 ): ActivityBucket[] {
   if (activity.length === 0) return [];
   const offset = timezoneOffsetMinutes * 60_000;
@@ -58,6 +41,7 @@ export function calendarBuckets(
   const bucketStart = (localDay: number) => {
     if (granularity === "day") return localDay;
     const date = new Date(localDay);
+    if (granularity === "year") return Date.UTC(date.getUTCFullYear(), 0, 1);
     if (granularity === "month") return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
     const sinceMonday = (date.getUTCDay() + 6) % 7;
     return localDay - sinceMonday * MILLIS_PER_DAY;

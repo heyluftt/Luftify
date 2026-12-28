@@ -1,5 +1,5 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { desktopApi } from "../../services/desktopApi";
 import { createAnalyticsRange, previousAnalyticsRangeRequest } from "./analyticsRanges";
@@ -19,6 +19,7 @@ export function useListeningOverview(
       createAnalyticsRange(rangeKey).request,
     ),
     enabled,
+    placeholderData: keepPreviousData,
     staleTime: 30_000,
     retry: 1,
     refetchInterval: enabled ? 60_000 : false,

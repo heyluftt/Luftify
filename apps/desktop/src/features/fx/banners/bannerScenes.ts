@@ -1,5 +1,6 @@
 import type { FxScene } from "../engine";
-import { drift, petals, rain, smoke, spheres } from "./bannerSims";
+import { drift, petals, smoke, spheres } from "./bannerSims";
+import { RAIN } from "./rainScene";
 
 const STARS: FxScene = { extent: 1, sim: drift, paint: `
 vec4 paint(vec2 p){
@@ -81,20 +82,6 @@ vec4 paint(vec2 p){
     vec3 k = mix(deep, pale, smoothstep(-.9, .75, v.x)); k *= .50 + .62 * l; k = mix(k, pale, (1. - abs(turn_)) * .35); float vein = exp(-abs(v.y) * 26.) + .45 * exp(-abs(abs(v.y) - w * .5) * 30.); k -= vein * .055 * smoothstep(.12, .05, blur);
     k += pale * pow(l, 9.) * .24; c = over(c, solid(sat(k), a * mix(.96, .55, far))); }
   return c;
-}` };
-
-const RAIN: FxScene = { extent: 1, sim: rain, paint: `
-vec4 drop(vec2 v, float r){
-  float d = length(v) / r; if (d > 1.12) return vec4(0); vec3 n = vec3(v / r, sqrt(max(0., 1. - d * d))); float in_ = 1. - smoothstep(1. - 1.8 / (uPx * r), 1. + .2 / (uPx * r), d);
-  float inv = smoothstep(.75, -.85, n.y); vec3 k = mix(uAcc * .10, mix(uAcc, vec3(1), .52), pow(inv, 1.7)) ; float rim = smoothstep(.60, 1., d); k *= 1. - rim * .55 * smoothstep(-.3, .7, n.y);
-  float spec = smoothstep(.93, .985, dot(n, normalize(vec3(-.38, .52, .76)))), arc = smoothstep(.62, .80, d) * smoothstep(.99, .88, d) * smoothstep(-.45, -.95, n.y); k += spec * 1.1 + arc * .55 * mix(uAcc, vec3(1), .7);
-  return solid(sat(k), in_ * mix(.42, .92, max(rim, max(inv * .8, spec)))); }
-vec4 paint(vec2 p){
-  vec4 c = vec4(0); float wiped = 1.;
-  for (int i = 0; i < 26; i++) { vec4 d = uData[i]; vec2 v = p - d.xy; float wob = sin(p.y * 7. + float(i) * 1.3) * .012; float up = v.y; if (abs(v.x) < d.z * 1.5 && up > 0.) { float t = exp(-up * 2.6) * d.w; float w = d.z * mix(.62, .25, sat(up)); float tr = smoothstep(w, w * .5, abs(v.x + wob * sat(up * 5.))); wiped = min(wiped, 1. - tr * step(.12, d.w)); c = over(c, solid(mix(uAcc, vec3(1), .5), tr * t * .15)); }
-    v.y *= v.y > 0. ? mix(1., .60, d.w) : 1.; c = over(drop(v * (1. + .10 * noise(vec2(float(i), 3.))), d.z), c); }
-  for (float l = 0.; l < 2.; l++) { float s = mix(8., 15., l); vec2 g = p * s + l * 9.7, id = floor(g), at = (h22(id + l) - .5) * .55; float life = fract(h2(id + 4.) + uT * .035), r = mix(.07, .30, pow(h2(id + 8.), 2.)) * smoothstep(0., .25, life) * smoothstep(1., .92, life) / s; if (h2(id + 1.) > .5 && wiped > .5 && r > .4 / uPx) c = over(c, drop((fract(g) - .5 - at) / s, r)); }
-  float mist = fbm(p * 2.4 + vec2(uT * .02, 0.)); return over(c, solid(mix(uAcc, vec3(1), .6), .075 * mist * wiped));
 }` };
 
 const SMOKE: FxScene = { extent: 1, sim: smoke, paint: `

@@ -10,7 +10,7 @@
     corner-shape: notch;
   }
 
-  :root[data-theme="luft.pixelpop"] .ds-tile.is-round .album-art {
+  :root[data-theme="luft.pixelpop"] :is(.ds-tile.is-round, [data-kind="artists"] .insights-place-art) .album-art {
     corner-shape: round;
   }
 }

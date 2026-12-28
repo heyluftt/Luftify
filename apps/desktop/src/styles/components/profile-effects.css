@@ -1,4 +1,5 @@
 .banner-effect { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; color: var(--banner-accent, var(--profile-accent, var(--accent))); pointer-events: none; }
+.banner-effect-misted { backdrop-filter: blur(3px); }
 /* Covers fade into the dialog above their effect, so no edge shows. */
 .friend-profile-cover,
 .profile-preview-cover { isolation: isolate; }

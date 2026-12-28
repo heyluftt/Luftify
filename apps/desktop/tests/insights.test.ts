@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { previousAnalyticsRangeRequest } from "../src/features/analytics/analyticsRanges";
-import { change, weekdayTotals } from "../src/features/analytics/insights/insightsData";
+import { change, strongestDay } from "../src/features/analytics/insights/insightsData";
 
 describe("insights", () => {
   it("compares with the same stretch one period earlier", () => {
@@ -16,10 +16,10 @@ describe("insights", () => {
     expect(previousAnalyticsRangeRequest("all", now)).toBeNull();
   });
 
-  it("sums weekdays Monday first and reads changes", () => {
+  it("finds the strongest day and reads changes", () => {
     const day = (date: number, minutes: number) => ({ dayStartMs: new Date(2026, 8, date).getTime(), listeningMs: minutes * 60_000, sessionCount: 1, playCount: 1 });
-    // 28 September 2026 is a Monday.
-    expect(weekdayTotals([day(28, 10), day(29, 5)]).slice(0, 2)).toEqual([600_000, 300_000]);
+    expect(strongestDay([day(28, 10), day(29, 25), day(30, 5)])).toEqual(day(29, 25));
+    expect(strongestDay([day(28, 0)])).toBeUndefined();
     expect(change(150, 100)).toBeCloseTo(0.5);
     expect(change(5, 0)).toBeUndefined();
   });

@@ -78,37 +78,6 @@ export function spheres(): FxSim {
   } };
 }
 
-const DROPS = 26;
-export function rain(): FxSim {
-  const data = slots();
-  const fresh = () => ({ x: between(-1, 1), y: between(-.9, 1.1), r: between(.035, .095), v: 0, hold: between(.5, 9), wob: between(0, 6) });
-  const all = Array.from({ length: DROPS }, fresh);
-  return { data, step(dt, time, input) {
-    for (const drop of all) {
-      drop.r += dt * .0035;
-      drop.hold -= dt * (.4 + drop.r * 14);
-      const goal = drop.hold < 0 ? (.25 + drop.r * 11) * (Math.sin(time * 2.1 + drop.wob) > -.55 ? 1 : .08) : 0;
-      drop.v += (goal - drop.v) * dt * 6;
-      drop.y -= drop.v * dt;
-      drop.x += Math.sin(drop.y * 7 + drop.wob) * drop.v * .055 * dt;
-      if (drop.v > .1) drop.r -= dt * .006;
-      if (input.over && Math.hypot(drop.x * input.aspect - input.x, drop.y - input.y) < .22) drop.hold = -1;
-    }
-    for (const one of all) for (const two of all) {
-      if (one === two || one.r < two.r) continue;
-      if (Math.hypot((one.x - two.x) * input.aspect, one.y - two.y) < (one.r + two.r) * .85) {
-        one.r = Math.min(.15, Math.hypot(one.r, two.r));
-        one.hold = Math.min(one.hold, .3);
-        Object.assign(two, fresh(), { y: between(-.7, 1.05), r: .012 });
-      }
-    }
-    for (const [index, drop] of all.entries()) {
-      if (drop.y < -1.2 || drop.r < .01) Object.assign(drop, fresh(), { y: 1.08, r: between(.03, .06) });
-      data.set([drop.x * input.aspect, drop.y, drop.r, Math.min(1, drop.v)], index * 4);
-    }
-  } };
-}
-
 const PUFFS = 26;
 export function smoke(): FxSim {
   const data = slots();

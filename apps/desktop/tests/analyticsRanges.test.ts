@@ -16,9 +16,7 @@ describe("analytics ranges", () => {
   });
 
   it.each([
-    ["today", new Date(2026, 6, 30).getTime()],
     ["sevenDays", new Date(2026, 6, 24).getTime()],
-    ["ninetyDays", new Date(2026, 4, 2).getTime()],
     ["thisYear", new Date(2026, 0, 1).getTime()],
     ["all", 0],
   ] as const)("builds the %s boundary in local time", (key, expectedStart) => {

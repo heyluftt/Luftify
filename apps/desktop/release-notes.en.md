@@ -1,3 +1,8 @@
+# 0.1.53
+
+- Rain on the window: redrawn
+- New listening stats: time, artists and songs side by side
+
 # 0.1.52
 
 - New releases that match what you really listen to

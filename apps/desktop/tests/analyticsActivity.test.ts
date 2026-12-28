@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   activityGranularity,
   calendarBuckets,
-  hourlyBuckets,
 } from "../src/features/analytics/activityBuckets";
 import { peakDaypart } from "../src/features/analytics/peakDaypart";
 
@@ -12,11 +11,8 @@ const DAY = 86_400_000;
 const MONDAY = Date.UTC(2025, 8, 1);
 
 describe("listening activity buckets", () => {
-  it("picks hours for today, days up to ~3 months, weeks for a year, months beyond", () => {
-    expect(activityGranularity("today", 1)).toBe("hour");
-    expect(activityGranularity("ninetyDays", 90)).toBe("day");
-    expect(activityGranularity("thisYear", 270)).toBe("week");
-    expect(activityGranularity("all", 900)).toBe("month");
+  it("picks days, weeks, months and years so the bars stay few", () => {
+    expect([7, 31, 100, 270, 900, 2_000].map(activityGranularity)).toEqual(["day", "day", "week", "month", "month", "year"]);
   });
 
   it("sums days into Monday weeks and keeps silent weeks", () => {
@@ -38,11 +34,11 @@ describe("listening activity buckets", () => {
     expect(months.map((month) => month.listeningMs)).toEqual([1_000, 2_000]);
   });
 
-  it("always shows all 24 hours", () => {
-    const hours = hourlyBuckets([{ hour: 21, listeningMs: 5_000, playCount: 1 }]);
-    expect(hours).toHaveLength(24);
-    expect(hours[21]!.listeningMs).toBe(5_000);
-    expect(hours[3]!.listeningMs).toBe(0);
+  it("sums whole years for a long history", () => {
+    const activity = [Date.UTC(2023, 5, 1), Date.UTC(2025, 0, 1), Date.UTC(2025, 11, 31)].map((dayStartMs) => ({
+      dayStartMs, listeningMs: 1_000, sessionCount: 1, playCount: 1,
+    }));
+    expect(calendarBuckets(activity, 0, Date.UTC(2025, 11, 31), 0, "year").map((year) => year.listeningMs)).toEqual([1_000, 0, 2_000]);
   });
 });
 

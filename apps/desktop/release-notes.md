@@ -1,3 +1,8 @@
+# 0.1.53
+
+- Regen am Fenster: neu gezeichnet
+- Höranalyse neu: Hörzeit, Künstler und Songs nebeneinander
+
 # 0.1.52
 
 - Neuerscheinungen passend zu dem, was du wirklich hörst

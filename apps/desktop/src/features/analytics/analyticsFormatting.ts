@@ -13,11 +13,6 @@ export function formatCount(value: number) {
   return integerFormat().format(Math.max(0, value));
 }
 
-/** "1 Play", "27 Plays". */
-export function formatPlays(value: number) {
-  return value === 1 ? t("analytics.playCountOne") : t("analytics.playCount", { n: formatCount(value) });
-}
-
 export function formatListeningTime(valueMs: number) {
   const normalized = Math.max(0, valueMs);
   if (normalized > 0 && normalized < 60_000) return t("analytics.time.underMinute");
@@ -56,7 +51,20 @@ export function formatActivityLabel(
     new Intl.DateTimeFormat(locale(), { ...options, timeZone: "UTC" }).format(local);
   if (granularity === "day") return format({ weekday: "short", day: "numeric", month: "short" });
   if (granularity === "week") return t("analytics.weekOf", { date: format({ day: "numeric", month: "short" }) });
+  if (granularity === "year") return format({ year: "numeric" });
   return format({ month: "short", year: "numeric" });
+}
+
+/** What fits under a bar: "Di", "14.", "Mär", "2025". */
+export function formatActivityTick(start: number, granularity: ActivityGranularity, timezoneOffsetMinutes: number, count: number) {
+  const options: Intl.DateTimeFormatOptions = granularity === "day" ? (count <= 7 ? { weekday: "short" } : { day: "numeric" })
+    : granularity === "year" ? { year: "numeric" } : { month: "short" };
+  return new Intl.DateTimeFormat(locale(), { ...options, timeZone: "UTC" }).format(start + timezoneOffsetMinutes * 60_000);
+}
+
+export function formatLongDay(start: number, timezoneOffsetMinutes: number, withYear: boolean) {
+  return new Intl.DateTimeFormat(locale(), { ...(withYear ? { year: "numeric" } : { weekday: "long" }), day: "numeric", month: "long", timeZone: "UTC" })
+    .format(start + timezoneOffsetMinutes * 60_000);
 }
 
 /** A local hour (0-23) as the locale writes it, e.g. "21 Uhr" or "9 PM". */

@@ -1,8 +1,6 @@
 export type AnalyticsRangeKey =
-  | "today"
   | "sevenDays"
   | "thisMonth"
-  | "ninetyDays"
   | "thisYear"
   | "all";
 
