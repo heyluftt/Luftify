@@ -3,6 +3,7 @@ mod cover_protocol;
 mod error;
 mod events;
 mod friends;
+mod game_watch;
 mod lifecycle;
 mod listen_together;
 mod import_details;
@@ -81,6 +82,7 @@ pub fn run() {
             tray::spawn_watchers(app.handle().clone());
             miniplayer::start_overlay_watch(app.handle().clone());
             session_guard::start_watchdog(app.handle().clone());
+            game_watch::spawn(app.handle().clone());
             if let Some(window) = app.get_webview_window("main") {
                 webview_failures::watch(&window);
             }
@@ -269,6 +271,7 @@ pub fn run() {
             commands::session::previous_session,
             commands::session::dismiss_previous_session,
             commands::session::set_window_idle,
+            commands::session::fullscreen_app_active,
             commands::session::page_alive,
             commands::diagnostics::reveal_diagnostics_report,
             commands::covers::resolve_cover,

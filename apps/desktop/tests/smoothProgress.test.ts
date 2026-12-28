@@ -66,7 +66,11 @@ describe("smooth progress with a position that comes once a second", () => {
   it("runs evenly instead of stalling and stepping back", () => {
     vi.useFakeTimers();
     const durationMs = 115_000;
+    const trackPx = 470;
     const node = document.createElement("span");
+    const track = document.createElement("div");
+    track.append(node);
+    track.getBoundingClientRect = () => ({ width: trackPx }) as DOMRect;
     const shownMs = () => Number(/scaleX\(([0-9.e-]+)\)/.exec(node.style.transform)?.[1]) * durationMs;
     const startedAt = performance.now();
     const clockMs = () => 43_030 + Math.floor((performance.now() - startedAt) / 100) * 100;
@@ -95,7 +99,7 @@ describe("smooth progress with a position that comes once a second", () => {
     }
 
     expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
-    expect(Math.max(...steps)).toBeLessThan(40);
+    expect(Math.max(...steps) / durationMs * trackPx).toBeLessThan(.5);
     expect(last - 43_030).toBeGreaterThan(2_700);
   });
 });

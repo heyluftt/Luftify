@@ -21,6 +21,8 @@ float noise(vec3 p){ p += 61.37; vec3 i = floor(p), f = fract(p); f = f * f * (3
 float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + 17.3; a *= .5; } return s; }
 float fbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + 17.3; a *= .5; } return s; }
 vec3 turn(vec3 c, float a){ vec3 k = vec3(.57735); return sat(c * cos(a) + cross(k, c) * sin(a) + k * dot(k, c) * (1. - cos(a))); }
+// nachbarfarbe, lieber richtung violett als grün
+vec3 kin(vec3 c, float a){ vec3 x = turn(c, a), y = turn(c, -a); return x.g < y.g ? x : y; }
 float lum(vec3 c){ return dot(c, vec3(.3, .59, .11)); }
 vec4 over(vec4 a, vec4 b){ return a + b * (1. - a.a); }
 vec4 solid(vec3 c, float a){ a = sat(a); return vec4(c * a, a); }

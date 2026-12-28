@@ -14,7 +14,7 @@ interface PickerProps {
   onPick: (value: string) => void;
 }
 
-/** Each effect running live on a small copy of the chosen background. */
+/** Each effect running live, all on the same plain background. */
 export function EffectPicker({ profile, style, disabled, onPick }: PickerProps) {
   return <div className="look-tiles" role="radiogroup" aria-label={t("appearance.effect")} onKeyDown={navigateChoices}>
     {PROFILE_EFFECTS.map((effect) => {
@@ -24,7 +24,7 @@ export function EffectPicker({ profile, style, disabled, onPick }: PickerProps) 
       return <LookChoice key={effect || "none"} disabled={disabled} locked={locked}
         selected={worn} label={t(effectLabel(effect))} onPick={() => onPick(effect)} hint={locked ? t("achievements.lockedFrame", { name: t(achievementName(needs!)) }) : undefined}>
         <span className="look-tile-stage" data-accent={style.accent} style={accentColor(style.color)}>
-          <ProfileBanner profile={{ style: { ...style, banner: style.banner || "mono", bannerMedia: null, effect }, favorite: profile.favorite ?? null }} className="look-tile-banner" />
+          <ProfileBanner profile={{ style: { ...style, banner: "mono", bannerMedia: null, effect }, favorite: profile.favorite ?? null }} className="look-tile-banner" />
         </span>
       </LookChoice>;
     })}

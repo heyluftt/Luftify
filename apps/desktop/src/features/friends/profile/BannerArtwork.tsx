@@ -1,27 +1,10 @@
-import { useId } from "react";
-import { CandyArt, MonoArt, NebulaArt, OceanArt } from "./banners/AbstractBanners";
-import { CityArt } from "./banners/CityBanner";
-import { AuroraArt, MidnightArt, SunsetArt } from "./banners/LandscapeBanners";
+import { BACKDROPS } from "../../fx/backdrops";
+import { fxAvailable } from "../../fx/engine";
+import { FxCanvas } from "../../fx/FxCanvas";
 
-const SCENES: Record<string, (props: { id: string }) => React.ReactNode> = {
-  aurora: AuroraArt, sunset: SunsetArt, midnight: MidnightArt, city: CityArt,
-  ocean: OceanArt, nebula: NebulaArt, candy: CandyArt, mono: MonoArt,
-};
-
-/**
- * The drawn scene of a preset background (styles in profile-banners.css).
- * Landscapes keep their proportions and stand on the lower edge; wide
- * banners show more sky, narrow ones crop the sides.
- */
-export function BannerArtwork({ banner }: { banner: string }) {
-  const id = useId().replace(/:/g, "");
-  const Scene = SCENES[banner];
-  if (!Scene) return null;
-  return <svg className="profile-banner-artwork" viewBox="0 0 900 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <defs>
-      <filter id={`${id}-blur`} x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="4" /></filter>
-      <filter id={`${id}-blur-wide`} x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="28" /></filter>
-    </defs>
-    <Scene id={id} />
-  </svg>;
+/** The painted scene of a preset background; its colours in profile-banners.css show until it is ready. */
+export function BannerArtwork({ banner, still, tint }: { banner: string; still: boolean; tint: string }) {
+  const scene = BACKDROPS[banner];
+  if (!scene || !fxAvailable()) return null;
+  return <FxCanvas className="profile-banner-artwork" scene={scene} pointer still={still} tint={tint} fps={30} maxScale={1.25} />;
 }

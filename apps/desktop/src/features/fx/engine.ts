@@ -23,6 +23,9 @@ export interface FxScene {
   paint: string;
   extent: number;
   sim?: () => FxSim;
+  // weiche, teure szenen: weniger pixel, weniger bilder
+  maxScale?: number;
+  fps?: number;
 }
 
 export interface FxOptions {
@@ -34,6 +37,10 @@ export interface FxOptions {
   pointer?: boolean;
   fps?: number;
   maxScale?: number;
+  // nur ein bild, für kleine flächen
+  still?: () => boolean;
+  // neuer wert zeichnet auch ein standbild neu
+  tint?: () => string;
 }
 
 interface Instance extends FxOptions {
@@ -44,6 +51,7 @@ interface Instance extends FxOptions {
   width: number; height: number; scale: number;
   color: [number, number, number];
   visible: boolean;
+  tinted: string | undefined;
   drawnAt: number; time: number; frames: number;
   image: TexImageSource | null;
   imageTexture: WebGLTexture | null;
@@ -134,7 +142,7 @@ export function readColor(css: string): [number, number, number] {
 }
 
 function measure(item: Instance) {
-  const scale = Math.min(item.maxScale ?? 2, window.devicePixelRatio || 1);
+  const scale = Math.min(item.maxScale ?? 2, item.scene.maxScale ?? 2, window.devicePixelRatio || 1);
   const width = Math.round(item.canvas.clientWidth * scale);
   const height = Math.round(item.canvas.clientHeight * scale);
   if (width === item.width && height === item.height) return;
@@ -158,6 +166,7 @@ function drawAll(api: WebGL2RenderingContext, due: Instance[]) {
     for (const { item, x: left, y: top } of placed) {
       item.out.clearRect(0, 0, item.width, item.height);
       item.out.drawImage(picture, left, top, item.width, item.height, 0, 0, item.width, item.height);
+      if (!item.canvas.dataset.ready) item.canvas.dataset.ready = "true";
     }
     picture.close();
     placed = [];
@@ -244,13 +253,15 @@ function loop(now: number) {
   const due: Instance[] = [];
   if (!idle()) for (const item of instances) {
     if (!item.visible || !item.width || !item.height) continue;
+    const tint = item.tint?.();
+    if (tint !== item.tinted) { item.tinted = tint; item.frames = 0; item.drawnAt = -1; }
     const first = item.drawnAt < 0;
-    if (still && !first && !(item.texture && !item.image)) continue;
+    if ((still || item.still?.()) && !first && !(item.texture && !item.image)) continue;
     if (first) {
       if (!item.time) for (let index = 0; index < 90; index++) advance(item, .03);
     } else {
       const gap = (now - item.drawnAt) / 1000;
-      if (gap < 1 / (item.fps ?? 60) - .004) continue;
+      if (gap < 1 / Math.min(item.fps ?? 60, item.scene.fps ?? 60) - .004) continue;
       advance(item, Math.min(.05, gap));
     }
     item.drawnAt = now;
@@ -270,7 +281,7 @@ export function attachFx(canvas: HTMLCanvasElement, options: FxOptions): (() => 
   const out = canvas.getContext("2d");
   if (!out) return undefined;
   const item: Instance = { ...options, canvas, out, sim: options.scene.sim?.(), width: 0, height: 0, scale: 1, color: [.5, .5, .5], visible: true,
-    drawnAt: -1, time: 0, frames: 0, image: null, imageTexture: null, input: { x: 99, y: 99, vx: 0, vy: 0, over: false, down: false, aspect: 1 } };
+    tinted: options.tint?.(), drawnAt: -1, time: 0, frames: 0, image: null, imageTexture: null, input: { x: 99, y: 99, vx: 0, vy: 0, over: false, down: false, aspect: 1 } };
   resize ??= new ResizeObserver((entries) => { for (const { target } of entries) for (const one of instances) if (one.canvas === target) measure(one); });
   sight ??= new IntersectionObserver((entries) => { for (const { target, isIntersecting } of entries) for (const one of instances) if (one.canvas === target) one.visible = isIntersecting; }, { rootMargin: "40px" });
   instances.add(item);

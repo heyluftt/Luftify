@@ -10,7 +10,7 @@ export function useMayMove() {
   const [may, setMay] = useState(read);
   useEffect(() => {
     const observer = new MutationObserver(() => setMay(read()));
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-window-idle"] });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-window-idle", "data-motion"] });
     return () => observer.disconnect();
   }, []);
   return may;

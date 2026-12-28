@@ -77,36 +77,3 @@ export function spheres(): FxSim {
     for (const [index, ball] of all.entries()) data.set([ball.x, ball.y, ball.r, index], index * 4);
   } };
 }
-
-const PUFFS = 26;
-export function smoke(): FxSim {
-  const data = slots();
-  const all = Array.from({ length: PUFFS }, (_, index) => ({ x: 0, y: 0, vx: 0, vy: 0, age: index / PUFFS * 7, hue: index % 2 }));
-  return { data, step(dt, time, input) {
-    const wide = input.aspect;
-    for (const [index, puff] of all.entries()) {
-      puff.age += dt;
-      if (puff.age > 7 || (!puff.x && !puff.y)) {
-        if (puff.age > 7) puff.age = 0;
-        const side = index % 2 ? 1 : -1;
-        puff.x = side * wide * (.55 + .12 * Math.sin(time * .5 + side)) + between(-.1, .1);
-        puff.y = -1.05 + between(-.05, .1);
-        puff.vx = -side * between(.25, .5);
-        puff.vy = between(.45, .75);
-      }
-      let fx = 0, fy = 0;
-      for (let whirl = 0; whirl < 4; whirl++) {
-        const cx = Math.sin(time * .23 + whirl * 1.7) * wide * .75, cy = Math.cos(time * .31 + whirl * 2.3) * .5;
-        const dx = puff.x - cx, dy = puff.y - cy, near = Math.exp(-(dx * dx + dy * dy) / .5) * (whirl % 2 ? 1 : -1);
-        fx += -dy * near * 1.9; fy += dx * near * 1.9;
-      }
-      const touch = input.over ? Math.exp(-((puff.x - input.x) ** 2 + (puff.y - input.y) ** 2) / .16) : 0;
-      puff.vx += (fx - puff.vx * .55) * dt + touch * input.vx * dt * 3.4;
-      puff.vy += (fy + .12 - puff.vy * .55) * dt + touch * input.vy * dt * 3.4;
-      puff.x += puff.vx * dt;
-      puff.y += puff.vy * dt;
-      const life = puff.age / 7;
-      data.set([puff.x, puff.y, .24 + life * .55, Math.min(1, life * 8) * (1 - life) ** 1.3 * (puff.hue ? 1 : -1)], index * 4);
-    }
-  } };
-}

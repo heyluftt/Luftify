@@ -1,3 +1,8 @@
+# 0.1.54
+
+- Lighter while gaming: animations rest while a fullscreen game runs
+- Profile backgrounds and effects redrawn
+
 # 0.1.53
 
 - Rain on the window: redrawn

@@ -114,7 +114,7 @@ export function useAmbientVisualizer({
         return;
       }
       frameId = window.requestAnimationFrame(tick);
-      if (document.hidden) {
+      if (document.hidden || prefersLessMotion()) {
         return;
       }
 

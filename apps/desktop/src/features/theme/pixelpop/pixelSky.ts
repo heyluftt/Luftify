@@ -132,7 +132,7 @@ export function startPixelSky(canvas: HTMLCanvasElement, host: HTMLElement): () 
     }
   };
 
-  const idle = () => document.hidden || document.documentElement.hasAttribute("data-window-idle");
+  const idle = () => document.hidden || document.documentElement.hasAttribute("data-window-idle") || prefersLessMotion();
   const loop = (now: number) => {
     frame = window.requestAnimationFrame(loop);
     if (idle()) { last = now; return; }

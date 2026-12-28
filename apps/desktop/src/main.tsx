@@ -6,6 +6,7 @@ import { prefetchPages } from "./pages/lazyPages";
 import { queryClient } from "./queryClient";
 import { persistQueries, restorePersistedQueries } from "./queryPersistence";
 import { enableMotionAfterFirstPaint } from "./features/motion/motionRuntime";
+import { restDuringGames } from "./features/motion/gameRest";
 import { trackWindowActivity } from "./features/motion/windowActivity";
 import { startPageHeartbeat } from "./features/problem-report/pageHeartbeat";
 // Also applies the "Animationen" setting to the root, in every window.
@@ -34,6 +35,7 @@ void Promise.race([themeReady, new Promise((resolve) => window.setTimeout(resolv
   if (!isMiniPlayerWindow()) {
     prefetchPages();
     trackWindowActivity();
+    restDuringGames();
     startPageHeartbeat();
     trackCoverLaunches();
   }

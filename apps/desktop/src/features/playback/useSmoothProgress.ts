@@ -1,3 +1,4 @@
+import { prefersLessMotion } from "../motion/motionLevel";
 import { useEffect, useRef, type RefObject } from "react";
 
 export const PROGRESS_FORWARD_SEEK_MS = 750;
@@ -102,16 +103,12 @@ export function useSmoothProgress(
       return;
     }
 
-    let frame = 0;
     let timer = 0;
-    const stepped = latest.current.pixelStep === true;
     const schedule = () => {
-      if (!stepped) {
-        frame = window.requestAnimationFrame(paint);
-        return;
-      }
+      // quarter pixels look smooth and cost far less than every frame
+      const parts = latest.current.pixelStep || prefersLessMotion() ? 1 : 4;
       const track = node.parentElement?.getBoundingClientRect().width ?? 0;
-      const delay = pixelStepMs(latest.current.durationMs, track * (window.devicePixelRatio || 1));
+      const delay = pixelStepMs(latest.current.durationMs, track * (window.devicePixelRatio || 1) * parts);
       timer = window.setTimeout(() => paint(performance.now()), delay);
     };
     const paint = (now: number) => {
@@ -140,7 +137,6 @@ export function useSmoothProgress(
     document.addEventListener("visibilitychange", onVisibility);
     schedule();
     return () => {
-      window.cancelAnimationFrame(frame);
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };

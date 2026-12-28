@@ -1,4 +1,4 @@
-import { prefersLessMotion } from "../motion/motionLevel";
+import { chosenMotion } from "../motion/motionLevel";
 
 const FOLLOW_FREQUENCY = 12.5;
 const MAX_FOLLOW_VELOCITY = 2_800;
@@ -169,7 +169,7 @@ export class LyricsScrollMotion {
 }
 
 function prefersReducedMotion(): boolean {
-  return prefersLessMotion();
+  return chosenMotion() === "off";
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {

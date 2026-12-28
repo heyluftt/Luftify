@@ -62,7 +62,7 @@ export function ModularCables({ levels }: { levels: MusicLevels }) {
     };
     const tick = (now: number) => {
       frame = 0;
-      if (document.hidden || root.hasAttribute("data-window-idle")) return;
+      if (document.hidden || root.hasAttribute("data-window-idle") || prefersLessMotion()) return;
       const seconds = Math.min(0.05, (now - (last || now)) / 1000);
       last = now;
       if (levels.bass > lastBass + 0.25) patch.kick(40 * levels.bass);

@@ -21,19 +21,27 @@ function systemReduces(): boolean {
 }
 
 /** The root carries the choice; styles/motion/levels.css reads it. */
-function apply(choice: MotionChoice) {
+function apply(choice: MotionChoice, resting = false) {
   const root = document.documentElement;
-  if (choice === "system") delete root.dataset.motion;
+  if (resting) root.dataset.motion = "off";
+  else if (choice === "system") delete root.dataset.motion;
   else root.dataset.motion = choice;
 }
 
 /** How much the app moves. A per-device convenience, stored locally. */
-export const useMotionChoice = create<{ choice: MotionChoice; set: (choice: MotionChoice) => void }>((set) => ({
+export const useMotionChoice = create<{ choice: MotionChoice; resting: boolean; set: (choice: MotionChoice) => void; rest: (resting: boolean) => void }>((set, get) => ({
   choice: stored(),
+  /** a game fills a screen, see gameRest.ts */
+  resting: false,
   set: (choice) => {
     try { localStorage.setItem(KEY, choice); } catch { /* stays for this session */ }
-    apply(choice);
+    apply(choice, get().resting);
     set({ choice });
+  },
+  rest: (resting) => {
+    if (resting === get().resting) return;
+    apply(get().choice, resting);
+    set({ resting });
   },
 }));
 
@@ -46,6 +54,11 @@ export function resolveMotion(choice: MotionChoice): MotionLevel {
 
 /** The level in effect right now, for code outside React. */
 export function motionLevel(): MotionLevel {
+  return useMotionChoice.getState().resting ? "off" : chosenMotion();
+}
+
+/** Only the setting: for lyrics and videos someone may watch beside a game. */
+export function chosenMotion(): MotionLevel {
   return resolveMotion(useMotionChoice.getState().choice);
 }
 
@@ -56,5 +69,5 @@ export function prefersLessMotion(): boolean {
 
 /** React variant of {@link prefersLessMotion}; re-renders when the setting changes. */
 export function useLessMotion(): boolean {
-  return resolveMotion(useMotionChoice((state) => state.choice)) === "off";
+  return useMotionChoice((state) => state.resting || resolveMotion(state.choice) === "off");
 }

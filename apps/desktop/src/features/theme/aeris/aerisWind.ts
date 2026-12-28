@@ -1,3 +1,5 @@
+import { prefersLessMotion } from "../../motion/motionLevel";
+
 /**
  * Wind for the Aeris scene: thin streaks on one canvas. Each streak follows
  * a slowly turning flow field and leaves a fading trail. Now and then a gust
@@ -176,7 +178,7 @@ export function startAerisWind(canvas: HTMLCanvasElement): () => void {
     for (let i = 0; i < TRAIL; i++) step(1 / 30);
   };
 
-  const idle = () => document.hidden || document.documentElement.hasAttribute("data-window-idle");
+  const idle = () => document.hidden || document.documentElement.hasAttribute("data-window-idle") || prefersLessMotion();
   // If frames keep arriving late, the scene switches once to half the streaks.
   let slowFrames = 0;
   let measuredFrames = 0;

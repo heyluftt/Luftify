@@ -1,6 +1,6 @@
 import type { MediaItem } from "@luft/protocol-types";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { prefersLessMotion } from "../motion/motionLevel";
+import { chosenMotion } from "../motion/motionLevel";
 
 interface SongVideoProps {
   onUnavailable: () => void;
@@ -31,7 +31,7 @@ export function useSongVideoUrl(item: MediaItem | undefined, enabled: boolean) {
 export function SongVideo({ onUnavailable, playing, url, videoRef: sharedRef, onLoadedData }: SongVideoProps) {
   const ownRef = useRef<HTMLVideoElement>(null);
   const videoRef = sharedRef ?? ownRef;
-  const reducedMotion = prefersLessMotion();
+  const reducedMotion = chosenMotion() === "off";
 
   useEffect(() => {
     const video = videoRef.current;

@@ -1,3 +1,8 @@
+# 0.1.54
+
+- Weniger Last beim Spielen: Animationen ruhen, solange ein Spiel im Vollbild läuft
+- Profil-Hintergründe und Effekte neu gezeichnet
+
 # 0.1.53
 
 - Regen am Fenster: neu gezeichnet
