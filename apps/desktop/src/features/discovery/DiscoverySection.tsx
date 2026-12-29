@@ -1,9 +1,10 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Shuffle } from "lucide-react";
 import { memo, useCallback, useState } from "react";
 import { StateView } from "../../components/ui/StateView";
 import { DiscoveryTrack } from "./DiscoveryTrack";
 import { t } from "../../i18n";
+import { useStarting } from "../../layouts/useStarting";
 import { NEW_RELEASES_KEY } from "../home/useHomeNewReleases";
 import { playbackCommands } from "../playback/playbackCommands";
 import { usePlayerStore } from "../../stores/playerStore";
@@ -47,6 +48,22 @@ export const DiscoverySection = memo(function DiscoverySection({ analyticsEnable
       .then((changed) => { if (changed) void client.invalidateQueries({ queryKey: NEW_RELEASES_KEY }); })
       .catch(() => useAutoMixes.setState({ failed: true }));
   };
+  const none = ready && mixes.length === 0 && kept.length === 0;
+  const starting = useStarting();
+  const firstRun = useQuery({
+    queryKey: ["first-mixes"],
+    queryFn: async () => {
+      const changed = await refreshMixes({ signal: new AbortController().signal });
+      if (changed) void client.invalidateQueries({ queryKey: NEW_RELEASES_KEY });
+      return changed;
+    },
+    enabled: none && !starting,
+    staleTime: 5 * 60_000,
+    // the prefetch may give up its run while we wait on it
+    retry: (count, error) => count < 2 && error.name === "AbortError",
+  });
+  const brokenOff = none && firstRun.isError && mixing === undefined;
+  const waiting = none && !failed && firstRun.isPending;
   const withoutMix = (mix: AutoMix) => save({ mixes: useAutoMixes.getState().mixes.filter(({ id }) => id !== mix.id) });
 
   return <section className="section-block discovery-section" aria-label={t("discovery.collection")}>
@@ -64,10 +81,10 @@ export const DiscoverySection = memo(function DiscoverySection({ analyticsEnable
     {(!analyticsEnabled || !localReady) && <p className="discovery-note">{t(!analyticsEnabled ? "discovery.analytics" : "discovery.libre")}</p>}
     <div role="status" aria-live="polite">
       {storageError && <StateView compact kind="error" title={t("discovery.storageError")} />}
-      {failed && <StateView compact kind="error" title={t("discovery.error")} onRetry={() => refresh({ missing: true })} />}
+      {(failed || brokenOff) && <StateView compact kind="error" title={t("discovery.error")} onRetry={() => { if (brokenOff) void firstRun.refetch(); else refresh({ missing: true }); }} />}
     </div>
-    {ready && !mixes.length && !kept.length && mixing === undefined && !failed && <p className="discovery-note">{t("discovery.noProfile")}</p>}
-    <MixShelf mixes={mixes} kept={kept} mixing={mixing} selected={selected} canPlay={localReady}
+    {none && firstRun.isSuccess && mixing === undefined && !failed && <p className="discovery-note">{t("discovery.noProfile")}</p>}
+    <MixShelf mixes={mixes} kept={kept} mixing={mixing ?? (waiting ? "" : undefined)} selected={selected} canPlay={localReady}
       onSelect={(id) => setSelected(selected === id ? undefined : id)}
       playback={{
         ...(mixId ? { mixId } : {}),

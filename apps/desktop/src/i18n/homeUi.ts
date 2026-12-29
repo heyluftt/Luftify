@@ -11,6 +11,8 @@ export const homeUiDe = {
   "home.playItem": "{name} abspielen",
   "home.playlistFallback": "Playlist",
   "home.newMusic": "Neue Musik",
+  "home.greetingName": "{greeting}, {name}",
+  "home.signingIn": "Warte auf den Browser …",
 };
 
 export const homeUiEn: Record<keyof typeof homeUiDe, string> = {
@@ -26,4 +28,6 @@ export const homeUiEn: Record<keyof typeof homeUiDe, string> = {
   "home.playItem": "Play {name}",
   "home.playlistFallback": "Playlist",
   "home.newMusic": "New music",
+  "home.greetingName": "{greeting}, {name}",
+  "home.signingIn": "Waiting for the browser …",
 };

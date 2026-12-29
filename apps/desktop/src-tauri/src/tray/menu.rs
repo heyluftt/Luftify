@@ -4,6 +4,7 @@ use tauri::{
 };
 
 use super::view::{LibreTrayAction, TrayView};
+use crate::language::pick;
 
 pub(super) struct MenuItems {
     pub now_playing: MenuItem<Wry>,
@@ -19,12 +20,12 @@ pub(super) fn build_menu(
     app: &AppHandle,
     view: &TrayView,
 ) -> tauri::Result<(Menu<Wry>, MenuItems)> {
-    let open = item(app, "app-open", "Öffnen", true)?;
-    let hide = item(app, "app-hide", "Ausblenden", true)?;
+    let open = item(app, "app-open", pick("Öffnen", "Open"), true)?;
+    let hide = item(app, "app-hide", pick("Ausblenden", "Hide"), true)?;
     let miniplayer_unlock = item(
         app,
         "miniplayer-unlock",
-        "Miniplayer wieder bedienbar",
+        pick("Miniplayer wieder bedienbar", "Make mini player clickable again"),
         view.miniplayer_locked,
     )?;
     let now_playing = item(app, "now-playing", &view.now_playing_label(), false)?;
@@ -37,18 +38,18 @@ pub(super) fn build_menu(
     let previous = item(
         app,
         "player-previous",
-        "Vorheriger Titel",
+        pick("Vorheriger Titel", "Previous track"),
         view.playback_enabled(),
     )?;
     let next = item(
         app,
         "player-next",
-        "Nächster Titel",
+        pick("Nächster Titel", "Next track"),
         view.playback_enabled(),
     )?;
     let engine_status = item(app, "engine-status", &view.engine_status_label(), false)?;
-    let settings = item(app, "app-settings", "Einstellungen", true)?;
-    let quit = item(app, "app-quit", "Beenden", true)?;
+    let settings = item(app, "app-settings", pick("Einstellungen", "Settings"), true)?;
+    let quit = item(app, "app-quit", pick("Beenden", "Quit"), true)?;
 
     let mut menu = MenuBuilder::new(app)
         .item(&open)

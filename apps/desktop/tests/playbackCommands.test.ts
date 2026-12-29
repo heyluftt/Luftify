@@ -8,6 +8,7 @@ import {
 import { resetPlayerStore, usePlayerStore } from "../src/stores/playerStore";
 import { dispatchTrayPlayerAction } from "../src/features/playback/trayPlayerActions";
 import { queryClient } from "../src/queryClient";
+import { showPlayFailed, usePlayFailure } from "../src/features/playback/playFailure";
 import { QUEUE_QUERY_KEY } from "../src/features/queue/queueQueries";
 
 const api = vi.hoisted(() => ({
@@ -256,6 +257,57 @@ describe("serialized playback commands", () => {
     expect(usePlayerStore.getState().transportPending.count).toBe(0);
   });
 
+  it("sends a new play click while the one before still hangs", async () => {
+    const hanging = deferred<PlaybackState>();
+    api.playContext.mockReturnValueOnce(hanging.promise).mockResolvedValue(state());
+    playbackCommands.playContext("spotify:playlist:a", "spotify:track:one");
+    await flush();
+    playbackCommands.send({ command: "pause" });
+    playbackCommands.playContext("spotify:playlist:b", "spotify:track:two");
+    await flush();
+    expect(api.playContext).toHaveBeenCalledTimes(2);
+    hanging.resolve(state());
+    await waitForPlaybackCommandsForTests();
+    await flush();
+    expect(api.playerCommand).not.toHaveBeenCalled();
+  });
+
+  it("only sends the last of the clicks that waited for a pause", async () => {
+    const pause = deferred<PlaybackState>();
+    api.playerCommand.mockReturnValueOnce(pause.promise);
+    api.playContext.mockResolvedValue(state());
+    playbackCommands.send({ command: "pause" });
+    await flush();
+    playbackCommands.playContext("spotify:playlist:a", "spotify:track:one");
+    playbackCommands.playContext("spotify:playlist:b", "spotify:track:two");
+    pause.resolve(state({ isPlaying: false }));
+    await waitForPlaybackCommandsForTests();
+    expect(api.playContext).toHaveBeenCalledOnce();
+    expect(api.playContext.mock.calls[0]?.[0]).toBe("spotify:playlist:b");
+  });
+
+  it("names a failed click, but not one already overtaken", async () => {
+    const overtaken = deferred<never>();
+    api.playContext.mockReturnValueOnce(overtaken.promise).mockResolvedValue(state());
+    playbackCommands.playContext("spotify:playlist:a", "spotify:track:one");
+    await flush();
+    playbackCommands.playContext("spotify:playlist:b", "spotify:track:two");
+    overtaken.reject({ code: "ACTION_REJECTED", message: "nope" });
+    await waitForPlaybackCommandsForTests();
+    expect(usePlayFailure.getState().reason).toBeUndefined();
+
+    api.playUri.mockRejectedValueOnce({ code: "ENGINE_DISCONNECTED", message: "gone" });
+    playbackCommands.playUri("spotify:track:one");
+    await waitForPlaybackCommandsForTests();
+    expect(usePlayFailure.getState().reason).toBe("network");
+
+    showPlayFailed({ reason: "noOutput", trackUri: "spotify:track:one" });
+    expect(usePlayFailure.getState().reason).toBe("noOutput");
+    playbackCommands.playContext("spotify:playlist:b", "spotify:track:two");
+    expect(usePlayFailure.getState().reason).toBeUndefined();
+    await waitForPlaybackCommandsForTests();
+  });
+
   it("drops a skip answer that arrives after a disconnect", async () => {
     const skip = deferred<PlaybackState>();
     api.transportCommand.mockReturnValue(skip.promise);
@@ -295,12 +347,30 @@ describe("serialized playback commands", () => {
     expect(api.playUri).toHaveBeenCalledWith("spotify:playlist:luft");
   });
 
+  it("keeps a click whose turn comes after the connection dropped", async () => {
+    const first = deferred<PlaybackState>();
+    api.playContext.mockReturnValueOnce(first.promise).mockResolvedValue(state());
+    playbackCommands.playContext("spotify:playlist:luft", "spotify:track:one");
+    await Promise.resolve();
+    playbackCommands.playContext("spotify:playlist:luft", "spotify:track:two");
+    usePlayerStore.getState().disconnect();
+    first.resolve(state());
+    await waitForPlaybackCommandsForTests();
+    expect(api.playContext).toHaveBeenCalledOnce();
+
+    usePlayerStore.getState().setConnection("online");
+    expect(playbackCommands.flushDeferredIntent()).toBe(true);
+    await waitForPlaybackCommandsForTests();
+    expect(api.playContext.mock.calls[1]?.[1]).toBe("spotify:track:two");
+  });
+
 });
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
-  return { promise, resolve };
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((done, fail) => { resolve = done; reject = fail; });
+  return { promise, resolve, reject };
 }
 
 async function flush(): Promise<void> {

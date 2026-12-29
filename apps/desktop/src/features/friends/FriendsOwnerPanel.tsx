@@ -1,45 +1,49 @@
-import { Wind } from "lucide-react";
-import { useState } from "react";
-import { t, type MessageKey } from "../../i18n";
+import { useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, Wind } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { t } from "../../i18n";
 import { ProblemReportsInbox } from "../problem-report/ProblemReportsInbox";
 import type { FriendsControls, SocialSnapshot } from "./friendsTypes";
-import { useAdminOverview } from "./admin/adminApi";
+import { ADMIN_QUERY_KEY, useAdminOverview } from "./admin/adminApi";
+import { LuftCodeForm } from "./admin/LuftCodeForm";
 import { LuftLog } from "./admin/LuftLog";
+import { LuftNeeds } from "./admin/LuftNeeds";
+import { LuftPulse } from "./admin/LuftPulse";
 import { LuftServer } from "./admin/LuftServer";
 import { LuftStats } from "./admin/LuftStats";
-import { LuftTools } from "./admin/LuftTools";
+import { LuftSwitches } from "./admin/LuftSwitches";
 import { LuftUsers } from "./admin/LuftUsers";
+import { LuftVersions } from "./admin/LuftVersions";
+import { Fold } from "./Fold";
+import { FriendsBadgeEditor } from "./FriendsBadgeEditor";
 import { RoleAvatar, RoleBadges } from "./RoleBadge";
 import { managesRoles } from "./roles";
 
-type Part = "overview" | "users" | "reports" | "tools" | "log";
-const PARTS: Part[] = ["overview", "users", "reports", "tools", "log"];
-
-/**
- * Luft's corner, in parts: the server at a glance, every user, reports,
- * tools (sign-ups, announcement, backup, code, badges) and the admin log.
- * Developers see the numbers and the team.
- */
-export function FriendsOwnerPanel({ snapshot, controls, disabled, focusId, onOpen }: {
+/** devs only get numbers and team */
+export function FriendsOwnerPanel({ snapshot, controls: page, disabled, focus, onOpen }: {
   snapshot: SocialSnapshot;
   controls: FriendsControls;
   disabled: boolean;
   /** A person whose badges Luft asked to manage from their profile. */
-  focusId: string | null;
+  focus: { id: string } | null;
   onOpen: (profileId: string) => void;
 }) {
   const luft = managesRoles(snapshot.me);
-  const [part, setPart] = useState<Part>(focusId ? "users" : "overview");
+  const client = useQueryClient();
+  const [version, setVersion] = useState<string | null>(null);
   const server = snapshot.server;
   const admin = useAdminOverview(luft && !disabled);
   if (!luft && !server) return null;
+  const controls: FriendsControls = {
+    pending: page.pending,
+    send: (operation, done) => page.send(operation, (status) => { done?.(status); void client.invalidateQueries({ queryKey: ADMIN_QUERY_KEY }); }),
+  };
   const friendIds = new Set(snapshot.friends.map((friend) => friend.profile.id));
-  const shown = focusId && part === "overview" ? "users" : part;
 
   if (!luft) {
     return <section className="friends-panel friends-owner" data-role="dev" aria-labelledby="friends-owner-title">
       <div className="friends-section-heading"><div><h2 id="friends-owner-title">{t("roles.devTitle")}</h2><p>{t("roles.devHint2")}</p></div><Wind size={21} aria-hidden="true" /></div>
-      <LuftStats server={server} admin={undefined} />
+      {server && <LuftStats server={server} />}
       {!!server?.team.length && <div className="friends-owner-team">
         <h3>{t("roles.team")}</h3>
         <ul>{server.team.map((person) => {
@@ -55,25 +59,37 @@ export function FriendsOwnerPanel({ snapshot, controls, disabled, focusId, onOpe
     </section>;
   }
 
-  const counts: Partial<Record<Part, number | undefined>> = {
-    users: admin.data?.users.length,
-    reports: admin.data?.server?.reports,
-  };
-  return <section className="friends-panel friends-owner luft-panel" data-role="luft" aria-labelledby="friends-owner-title">
-    <div className="friends-section-heading"><div><h2 id="friends-owner-title">{t("roles.ownerTitle")}</h2><p>{t("roles.ownerHint")}</p></div><Wind size={21} aria-hidden="true" /></div>
-    <div className="luft-parts" role="tablist" aria-label={t("roles.ownerTitle")}>
-      {PARTS.map((key) => <button key={key} type="button" role="tab" aria-selected={shown === key} onClick={() => setPart(key)}>
-        {t(`luftAdmin.part.${key}` as MessageKey)}{counts[key] ? <small>{counts[key]}</small> : null}
-      </button>)}
-    </div>
+  const data = admin.data;
+  const settings = data?.server?.settings;
+  return <section className="friends-panel friends-owner luft-panel" data-role="luft" aria-label={t("roles.ownerTitle")}>
     {admin.isError && <p className="friends-muted" role="status">{t("luftAdmin.unavailable")}</p>}
-    {shown === "overview" && <div className="luft-part">
-      <LuftStats server={server} admin={admin.data} />
-      {admin.data && <LuftServer admin={admin.data} />}
-    </div>}
-    {shown === "users" && admin.data && <LuftUsers users={admin.data.users} snapshot={snapshot} controls={controls} disabled={disabled} focusId={focusId} onOpen={onOpen} />}
-    {shown === "reports" && <ProblemReportsInbox disabled={disabled} />}
-    {shown === "tools" && <LuftTools admin={admin.data} snapshot={snapshot} controls={controls} disabled={disabled} />}
-    {shown === "log" && <LuftLog log={admin.data?.log ?? (admin.data?.server ? [] : undefined)} />}
+    {data && <>
+      <LuftNeeds admin={data} />
+      <LuftPulse admin={data} />
+      <div className="luft-columns">
+        <div className="luft-main">
+          {!!data.server?.reports && <ProblemReportsInbox count={data.server.reports} disabled={disabled} friendIds={friendIds} />}
+          <LuftUsers users={data.users} version={version} onVersion={setVersion} snapshot={snapshot} controls={controls} disabled={disabled} focus={focus} onOpen={onOpen} />
+        </div>
+        <aside className="luft-side">
+          {settings && <LuftSwitches settings={settings} controls={controls} disabled={disabled} />}
+          <LuftVersions users={data.users} picked={version} onPick={setVersion} />
+          <LuftServer admin={data} disabled={disabled} />
+        </aside>
+      </div>
+    </>}
+    <div className="luft-more">
+      <More title={t("badges.title")} count={snapshot.badges?.length}><FriendsBadgeEditor badges={snapshot.badges ?? []} controls={controls} disabled={disabled} /></More>
+      {data?.log && <More title={t("luftAdmin.part.log")}><LuftLog log={data.log} badges={snapshot.badges ?? []} /></More>}
+      <More title={t("roles.codeLabel")}><LuftCodeForm controls={controls} disabled={disabled} /></More>
+    </div>
   </section>;
+}
+
+function More({ title, count, children }: { title: string; count?: number | undefined; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return <div className="luft-fold" data-open={open || undefined}>
+    <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{title}{count ? <small>{count}</small> : null}<ChevronDown size={16} aria-hidden="true" /></button>
+    <Fold open={open}>{children}</Fold>
+  </div>;
 }

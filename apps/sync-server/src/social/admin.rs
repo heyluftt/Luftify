@@ -18,7 +18,7 @@ impl Store {
     pub async fn admin_overview(&self, me: &str) -> ApiResult<AdminOverview> {
         let mut conn = self.pool.acquire().await?;
         require_luft(&mut conn, me).await?;
-        let rows = sqlx::query("SELECT p.*, (SELECT COUNT(*) FROM friendships f WHERE f.a = p.id OR f.b = p.id) AS friend_count, (SELECT COALESCE(SUM(bytes), 0) FROM media m WHERE m.owner = p.id) AS media_bytes FROM profiles p ORDER BY p.display_name COLLATE NOCASE, p.id LIMIT ?")
+        let rows = sqlx::query("SELECT p.*, (SELECT COUNT(*) FROM friendships f WHERE f.a = p.id OR f.b = p.id) AS friend_count, (SELECT COALESCE(SUM(bytes), 0) FROM media m WHERE m.owner = p.id) AS media_bytes, (SELECT COUNT(*) FROM devices d WHERE d.profile_id = p.id) AS device_count FROM profiles p ORDER BY p.display_name COLLATE NOCASE, p.id LIMIT ?")
             .bind(MAX_LISTED).fetch_all(&mut *conn).await?;
         drop(conn);
         let now = server_now_ms();
@@ -36,6 +36,8 @@ impl Store {
                 friends: row.get::<i64, _>("friend_count") as u32,
                 media_bytes: row.get::<i64, _>("media_bytes") as u64,
                 suspended: row.get::<i64, _>("suspended") != 0,
+                created_at_ms: row.get("created_at"),
+                devices: row.get::<i64, _>("device_count") as u32,
                 profile,
             }
         }).collect::<Vec<_>>();
@@ -45,6 +47,9 @@ impl Store {
         let reports: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM reports").fetch_one(&mut *conn).await?;
         let settings = super::admin_tools::settings(&mut conn).await?;
         drop(conn);
+        if self.note_day(now).await.is_err() {
+            tracing::warn!("daily numbers unavailable");
+        }
         let (backups, last_backup_ms) = self.backup_status().await;
         let server = ServerState {
             started_at_ms: self.started_at_ms,
@@ -56,7 +61,7 @@ impl Store {
             backups,
             last_backup_ms,
         };
-        Ok(AdminOverview { users, media_bytes, media_limit_bytes: MAX_MEDIA_TOTAL_BYTES as u64, rooms: 0, server, log: self.recent_log().await? })
+        Ok(AdminOverview { users, media_bytes, media_limit_bytes: MAX_MEDIA_TOTAL_BYTES as u64, rooms: 0, server, log: self.recent_log().await?, days: self.days(now).await? })
     }
 }
 

@@ -12,6 +12,7 @@ import {
 import {
   greetingForHour,
   homeConnectionLabel,
+  homeGreeting,
 } from "../src/features/home/homeCopy";
 import { buildHomeShelves } from "../src/features/home/homeShelves";
 import type { PlaylistUsage } from "../src/types/tauri";
@@ -22,6 +23,11 @@ const playlist = (name: string, index: number): EntitySummary => ({
 });
 
 describe("home page personalization", () => {
+  it("greets by name when there is one", () => {
+    expect(homeGreeting(20, "Mia")).toBe("Guten Abend, Mia");
+    expect(homeGreeting(20, "")).toBe("Guten Abend.");
+  });
+
   it("prioritizes the localized weekly mix over other playlists", () => {
     const feature = selectHomeFeature([
       playlist("Road Trip", 1),

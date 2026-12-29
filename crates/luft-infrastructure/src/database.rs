@@ -304,7 +304,7 @@ impl Default for Settings {
             home_feature_playlist_uri: None,
             lyrics_enabled: true,
             song_videos_enabled: false,
-            experimental_libre_canvas: false,
+            experimental_libre_canvas: true,
             listening_analytics_enabled: true,
             lyrics_visuals: LyricsVisualSettings::default(),
             audio_control: AudioControlSettings::default(),
@@ -764,7 +764,7 @@ mod tests {
         assert!(settings.home_feature_playlist_uri.is_none());
         assert!(settings.lyrics_enabled);
         assert!(!settings.song_videos_enabled);
-        assert!(!settings.experimental_libre_canvas);
+        assert!(settings.experimental_libre_canvas);
         assert!(settings.now_playing_list_navigation_enabled);
         assert!(settings.listening_analytics_enabled);
         assert!(!settings.lyrics_visuals.enabled);
@@ -812,7 +812,7 @@ mod tests {
         let value = r#"{"theme":"dark","autoStartSpotify":false,"lastRoute":"/","searchHistoryEnabled":true}"#;
         let settings: Settings = serde_json::from_str(value).expect("legacy settings");
         assert!(!settings.song_videos_enabled);
-        assert!(!settings.experimental_libre_canvas);
+        assert!(settings.experimental_libre_canvas);
         assert!(settings.now_playing_list_navigation_enabled);
     }
 

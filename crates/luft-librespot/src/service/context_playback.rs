@@ -1,4 +1,5 @@
 use super::*;
+use super::whole_context::is_liked_songs;
 
 impl LibrespotService {
     pub async fn play_context_from_catalog(
@@ -333,6 +334,9 @@ impl LibrespotService {
                     )
                     .await;
             }
+            if is_liked_songs(&context_uri) {
+                worker.queue_all_liked_songs(&context_uri, &local_uris).await;
+            }
             if skip_remote_seed {
                 spawn_queue_hydrate(Arc::clone(&worker.shared));
             } else {
@@ -420,7 +424,7 @@ impl LibrespotService {
         notify_playback(&self.shared).await;
     }
 
-    async fn context_uris_for(&self, context_uri: &str) -> Vec<String> {
+    pub(super) async fn context_uris_for(&self, context_uri: &str) -> Vec<String> {
         let snapshot = self.shared.playback.read().await;
         if snapshot.context_uri.as_deref() == Some(context_uri) {
             snapshot.queue.context_uris.clone()
@@ -462,10 +466,14 @@ impl LibrespotService {
             return Vec::new();
         };
         let started = Instant::now();
-        match tokio::time::timeout(
-            CONTEXT_RESOLVE_TIMEOUT,
-            load_context_play_entries(&session, context_uri, &self.shared.playlist_cache),
-        )
+        let entries = async {
+            if !is_liked_songs(context_uri) {
+                return load_context_play_entries(&session, context_uri, &self.shared.playlist_cache).await;
+            }
+            let liked = crate::catalog::liked_track_uris(&session).await.unwrap_or_default();
+            liked.into_iter().map(|uri| crate::queue::DatedUri { uri, added_at: None }).collect()
+        };
+        match tokio::time::timeout(CONTEXT_RESOLVE_TIMEOUT, entries)
         .await
         {
             Ok(entries) => {
@@ -577,7 +585,7 @@ impl LibrespotService {
         spawn_queue_hydrate(Arc::clone(&self.shared));
     }
 
-    fn spawn_playlist_queue_expand(&self) {
+    pub(super) fn spawn_playlist_queue_expand(&self) {
         let shared = Arc::clone(&self.shared);
         tokio::spawn(async move {
             let context_uri = {
@@ -600,7 +608,7 @@ impl LibrespotService {
                 return;
             };
             let remote =
-                load_context_play_entries(&session, &context_uri, &shared.playlist_cache).await;
+                crate::playlist::load_current_play_entries(&session, &context_uri, &shared.playlist_cache).await;
             {
                 let mut snapshot = shared.playback.write().await;
                 if snapshot.context_uri.as_deref() != Some(context_uri.as_str()) {

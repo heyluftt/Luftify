@@ -41,6 +41,10 @@ pub trait Sink {
     fn pause_softly(&mut self) -> SinkResult<()> {
         self.stop()
     }
+    /// Luftify: still queued, once after a device switch
+    fn take_move(&mut self) -> Option<std::time::Duration> {
+        None
+    }
 }
 
 pub type SinkBuilder = fn(Option<String>, AudioFormat) -> Box<dyn Sink>;

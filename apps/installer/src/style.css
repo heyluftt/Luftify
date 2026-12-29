@@ -159,6 +159,10 @@ h1 {
 }
 
 .link:hover { color: var(--text); }
+
+.folder, .note { max-width: 100%; margin: 6px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+.folder { color: var(--text-2); }
+.note { margin-top: 12px; color: var(--danger); }
 [hidden] { display: none !important; }
 
 /* The app as a small outline that fills while installing. */

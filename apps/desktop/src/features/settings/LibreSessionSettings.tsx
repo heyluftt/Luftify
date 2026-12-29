@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { LogIn, LogOut } from "lucide-react";
+import { ExternalLink, LogIn, LogOut, X } from "lucide-react";
 import { LibrespotOutputSettings } from "./LibrespotOutputSettings";
 import { LibrespotPlaybackQuality } from "./LibrespotPlaybackQuality";
 import { LibrespotAccountSwitcher } from "./LibrespotAccountSwitcher";
@@ -12,6 +12,7 @@ import type {
   StreamingQuality,
 } from "../../types/tauri";
 import { LIBRESPOT_STATUS_QUERY_KEY } from "../playback/usePlaybackEngine";
+import { useSignIn, type SignIn } from "../start/useSignIn";
 import { SettingsGroup } from "./SettingsPrimitives";
 
 /** Libre account, output device and stream quality: the whole playback engine section. */
@@ -42,18 +43,7 @@ export function LibreSessionSection({
     queryFn: desktopApi.librespotStatus,
     refetchInterval: 2_000,
   });
-  const login = useMutation({
-    mutationFn: desktopApi.startLibrespotLogin,
-    onSuccess: (status) => {
-      client.setQueryData(LIBRESPOT_STATUS_QUERY_KEY, status);
-      void client.invalidateQueries({ queryKey: ["librespot-accounts"] });
-      void statusQuery.refetch();
-      return status;
-    },
-    onError: () => {
-      void statusQuery.refetch();
-    },
-  });
+  const signIn = useSignIn();
   const logout = useMutation({
     mutationFn: desktopApi.logoutLibrespot,
     onSuccess: (status) => {
@@ -67,7 +57,7 @@ export function LibreSessionSection({
     },
   });
   const status = statusQuery.data;
-  const switching = status?.phase === "connecting" || login.isPending || logout.isPending;
+  const switching = status?.phase === "connecting" || signIn.waiting || logout.isPending;
   return (
     <SettingsGroup
       title={t("settings.engine.title")}
@@ -75,19 +65,14 @@ export function LibreSessionSection({
     >
       <LibrespotStatusPanel
         status={status}
-        pending={login.isPending || logout.isPending}
-        error={
-          login.isError
-            ? commandErrorMessage(login.error, t("settings.libre.signInError"))
-            : logout.isError
-              ? commandErrorMessage(logout.error, t("settings.libre.signOutError"))
-              : null
-        }
-        onLogin={() => { logout.reset(); login.mutate(); }}
-        onLogout={() => { login.reset(); logout.mutate(); }}
+        signIn={signIn}
+        signingOut={logout.isPending}
+        error={logout.isError ? t("settings.libre.signOutError") : logout.isSuccess ? undefined : signInError(status, signIn.error)}
+        onLogin={() => { logout.reset(); signIn.start(); }}
+        onLogout={() => logout.mutate()}
         switcher={(
           <LibrespotAccountSwitcher
-            disabled={login.isPending || logout.isPending || status?.phase === "authenticating" || status?.phase === "connecting"}
+            disabled={switching}
           />
         )}
       />
@@ -115,7 +100,8 @@ export function LibreSessionSection({
 
 function LibrespotStatusPanel({
   status,
-  pending,
+  signIn,
+  signingOut,
   error,
   onLogin,
   onLogout,
@@ -123,33 +109,38 @@ function LibrespotStatusPanel({
 }: {
   switcher: ReactNode;
   status: LibrespotStatus | undefined;
-  pending: boolean;
-  error: string | null;
+  signIn: SignIn;
+  signingOut: boolean;
+  error: string | undefined;
   onLogin: () => void;
   onLogout: () => void;
 }) {
   const phase = status?.phase ?? "disconnected";
   const label = librespotPhaseLabel(phase);
   const canLogout = Boolean(status?.credentialsPresent) || phase === "ready";
-  const detail = error ?? (phase === "ready"
-    ? (status?.message ?? t("settings.libre.signedIn"))
-    : (status?.message ?? t("settings.libre.loading")));
+  const pending = signIn.waiting || signingOut;
   return (
     <div className="settings-actions-panel">
       <div>
         <strong>{t("settings.libre.session", { label })}</strong>
         <small role={error ? "alert" : undefined}>
-          {detail}
-          {status?.username ? ` · ${status.username}` : ""}
+          {[error ?? librespotPhaseDetail(status?.phase), status?.username].filter(Boolean).join(" · ")}
         </small>
-        {phase === "error" && (
-          <p className="settings-inline-hint">{t("settings.libre.failed")}</p>
-        )}
       </div>
       <div className="spotify-window-actions">
-        <button type="button" className="secondary-button" disabled={pending || phase === "authenticating" || phase === "connecting"} onClick={onLogin}>
-          <LogIn size={16} />{pending && (phase === "authenticating" || phase === "connecting") ? t("settings.libre.connecting") : t("settings.libre.signIn")}
+        <button type="button" className="secondary-button" disabled={pending || phase === "connecting"} onClick={onLogin}>
+          <LogIn size={16} />{signIn.waiting || phase === "connecting" ? t("settings.libre.connecting") : t("settings.libre.signIn")}
         </button>
+        {signIn.waiting && <>
+          {!signIn.connecting && (
+            <button type="button" className="secondary-button" onClick={signIn.reopen}>
+              <ExternalLink size={16} />{t("start.reopen")}
+            </button>
+          )}
+          <button type="button" className="secondary-button" disabled={signIn.cancelling} onClick={signIn.cancel}>
+            <X size={16} />{t("start.cancel")}
+          </button>
+        </>}
         <button type="button" className="secondary-button danger" disabled={pending || !canLogout} onClick={onLogout}>
           <LogOut size={16} />{t("settings.libre.signOut")}
         </button>
@@ -159,14 +150,30 @@ function LibrespotStatusPanel({
   );
 }
 
-function commandErrorMessage(error: unknown, fallback: string) {
-  if (error && typeof error === "object" && "message" in error) {
-    const message = Reflect.get(error, "message");
-    if (typeof message === "string" && message.trim()) {
-      return message;
-    }
+function signInError(status: LibrespotStatus | undefined, error: string | undefined) {
+  const lostConnection = status?.phase === "error" && !status.message?.includes("start.error.");
+  return error && lostConnection ? t("settings.libre.failed") : error;
+}
+
+function librespotPhaseDetail(phase: LibrespotStatus["phase"] | undefined) {
+  switch (phase) {
+    case undefined:
+      return t("settings.libre.loading");
+    case "ready":
+      return t("settings.libre.signedIn");
+    case "authenticating":
+      return t("start.browser");
+    case "connecting":
+      return t("settings.libre.connecting");
+    case "noPremium":
+      return t("start.premium.body");
+    case "error":
+      return t("settings.libre.failed");
+    case "needsLogin":
+      return t("start.hint");
+    default:
+      return undefined;
   }
-  return fallback;
 }
 
 function librespotPhaseLabel(phase: LibrespotStatus["phase"]) {

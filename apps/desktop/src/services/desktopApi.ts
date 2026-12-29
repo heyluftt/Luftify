@@ -15,6 +15,7 @@ import type {
   SearchRequest,
   SearchResult,
 } from "@luft/protocol-types";
+import { appLanguage } from "../i18n/locale";
 import type { ListeningRecap, RecapPreview, RecapPreviewRange, RecapRequest } from "../features/recap/recapTypes";
 import type { ListenTogetherStatus, RoomControlAction, RoomControlMode, RoomQueuePolicy, ServerCheck, SharedQueueEdit } from "../features/listen-together/listenTogetherTypes";
 import type { AudioOutputDevice, ConnectionInfo, DspSettings, LibrespotStatus, LyricsDocument, LyricsRequest, MiniPlayerSettings, ModuleStatus, PlaylistUsage, Settings, StartupEvent, TransportCommandRequest, VisualizerSnapshot, VolumeCommandRequest, VolumePreviewReceipt, VolumePreviewRequest } from "../types/tauri";
@@ -99,7 +100,13 @@ export const desktopApi = {
   librespotStatus: () => invoke<LibrespotStatus>("get_librespot_status"),
   librespotAccounts: () => invoke<Array<{ id: string; username: string | null; active: boolean }>>("get_librespot_accounts"),
   switchLibrespotAccount: (profileId: string | null) => invoke<void>("switch_librespot_account", { profileId }),
-  startLibrespotLogin: () => invoke<LibrespotStatus>("start_librespot_login"),
+  startLibrespotLogin: () => invoke<LibrespotStatus>("start_librespot_login", { language: appLanguage() }),
+  cancelLibrespotLogin: () => invoke<LibrespotStatus>("cancel_librespot_login"),
+  /** never log this */
+  librespotLoginUrl: () => invoke<string | null>("librespot_login_url"),
+  warmAudio: (uris: string[]) => invoke<number>("warm_audio", { uris }),
+  reopenLibrespotLogin: () => invoke<boolean>("reopen_librespot_login"),
+  spotifyProfile: () => invoke<{ displayName: string | null; imageUrl: string | null }>("spotify_profile"),
   reconnectLibrespot: () => invoke<LibrespotStatus>("reconnect_librespot"),
   logoutLibrespot: () => invoke<LibrespotStatus>("logout_librespot"),
   audioOutputs: () => invoke<AudioOutputDevice[]>("list_audio_outputs"),

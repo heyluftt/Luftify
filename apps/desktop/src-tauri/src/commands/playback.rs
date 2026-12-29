@@ -1,12 +1,13 @@
 use luft_core::{
     MediaItem, PageRequest, PlaybackProvider, PlaybackState, PlayerCommand, PlayerCommandRequest,
-    QueueProvider,
+    PlaylistDetails, QueueProvider,
 };
 use luft_infrastructure::DatabaseHandle;
 use luft_librespot::{LibrespotPhase, LibrespotService, newest_first_catalog};
 use serde::{Deserialize, Serialize};
 use std::time::Instant;
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
+use tokio::sync::broadcast::error::RecvError;
 use tracing::{debug, info, warn};
 
 use super::playlist_snapshot;
@@ -713,11 +714,7 @@ pub async fn play_uri(
         return state.provider.get_state().await.map_err(Into::into);
     }
     if state.uses_librespot() && is_library_context_uri(&uri) {
-        let catalog = context_tracks.unwrap_or_default();
-        state
-            .librespot
-            .play_context_from_catalog(&uri, None, catalog)
-            .await?;
+        start_context(&state, &uri, None, context_tracks).await?;
         return state.provider.get_state().await.map_err(Into::into);
     }
     state.provider.play_uri(&uri).await?;
@@ -743,12 +740,8 @@ pub async fn play_context(
     }
     state.friends.take_over_playback().await;
     if state.uses_librespot() {
-        let catalog = context_tracks.unwrap_or_default();
         let track = (!track_uri.is_empty()).then_some(track_uri.as_str());
-        state
-            .librespot
-            .play_context_from_catalog(&context_uri, track, catalog)
-            .await?;
+        start_context(&state, &context_uri, track, context_tracks).await?;
         return state.provider.get_state().await.map_err(Into::into);
     }
     state
@@ -813,9 +806,59 @@ fn is_library_context_uri(uri: &str) -> bool {
     let uri = uri.trim();
     uri.starts_with("spotify:playlist:")
         || uri.starts_with("spotify:search:")
+        || uri.starts_with("spotify:collection:")
         || uri.starts_with("spotify:album:")
         || uri.starts_with("spotify:artist:")
         || (uri.starts_with("spotify:user:") && uri.contains(":playlist:"))
+}
+
+async fn start_context(
+    state: &State<'_, AppState>,
+    context_uri: &str,
+    track: Option<&str>,
+    given: Option<Vec<MediaItem>>,
+) -> Result<(), CommandError> {
+    let given = given.unwrap_or_default();
+    if given.is_empty() && context_uri.contains(":playlist:") {
+        let stored = playlist_snapshot::read(state.inner(), context_uri).await.ok().flatten();
+        let stored = stored
+            .and_then(whole_playlist)
+            .filter(|tracks| track.is_none_or(|uri| tracks.iter().any(|item| item.uri == uri)))
+            .unwrap_or_default();
+        state.librespot.play_context_from_stored(context_uri, track, stored).await?;
+    } else {
+        state.librespot.play_context_from_catalog(context_uri, track, given).await?;
+    }
+    Ok(())
+}
+
+fn whole_playlist(stored: PlaylistDetails) -> Option<Vec<MediaItem>> {
+    let whole = !stored.has_more
+        && !stored.tracks.is_empty()
+        && stored.total.is_none_or(|total| stored.tracks.len() >= total as usize);
+    whole.then(|| newest_first_catalog(stored.tracks))
+}
+
+// six songs at most
+#[tauri::command]
+pub async fn warm_audio(uris: Vec<String>, state: State<'_, AppState>) -> Result<u32, CommandError> {
+    if !state.uses_librespot() {
+        return Ok(0);
+    }
+    state.librespot.warm_audio(&uris).await.map_err(Into::into)
+}
+
+pub fn forward_play_failures(app: AppHandle, librespot: &LibrespotService) {
+    let mut failures = librespot.subscribe_play_failures();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            match failures.recv().await {
+                Ok(failure) => { let _ = app.emit("player://play-failed", failure); }
+                Err(RecvError::Lagged(_)) => {}
+                Err(RecvError::Closed) => break,
+            }
+        }
+    });
 }
 
 async fn load_context_catalog(
@@ -939,6 +982,30 @@ mod tests {
             play_target_from_state(&state),
             Some(PlayTarget::Uri("spotify:track:one".into()))
         );
+    }
+
+    #[test]
+    fn only_a_whole_stored_playlist_starts_without_spotify() {
+        let song = playback(true).current_item.expect("song");
+        let stored = |total: Option<u32>, has_more: bool| PlaylistDetails {
+            uri: "spotify:playlist:night".into(),
+            name: "Night".into(),
+            owner_name: None,
+            owner: None,
+            collaborative: None,
+            description: None,
+            cover_uri: None,
+            can_modify: None,
+            tracks: vec![song.clone(); 2],
+            offset: 0,
+            limit: 100,
+            total,
+            has_more,
+        };
+        assert_eq!(whole_playlist(stored(Some(2), false)).map(|tracks| tracks.len()), Some(2));
+        assert!(whole_playlist(stored(Some(3), false)).is_none());
+        assert!(whole_playlist(stored(Some(2), true)).is_none());
+        assert!(is_library_context_uri("spotify:collection:tracks"));
     }
 
     #[test]

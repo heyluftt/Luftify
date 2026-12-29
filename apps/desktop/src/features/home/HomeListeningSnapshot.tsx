@@ -4,7 +4,6 @@ import {
   Clock3,
   Disc3,
   LockKeyhole,
-  Music2,
   UsersRound,
 } from "lucide-react";
 
@@ -40,6 +39,9 @@ export function HomeListeningSnapshot({
   onOpenSettings,
   onPlayTrack,
 }: HomeListeningSnapshotProps) {
+  const empty = !overview || overview.totalListeningMs <= 0;
+  if (enabled && !loading && !error && empty) return null;
+
   return (
     <section className="section-block home-listening-section">
       <div className="section-title">
@@ -71,12 +73,7 @@ export function HomeListeningSnapshot({
             action={t("analytics.home.openSettings")}
             onAction={onOpenSettings}
           />
-        ) : !overview || overview.totalListeningMs <= 0 ? (
-          <HomeListeningState
-            icon={Music2}
-            title={t("analytics.home.noData")}
-          />
-        ) : (
+        ) : overview && (
           <HomeListeningContent
             overview={overview}
             {...(onPlayTrack ? { onPlayTrack } : {})}

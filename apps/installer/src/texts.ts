@@ -14,6 +14,9 @@ const de = {
   failed: "Die Installation hat nicht geklappt.",
   retry: "Noch einmal",
   classic: "Klassischen Installer öffnen",
+  reason: "Grund: {reason}",
+  startFailed: "Luftify ließ sich nicht starten.",
+  classicFailed: "Der klassische Installer ließ sich nicht öffnen.",
   close: "Schließen",
   minimize: "Minimieren",
 };
@@ -34,6 +37,9 @@ const en: typeof de = {
   failed: "The installation did not work.",
   retry: "Try again",
   classic: "Open the classic installer",
+  reason: "Reason: {reason}",
+  startFailed: "Luftify could not be started.",
+  classicFailed: "The classic installer could not be opened.",
   close: "Close",
   minimize: "Minimize",
 };

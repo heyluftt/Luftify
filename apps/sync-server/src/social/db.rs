@@ -124,6 +124,7 @@ impl Store {
         self.forget_unused_media().await?;
         self.forget_old_listeners().await;
         self.prune_device_presence(now).await;
+        self.note_day(now).await?;
         self.forget_old_recent(now).await
     }
 }
@@ -154,6 +155,7 @@ async fn migrate(pool: &SqlitePool) -> Result<(), sqlx::Error> {
         ("profiles", "name_changed_at", "INTEGER"),
         ("profiles", "longest_ms", "INTEGER NOT NULL DEFAULT 0"),
         ("profiles", "shared_ms", "INTEGER NOT NULL DEFAULT 0"),
+        ("profiles", "created_at", "INTEGER"),
         ("chat_messages", "reply_to", "INTEGER"),
         ("chat_messages", "edited_at", "INTEGER"),
         ("chat_messages", "deleted_at", "INTEGER"),
@@ -225,6 +227,10 @@ CREATE TABLE IF NOT EXISTS listening_hidden (
 CREATE TABLE IF NOT EXISTS admin_log (
  id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, actor TEXT NOT NULL, actor_name TEXT NOT NULL,
  target TEXT, target_name TEXT, action TEXT NOT NULL, detail TEXT
+);
+CREATE TABLE IF NOT EXISTS admin_days (
+ day INTEGER PRIMARY KEY, profiles INTEGER NOT NULL, active INTEGER NOT NULL, peak_online INTEGER NOT NULL,
+ listen_from INTEGER NOT NULL, listen_ms INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS server_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS devices (

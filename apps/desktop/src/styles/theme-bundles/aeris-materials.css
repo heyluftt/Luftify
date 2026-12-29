@@ -3,7 +3,7 @@
   background: linear-gradient(155deg, var(--aeris-steel), var(--aeris-shadow));
 }
 
-:root[data-theme="luft.aeris"] :is(.sidebar, .titlebar, .playerbar, .home-feature, .friends-hero) {
+:root[data-theme="luft.aeris"] :is(.sidebar, .titlebar, .playerbar, .home-feature, .friends-hero, .start-setup) {
   --text: var(--aeris-paper);
   --text-2: var(--aeris-caption);
   --text-3: var(--aeris-caption);
@@ -21,6 +21,11 @@
   --line: color-mix(in srgb, var(--aeris-glint) 17%, transparent);
   --line-strong: color-mix(in srgb, var(--aeris-glint) 30%, transparent);
   color: var(--text);
+}
+
+:root[data-theme="luft.aeris"] .start-setup {
+  --bg: var(--aeris-shadow);
+  --start-soft: var(--aeris-caption);
 }
 
 :root[data-theme="luft.aeris"] .sidebar {

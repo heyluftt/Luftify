@@ -5,6 +5,8 @@ use librespot::{
 use luft_core::{AlbumDetails, EntitySummary, MediaItem, PageRequest, ProviderError};
 use crate::metadata::cover_from_images;
 
+const ALBUM_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+
 pub(crate) async fn load_album_details(
     session: &Session,
     uri: &str,
@@ -12,9 +14,10 @@ pub(crate) async fn load_album_details(
 ) -> Result<AlbumDetails, ProviderError> {
     let parsed = SpotifyUri::from_uri(uri)
         .map_err(|error| ProviderError::InvalidRequest(format!("Ungültige Album-URI: {error}")))?;
-    let album = Album::get(session, &parsed).await.map_err(|error| {
-        ProviderError::Internal(format!("Album konnte nicht geladen werden: {error}"))
-    })?;
+    let album = tokio::time::timeout(ALBUM_TIMEOUT, Album::get(session, &parsed))
+        .await
+        .map_err(|_| ProviderError::Timeout)?
+        .map_err(|error| ProviderError::Internal(format!("Album konnte nicht geladen werden: {error}")))?;
     let album_uri = album.id.to_uri().unwrap_or_else(|_| uri.to_string());
     let track_uris: Vec<String> = album
         .tracks()
@@ -29,6 +32,9 @@ pub(crate) async fn load_album_details(
         .take(limit as usize)
         .collect();
     let mut tracks = hydrate_tracks(session, &page).await;
+    if crate::metadata_batch::went_unanswered(&page, &tracks) {
+        return Err(ProviderError::Timeout);
+    }
     crate::playcount::apply_album_play_counts(session, &album_uri, &mut tracks).await;
     let artists = album
         .artists

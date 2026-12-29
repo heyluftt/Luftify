@@ -16,6 +16,7 @@ import { isListenTogetherGuestLock } from "../listen-together/guestLock";
 import { controlRoom, currentRoomTransport, skipRoomTrack } from "../listen-together/roomTransport";
 import { playListInRoomFromClick, roomTakesList } from "../listen-together/roomPlay";
 import { deferredPlaybackIntent } from "./DeferredPlaybackIntent";
+import { clearPlayFailure, commandErrorCode, logRejectedPlay, showRejectedPlay } from "./playFailure";
 
 const SEEK_TIMEOUT_MS = 3_500;
 const VERIFY_DELAY_MS = 225;
@@ -60,7 +61,12 @@ export class LatestCommandQueue<T> {
 
 const seekQueue = new LatestCommandQueue<QueuedCommand<number>>(executeSeek);
 let generalTransportChain = Promise.resolve();
+let runningPause = Promise.resolve();
 const transportInFlight = new Set<Promise<void>>();
+const playsInFlight = new Set<Promise<void>>();
+// only the newest may complain
+let playAttempt = 0;
+let playClicks = 0;
 
 export const playbackCommands = {
   send(request: PlayerCommandRequest): void {
@@ -88,11 +94,19 @@ export const playbackCommands = {
         return;
       case "seek":
         return;
-      default:
-        generalTransportChain = generalTransportChain.then(
-          () => executeTransport(request, connectionEpoch),
-          () => executeTransport(request, connectionEpoch),
-        );
+      default: {
+        const steersPlayback = request.command === "play" || request.command === "pause";
+        const attempt = steersPlayback ? nextAttempt() : 0;
+        const clicks = playClicks;
+        const run = () => {
+          // meant for the song before
+          if (steersPlayback && clicks !== playClicks) return;
+          const done = executeTransport(request, connectionEpoch, attempt);
+          if (request.command === "pause") runningPause = done;
+          return done;
+        };
+        generalTransportChain = generalTransportChain.then(run, run);
+      }
     }
   },
 
@@ -132,14 +146,11 @@ export const playbackCommands = {
       return;
     }
     if (store.connection !== "online") {
-      if (!preserveQueue) deferredPlaybackIntent.enqueueUri(uri);
+      if (!preserveQueue) deferredPlaybackIntent.enqueueUri(uri, contextTracks);
       return;
     }
     const connectionEpoch = store.connectionEpoch;
-    generalTransportChain = generalTransportChain.then(
-      () => executePlayUri(uri, connectionEpoch, contextTracks, preserveQueue),
-      () => executePlayUri(uri, connectionEpoch, contextTracks, preserveQueue),
-    );
+    startPlay((attempt) => executePlayUri(uri, connectionEpoch, attempt, contextTracks, preserveQueue));
   },
 
   playContext(contextUri: string, trackUri: string, contextTracks?: MediaItem[]): void {
@@ -150,14 +161,11 @@ export const playbackCommands = {
       return;
     }
     if (store.connection !== "online") {
-      deferredPlaybackIntent.enqueueContext(contextUri, trackUri);
+      deferredPlaybackIntent.enqueueContext(contextUri, trackUri, contextTracks);
       return;
     }
     const connectionEpoch = store.connectionEpoch;
-    generalTransportChain = generalTransportChain.then(
-      () => executePlayContext(contextUri, trackUri, connectionEpoch, contextTracks),
-      () => executePlayContext(contextUri, trackUri, connectionEpoch, contextTracks),
-    );
+    startPlay((attempt) => executePlayContext(contextUri, trackUri, connectionEpoch, attempt, contextTracks));
   },
 
   resume(snapshot: ReconnectSnapshot, actual: PlaybackState): void {
@@ -175,14 +183,9 @@ export const playbackCommands = {
     const intent = deferredPlaybackIntent.take();
     if (!intent) return false;
     const connectionEpoch = store.connectionEpoch;
-    generalTransportChain = generalTransportChain.then(
-      () => intent.kind === "uri"
-        ? executePlayUri(intent.uri, connectionEpoch)
-        : executePlayContext(intent.contextUri, intent.trackUri, connectionEpoch),
-      () => intent.kind === "uri"
-        ? executePlayUri(intent.uri, connectionEpoch)
-        : executePlayContext(intent.contextUri, intent.trackUri, connectionEpoch),
-    );
+    startPlay((attempt) => intent.kind === "uri"
+      ? executePlayUri(intent.uri, connectionEpoch, attempt, intent.tracks, false, true)
+      : executePlayContext(intent.contextUri, intent.trackUri, connectionEpoch, attempt, intent.tracks, true));
     return true;
   },
 };
@@ -193,16 +196,48 @@ export async function waitForPlaybackCommandsForTests(): Promise<void> {
     volumeCoordinator.whenIdle(),
     generalTransportChain,
     ...transportInFlight,
+    ...playsInFlight,
   ]);
 }
 
 export function resetPlaybackCommandsForTests(): void {
   commandSequence = 0;
   generalTransportChain = Promise.resolve();
+  runningPause = Promise.resolve();
   transportInFlight.clear();
+  playsInFlight.clear();
+  playAttempt = 0;
+  playClicks = 0;
+  clearPlayFailure();
   volumeCoordinator.resetForTests();
   deferredPlaybackIntent.clear();
   resetPlaybackStateLoaderForTests();
+}
+
+function nextAttempt(): number {
+  clearPlayFailure();
+  playAttempt += 1;
+  return playAttempt;
+}
+
+// dont wait for a hanging one, the backend drops it
+function startPlay(run: (attempt: number) => Promise<void>): void {
+  const attempt = nextAttempt();
+  playClicks += 1;
+  const click = playClicks;
+  const pending: Promise<void> = runningPause.then(() => click === playClicks ? run(attempt) : undefined).finally(() => playsInFlight.delete(pending));
+  playsInFlight.add(pending);
+  generalTransportChain = pending;
+}
+
+function playRejected(control: string, error: unknown, attempt: number, connectionEpoch: number, again?: () => void): void {
+  logRejectedPlay(control, error);
+  if (attempt !== playAttempt) return;
+  if (!commandCanRun(connectionEpoch)) {
+    if (again) playAfterReconnect(again);
+    return;
+  }
+  showRejectedPlay(commandErrorCode(error));
 }
 
 /**
@@ -227,6 +262,7 @@ function dispatchTransport(action: TransportAction, connectionEpoch: number): vo
     ...(confirmed?.currentItem?.uri ? { trackUriBefore: confirmed.currentItem.uri } : {}),
     positionBeforeMs: confirmed?.positionMs ?? 0,
   };
+  const attempt = nextAttempt();
   diagnose("sent", action, request.requestId, request.trackUriBefore);
   const pending = desktopApi.transportCommand(request)
     .then((state) => {
@@ -236,6 +272,7 @@ function dispatchTransport(action: TransportAction, connectionEpoch: number): vo
     })
     .catch((error: unknown) => {
       diagnose("failed", action, request.requestId, safeMessage(error));
+      playRejected(action, error, attempt, connectionEpoch);
       invalidatePlaybackStateLoader();
     })
     .finally(() => {
@@ -337,7 +374,7 @@ async function resyncSeek(requestId: string, reason: "error" | "timeout"): Promi
   }
 }
 
-async function executeTransport(request: PlayerCommandRequest, connectionEpoch: number): Promise<void> {
+async function executeTransport(request: PlayerCommandRequest, connectionEpoch: number, attempt: number): Promise<void> {
   if (!commandCanRun(connectionEpoch)) return;
   const requestId = nextRequestId("transport");
   diagnose("sent", request.command, requestId);
@@ -348,11 +385,16 @@ async function executeTransport(request: PlayerCommandRequest, connectionEpoch: 
     diagnose("confirmed", request.command, requestId);
   } catch (error: unknown) {
     diagnose("failed", request.command, requestId, safeMessage(error));
+    if (request.command === "play") playRejected(request.command, error, attempt, connectionEpoch);
   }
 }
 
-async function executePlayUri(uri: string, connectionEpoch: number, contextTracks?: MediaItem[], preserveQueue = false): Promise<void> {
-  if (!commandCanRun(connectionEpoch)) return;
+async function executePlayUri(uri: string, connectionEpoch: number, attempt: number, contextTracks?: MediaItem[], preserveQueue = false, replayed = false): Promise<void> {
+  const again = () => deferredPlaybackIntent.enqueueUri(uri, contextTracks);
+  if (!commandCanRun(connectionEpoch)) {
+    if (!preserveQueue) playAfterReconnect(again);
+    return;
+  }
   const requestId = nextRequestId("play-uri");
   diagnose("sent", "playUri", requestId);
   try {
@@ -366,11 +408,16 @@ async function executePlayUri(uri: string, connectionEpoch: number, contextTrack
     diagnose("confirmed", "playUri", requestId);
   } catch (error: unknown) {
     diagnose("failed", "playUri", requestId, safeMessage(error));
+    playRejected("playUri", error, attempt, connectionEpoch, preserveQueue || replayed ? undefined : again);
   }
 }
 
-async function executePlayContext(contextUri: string, trackUri: string, connectionEpoch: number, contextTracks?: MediaItem[]): Promise<void> {
-  if (!commandCanRun(connectionEpoch)) return;
+async function executePlayContext(contextUri: string, trackUri: string, connectionEpoch: number, attempt: number, contextTracks?: MediaItem[], replayed = false): Promise<void> {
+  const again = () => deferredPlaybackIntent.enqueueContext(contextUri, trackUri, contextTracks);
+  if (!commandCanRun(connectionEpoch)) {
+    playAfterReconnect(again);
+    return;
+  }
   const requestId = nextRequestId("play-context");
   diagnose("sent", "playContext", requestId);
   try {
@@ -380,7 +427,15 @@ async function executePlayContext(contextUri: string, trackUri: string, connecti
     diagnose("confirmed", "playContext", requestId);
   } catch (error: unknown) {
     diagnose("failed", "playContext", requestId, safeMessage(error));
+    playRejected("playContext", error, attempt, connectionEpoch, replayed ? undefined : again);
   }
+}
+
+// connection dropped while the click was waiting; a newer click wins
+function playAfterReconnect(enqueue: () => void): void {
+  if (deferredPlaybackIntent.getPendingKey() !== undefined) return;
+  enqueue();
+  playbackCommands.flushDeferredIntent();
 }
 
 async function executeResume(snapshot: ReconnectSnapshot, actual: PlaybackState): Promise<void> {

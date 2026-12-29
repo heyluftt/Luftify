@@ -71,6 +71,11 @@ pub(super) fn park_lost_load(snapshot: &mut PlaybackSnapshot, uri: &str, positio
     apply_confirmed_player_state(snapshot, uri, item, false, false, position_ms);
 }
 
+pub(super) fn give_up_load(snapshot: &mut PlaybackSnapshot, uri: &str, position_ms: u32) {
+    park_lost_load(snapshot, uri, position_ms);
+    snapshot.gave_up_load = Some(GaveUp { intent: snapshot.load_intent_epoch, at: Instant::now() });
+}
+
 // silently dropped Spirc loads
 pub(super) fn watch_load(shared: Arc<Shared>, watch: LoadWatch) {
     tokio::spawn(async move {
@@ -112,11 +117,11 @@ async fn finish_lost_load(shared: &Shared, watch: &LoadWatch) {
     {
         warn!(error = %error, adapter = "librespot", phase = "load-watch", "pause of lost load failed");
     }
-    park_lost_load(&mut snapshot, &watch.uri, watch.position_ms);
-    snapshot.gave_up_load = Some(GaveUp { intent: snapshot.load_intent_epoch, at: Instant::now() });
+    give_up_load(&mut snapshot, &watch.uri, watch.position_ms);
     log_transition(&snapshot, "load-watch", "gave-up", Some(&watch.uri), None);
     drop(snapshot);
     drop(session);
+    shared.play_failures.report(PlayFailReason::Load, &watch.uri);
     notify_playback(shared).await;
 }
 

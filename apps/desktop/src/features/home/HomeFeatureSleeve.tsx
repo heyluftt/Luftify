@@ -1,10 +1,12 @@
 import { AlbumArt } from "../../components/AlbumArt";
+import { LikedCover } from "./likedSongs";
 
 // Record sleeve: the disc peeks out, slides further out while the playlist is
 // the playback context and spins while audio runs. Purely decorative.
-export function HomeFeatureSleeve({ title, image, live, playing }: {
+export function HomeFeatureSleeve({ title, image, liked = false, live, playing }: {
   title: string;
   image: string | undefined;
+  liked?: boolean;
   live: boolean;
   playing: boolean;
 }) {
@@ -21,7 +23,7 @@ export function HomeFeatureSleeve({ title, image, live, playing }: {
           <span className="home-vinyl-label" />
         </span>
       </span>
-      <AlbumArt title={title} size="feature" image={image} priority />
+      {liked ? <LikedCover size="feature" /> : <AlbumArt title={title} size="feature" image={image} priority />}
     </div>
   );
 }

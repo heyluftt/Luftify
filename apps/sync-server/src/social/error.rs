@@ -44,6 +44,12 @@ impl ApiError {
             code: "limitReached",
         }
     }
+    pub fn too_fast() -> Self {
+        Self {
+            status: StatusCode::TOO_MANY_REQUESTS,
+            code: "rateLimited",
+        }
+    }
 }
 
 impl From<sqlx::Error> for ApiError {

@@ -1,6 +1,7 @@
 mod achievements;
 mod actions;
 mod admin;
+mod admin_days;
 mod admin_tools;
 mod auto_backup;
 mod activity;
@@ -45,7 +46,7 @@ use luft_listen_together::admin::AdminOverview;
 use luft_listen_together::recovery::RecoveryCode;
 use luft_listen_together::devices::{DeviceLink, DeviceRedeem, LinkedDevice};
 use luft_listen_together::social::{
-    PresenceUpdate, SocialAction, SocialProfile, SocialProfileInput, SocialRegistration,
+    NameCheck, PresenceUpdate, SocialAction, SocialProfile, SocialProfileInput, SocialRegistration,
     SocialSnapshot,
 };
 use serde::Deserialize;
@@ -96,6 +97,7 @@ pub async fn router(hub: SharedHub) -> Result<Router, sqlx::Error> {
 fn routes(state: SharedState) -> Router {
     Router::new()
         .route("/social/v1/register", post(register))
+        .route("/social/v1/name", get(name))
         .route("/social/v1/me", get(me))
         .route("/social/v1/search", get(search))
         .route("/social/v1/chats", get(chat::inbox).layer(middleware::from_fn(chat::private_response)))
@@ -135,11 +137,12 @@ async fn rate_limit(State(state): State<SharedState>, request: Request, next: Ne
     let kind = match request.uri().path() {
         "/social/v1/register" => rate::Budget::Registration,
         "/social/v1/restore" | "/social/v1/devices/redeem" => rate::Budget::Restore,
+        "/social/v1/name" => rate::Budget::Name,
         _ => rate::Budget::Request,
     };
     if let Some(address) = address {
         if !state.rate.allow(address, kind).await {
-            return ApiError::limited().into_response();
+            return ApiError::too_fast().into_response();
         }
     }
     next.run(request).await
@@ -155,6 +158,16 @@ async fn register(
         .map(|v| v.to_str().map_err(|_| ApiError::bad("invalidProfile")))
         .transpose()?;
     Ok(Json(state.store.register_with_key(input, key).await?))
+}
+
+/// no sign-in needed; with one, the own name is free
+async fn name(
+    State(state): State<SharedState>,
+    headers: HeaderMap,
+    Query(query): Query<Search>,
+) -> ApiResult<Json<NameCheck>> {
+    let me = state.store.authenticate(&headers).await.unwrap_or_default();
+    Ok(Json(state.store.check_name(&query.q, &me).await?))
 }
 
 async fn new_recovery_code(

@@ -2,12 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlayerBar } from "../src/features/playback/PlayerBar";
 import { usePlayerStore } from "../src/stores/playerStore";
 import { useUiStore } from "../src/stores/uiStore";
 import { desktopApi } from "../src/services/desktopApi";
 import type { AudioControlSettings } from "../src/types/tauri";
+import { showPlayFailed } from "../src/features/playback/playFailure";
 import "../src/styles/index.css";
 
 const command = vi.fn();
@@ -58,6 +60,15 @@ describe("PlayerBar", () => {
     window.localStorage.removeItem("luftplayer.layout.v1");
     useUiStore.setState({ playerBarCollapsed: false });
     usePlayerStore.getState().setPlayback({ currentItem: { uri: "mock:1", source: "spotify", itemType: "track", title: "Airborne", creators: [{ name: "Nocturne Atlas" }], durationMs: 200000, explicit: false, playable: true }, isPlaying: true, positionMs: 1000, durationMs: 200000, volume: .7, isMuted: false, shuffleEnabled: false, repeatMode: "off", isSaved: false, updatedAt: new Date().toISOString() });
+  });
+
+  it("says why a song failed until the next one plays", () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><PlayerBar /></MemoryRouter></QueryClientProvider>);
+    act(() => showPlayFailed({ reason: "unavailable", trackUri: "mock:1" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Song nicht verfügbar");
+    const playback = usePlayerStore.getState().playback!;
+    act(() => usePlayerStore.getState().setPlayback({ ...playback, currentItem: { ...playback.currentItem!, uri: "mock:2" } }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("marks lyrics as the current extras target", () => {

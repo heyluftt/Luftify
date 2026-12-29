@@ -13,6 +13,7 @@ import { VolumeSlider } from "../audio-control/VolumeSlider";
 import { albumDestination } from "../entities/mediaDestinations";
 import { CurrentPlaylistLink } from "./CurrentPlaylistLink";
 import { KeyWaitNotice, useKeyWaitSeconds } from "./KeyWaitNotice";
+import { PlayFailNotice, usePlayFailReason } from "./PlayFailNotice";
 import { ListenAlongChip } from "../friends/listen-along/ListenAlongChip";
 import { SmoothProgressTrack } from "./SmoothProgressTrack";
 import { useOptionalCapability } from "../spotify/useEngineCapability";
@@ -56,6 +57,7 @@ export function PlayerBar() {
   const shuffle = useOptionalCapability("player.shuffle");
   const repeat = useOptionalCapability("player.repeat");
   const keyWaitSeconds = useKeyWaitSeconds(playback?.clockReady === false);
+  const failReason = usePlayFailReason();
   useEffect(() => {
     if (!audioOpen) return;
     const closeOutside = (event: PointerEvent) => {
@@ -142,7 +144,7 @@ export function PlayerBar() {
       >
         {collapseToggle}
         <span className="playerbar-empty-copy">
-          {isError ? t("player.notConnected") : t("player.preparing")}
+          {failReason ? <PlayFailNotice reason={failReason} /> : isError ? t("player.notConnected") : t("player.preparing")}
         </span>
       </footer>
     );
@@ -201,7 +203,9 @@ export function PlayerBar() {
             fallback={t("player.unknownArtist")}
           />
           {roomError && <span role="alert">{t("listen.queueUncertain")}</span>}
-          {keyWaitSeconds !== null ? (
+          {failReason ? (
+            <PlayFailNotice reason={failReason} />
+          ) : keyWaitSeconds !== null ? (
             <KeyWaitNotice seconds={keyWaitSeconds} />
           ) : (
             <CurrentPlaylistLink

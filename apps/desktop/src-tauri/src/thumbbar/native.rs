@@ -19,7 +19,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::w;
 
 use super::icons::{self, Glyph, SIZE};
-use crate::tray::{TrayPlayerAction, emit_player_action};
+use crate::{
+    language::pick,
+    tray::{TrayPlayerAction, emit_player_action},
+};
 
 const ID_PREV: u32 = 1;
 const ID_PLAY: u32 = 2;
@@ -147,9 +150,9 @@ impl Host {
 
     fn buttons(&self) -> [THUMBBUTTON; 3] {
         [
-            button(ID_PREV, self.icons.previous, "Vorheriger Titel"),
+            button(ID_PREV, self.icons.previous, pick("Vorheriger Titel", "Previous track")),
             self.play_button(),
-            button(ID_NEXT, self.icons.next, "Nächster Titel"),
+            button(ID_NEXT, self.icons.next, pick("Nächster Titel", "Next track")),
         ]
     }
 
@@ -157,7 +160,7 @@ impl Host {
         if self.playing.load(Ordering::Acquire) {
             button(ID_PLAY, self.icons.pause, "Pause")
         } else {
-            button(ID_PLAY, self.icons.play, "Wiedergeben")
+            button(ID_PLAY, self.icons.play, pick("Wiedergeben", "Play"))
         }
     }
 }

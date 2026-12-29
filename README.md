@@ -1,3 +1,5 @@
+# [DOWNLOAD HERE](https://github.com/heyluftt/Luftify/releases/latest)
+
 # Luftify
 
 Desktop music player for Spotify Premium with its own interface and audio path. Tauri 2, Rust, React. The interface is in German and English.
@@ -7,7 +9,7 @@ Desktop music player for Spotify Premium with its own interface and audio path. 
 - Gapless, click-free track changes
 - Synced lyrics and a music room with canvas videos
 - Listening statistics and recaps
-- Friends, chat and listen-together rooms via a small sync server (`apps/sync-server`), offline for now
+- Friends, chat and listen-together rooms via a small sync server (`apps/sync-server`)
 - Themes, some lit by the colors of the current cover
 
 ## Development

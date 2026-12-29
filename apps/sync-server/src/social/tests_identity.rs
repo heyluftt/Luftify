@@ -260,6 +260,22 @@ async fn search_is_literal_and_visibility_does_not_prevent_code_requests() {
 }
 
 #[tokio::test]
+async fn a_name_check_agrees_with_registering() {
+    let store = Store::memory().await;
+    let sam = user(&store, "Sam").await;
+    let check = async |name: &str, me: &str| {
+        let answer = store.check_name(name, me).await.unwrap();
+        (answer.available.unwrap(), answer.reason)
+    };
+    assert_eq!(check(" Kim ", "").await, (true, None));
+    assert_eq!(check(" sAM ", "").await, (false, Some("nameTaken".into())));
+    assert_eq!(check("Sam", &sam.snapshot.me.id).await, (true, None));
+    for bad in ["", "  ", "a\nb", &"a".repeat(33)] {
+        assert_eq!(check(bad, "").await, (false, Some("invalidProfile".into())));
+    }
+}
+
+#[tokio::test]
 async fn names_are_unique_and_rest_after_a_change() {
     let store = Store::memory().await;
     let sam = user(&store, "Sam").await;

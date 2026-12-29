@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 
 import { MediaTile, RowTile } from "../../components/ui/MediaTile";
 import { t } from "../../i18n";
+import { LikedCover, isLikedSongs } from "./likedSongs";
 
 /** "quick": compact two-row grid of wide tiles; "shelf": one sideways row of covers. */
 type PlaylistSectionVariant = "quick" | "shelf";
@@ -61,6 +62,7 @@ export function HomePlaylistSection({
             title: playlist.name,
             subtitle,
             image: playlist.coverUri,
+            art: isLikedSongs(playlist) ? <LikedCover size="small" /> : undefined,
             openLabel: t("home.openItem", { name: playlist.name }),
             playLabel: t("home.playItem", { name: playlist.name }),
             onOpen: () => onOpen(playlist),

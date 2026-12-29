@@ -1,8 +1,7 @@
 /*
- * The start (DESIGN.md, "Aufbau"). While `data-start` is on the root the app
+ * The start (DESIGN.md, "Umriss"). While `data-start` is on the root the app
  * is only its outline; `data-start-<part>` lets one region appear
- * (features/start). The welcome card and the loading indicator are one
- * surface that changes shape; the indicator sits where the search bar is.
+ * (features/start). The indicator sits where the search bar is.
  */
 
 /* ---------- The app as an outline ---------- */
@@ -83,7 +82,7 @@
   }
 }
 
-/* ---------- Welcome card and loading indicator ---------- */
+/* ---------- Loading indicator ---------- */
 .start-layer {
   position: fixed;
   z-index: 900;
@@ -92,68 +91,24 @@
   transition: background-color calc(600ms * var(--motion-scale)) ease;
 }
 
-.start-layer[data-form="card"] {
-  background: color-mix(in srgb, var(--bg) 38%, transparent);
-  pointer-events: auto;
-}
-
 .start-surface {
   position: fixed;
-  top: calc(50% - 178px);
-  left: calc(50% - 200px);
-  overflow: hidden;
-  width: 400px;
-  height: 356px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-xl);
-  background: var(--raised);
-  box-shadow: var(--shadow-2);
-  pointer-events: auto;
-  transition:
-    top calc(700ms * var(--motion-scale)) var(--ease-pop),
-    left calc(700ms * var(--motion-scale)) var(--ease-pop),
-    width calc(700ms * var(--motion-scale)) var(--ease-pop),
-    height calc(700ms * var(--motion-scale)) var(--ease-pop),
-    border-radius calc(700ms * var(--motion-scale)) ease,
-    box-shadow calc(700ms * var(--motion-scale)) ease,
-    opacity calc(320ms * var(--motion-scale)) ease,
-    scale calc(420ms * var(--motion-scale)) var(--ease-bounce);
-}
-
-.start-layer[data-form="pill"] .start-surface,
-.start-layer[data-form="none"] .start-surface {
   top: var(--start-y, calc(var(--titlebar-height) + 16px));
   left: var(--start-x, calc(50% - 210px));
+  overflow: hidden;
   width: var(--start-w, 420px);
   height: var(--start-h, 40px);
+  border: 1px solid var(--line-strong);
   border-radius: var(--r-full);
+  background: var(--raised);
   box-shadow: var(--shadow-1);
+  pointer-events: auto;
+  transition: opacity calc(320ms * var(--motion-scale)) ease;
 }
 
 .start-layer[data-form="none"] .start-surface {
   opacity: 0;
   pointer-events: none;
-}
-
-.start-welcome {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: var(--sp-8) var(--sp-8) var(--sp-4);
-  text-align: center;
-  transition: opacity calc(240ms * var(--motion-scale)) ease;
-}
-
-.start-layer:not([data-form="card"]) .start-welcome {
-  opacity: 0;
-}
-
-.start-welcome .start-mark {
-  width: 60px;
-  height: 60px;
-  margin-bottom: var(--sp-4);
 }
 
 .start-mark {
@@ -167,177 +122,6 @@
   height: 100%;
 }
 
-.start-welcome h1 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 25px;
-  font-weight: var(--fw-semibold);
-  letter-spacing: var(--tracking-tight);
-  white-space: nowrap;
-}
-
-.start-welcome p {
-  margin: var(--sp-2) 0 0;
-  color: var(--text-2);
-  font-size: var(--fs-lg);
-}
-
-.start-sign-in {
-  min-height: 46px;
-  margin-top: var(--sp-6);
-  padding: 0 var(--sp-6);
-  border-radius: var(--r-full);
-  font-size: var(--fs-lg);
-  white-space: nowrap;
-  transition: scale calc(320ms * var(--motion-scale)) var(--ease-bounce);
-}
-
-.start-sign-in:not(:disabled):active {
-  scale: .94;
-}
-
-.start-welcome small {
-  margin-top: var(--sp-3);
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-}
-
-.start-welcome .start-error {
-  color: var(--danger);
-}
-
-.start-later {
-  margin-top: auto;
-  color: var(--text-2);
-}
-
-.start-choices {
-  display: flex;
-  gap: var(--sp-5);
-  justify-content: center;
-  margin-top: auto;
-}
-
-.start-choices .start-later {
-  margin-top: 0;
-}
-
-/* ---------- Second page of the card: name for friends ---------- */
-.start-layer[data-step="friends"] .start-surface {
-  top: calc(50% - 226px);
-  height: 452px;
-}
-
-.start-layer[data-step="friends"] .start-welcome {
-  opacity: 0;
-}
-
-.start-friends {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  padding: var(--sp-8) var(--sp-8) var(--sp-6);
-  animation: start-rise calc(420ms * var(--motion-scale)) var(--ease-pop) backwards;
-  animation-delay: calc(180ms * var(--motion-scale));
-}
-
-.start-friends h1 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 25px;
-  font-weight: var(--fw-semibold);
-  letter-spacing: var(--tracking-tight);
-  text-align: center;
-}
-
-.start-friends > p {
-  margin: var(--sp-2) 0 var(--sp-3);
-  color: var(--text-2);
-  font-size: var(--fs-md);
-  line-height: 1.45;
-  text-align: center;
-}
-
-.start-friends > label {
-  margin: var(--sp-3) 0 6px;
-  color: var(--text-2);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-medium);
-}
-
-.start-friends > input {
-  min-height: 42px;
-  padding: 0 var(--sp-3);
-  border: 0;
-  border-radius: var(--r-md);
-  background: var(--fill-2);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--fs-md);
-}
-
-.start-friends > input:focus {
-  background: var(--fill-3);
-}
-
-.start-friends > input.friends-mono {
-  font-family: var(--font-mono);
-  letter-spacing: .04em;
-}
-
-.start-friends > input::placeholder {
-  color: var(--text-3);
-}
-
-.start-friends > .start-error {
-  margin-top: var(--sp-2);
-  color: var(--danger);
-  font-size: var(--fs-sm);
-}
-
-.start-friends-restore {
-  align-self: flex-start;
-  min-height: 28px;
-  margin-top: var(--sp-3);
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-}
-
-.start-friends-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  margin-top: auto;
-}
-
-.start-friends-actions > .text-button {
-  color: var(--text-2);
-}
-
-.start-friends-actions > .primary-button {
-  min-height: 42px;
-  gap: var(--sp-2);
-  padding: 0 var(--sp-6);
-  border-radius: var(--r-full);
-}
-
-.start-friends > .recovery-restore {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  max-width: none;
-  margin-top: var(--sp-6);
-}
-
-.start-friends > .recovery-restore .recovery-actions {
-  justify-content: space-between;
-  margin-top: auto;
-}
-
-/* Lies over the welcome while hidden: it must never take its clicks. */
 .start-pill {
   position: absolute;
   inset: 0;

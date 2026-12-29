@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { desktopApi } from "../../services/desktopApi";
+import { useStarting } from "../../layouts/useStarting";
 import { usePlaybackEngine } from "../playback/usePlaybackEngine";
 import { initializeMixLibrary, useMixLibrary } from "../discovery/mixLibrary";
 import { refreshMixes } from "../discovery/refreshMixes";
@@ -17,7 +18,8 @@ export function HomeContentPrefetch() {
   const { localReady, engineReady } = usePlaybackEngine();
   const settings = useQuery({ queryKey: ["settings"], queryFn: desktopApi.settings, staleTime: 30_000 });
   const [settled, setSettled] = useState(false);
-  const ready = engineReady;
+  const starting = useStarting();
+  const ready = engineReady && !starting;
   useEffect(() => {
     setSettled(false);
     if (!ready) return;

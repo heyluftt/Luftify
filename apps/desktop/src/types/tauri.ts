@@ -24,6 +24,8 @@ export interface LibrespotStatus {
   credentialsPresent: boolean;
   username: string | null;
   message: string | null;
+  /** profile is tied to an account */
+  bound?: boolean;
 }
 
 export interface Settings {

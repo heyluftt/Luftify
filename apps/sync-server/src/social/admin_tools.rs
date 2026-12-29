@@ -41,25 +41,44 @@ pub(super) async fn settings(conn: &mut SqliteConnection) -> ApiResult<ServerSet
         match row.get::<String, _>("key").as_str() {
             "signups_open" => settings.signups_open = value != "0",
             "announcement" => settings.announcement = clean_announcement(Some(value)).ok().flatten(),
+            "announcement_until" => settings.announcement_until_ms = value.parse().ok(),
             _ => {}
         }
+    }
+    if settings.announcement_until_ms.is_some_and(|until| until <= server_now_ms()) {
+        settings.announcement = None;
+    }
+    if settings.announcement.is_none() {
+        settings.announcement_until_ms = None;
     }
     Ok(settings)
 }
 
 pub(super) async fn set_settings(conn: &mut SqliteConnection, me: &str, next: ServerSettings) -> ApiResult<()> {
     require_luft(conn, me).await?;
-    let announcement = clean_announcement(next.announcement).map_err(|()| ApiError::bad("invalidAnnouncement"))?;
+    let mut announcement = clean_announcement(next.announcement).map_err(|()| ApiError::bad("invalidAnnouncement"))?;
+    let mut until = next.announcement_until_ms.filter(|_| announcement.is_some());
+    if let Some(ended) = until.filter(|until| *until <= server_now_ms()) {
+        let stored: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM server_settings WHERE (key = 'announcement' AND value = ?) OR (key = 'announcement_until' AND value = ?)")
+            .bind(&announcement).bind(ended.to_string()).fetch_one(&mut *conn).await?;
+        if stored != 2 {
+            return Err(ApiError::bad("invalidAnnouncement"));
+        }
+        // ran out while the page was open
+        (announcement, until) = (None, None);
+    }
     let before = settings(conn).await?;
     let upsert = "INSERT INTO server_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value";
     if before.signups_open != next.signups_open {
         sqlx::query(upsert).bind("signups_open").bind(if next.signups_open { "1" } else { "0" }).execute(&mut *conn).await?;
         log(conn, me, None, "signups", Some(if next.signups_open { "open" } else { "closed" })).await?;
     }
-    if before.announcement != announcement {
-        match &announcement {
-            Some(text) => { sqlx::query(upsert).bind("announcement").bind(text).execute(&mut *conn).await?; }
-            None => { sqlx::query("DELETE FROM server_settings WHERE key = 'announcement'").execute(&mut *conn).await?; }
+    if (&before.announcement, before.announcement_until_ms) != (&announcement, until) {
+        for (key, value) in [("announcement", announcement.clone()), ("announcement_until", until.map(|until| until.to_string()))] {
+            match value {
+                Some(value) => sqlx::query(upsert).bind(key).bind(value).execute(&mut *conn).await?,
+                None => sqlx::query("DELETE FROM server_settings WHERE key = ?").bind(key).execute(&mut *conn).await?,
+            };
         }
         log(conn, me, None, "announcement", announcement.as_deref()).await?;
     }

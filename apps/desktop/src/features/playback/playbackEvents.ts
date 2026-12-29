@@ -87,7 +87,7 @@ function stopListeners(): void {
   for (const unlisten of activeUnlisteners.splice(0)) unlisten();
 }
 
-export async function resyncPlayback(reason: string): Promise<void> {
+export async function resyncPlayback(reason: string, engineReady: () => boolean = () => true): Promise<void> {
   const connectionEpoch = usePlayerStore.getState().connectionEpoch;
   if (resyncOperation?.connectionEpoch === connectionEpoch) {
     return resyncOperation.promise;
@@ -98,6 +98,8 @@ export async function resyncPlayback(reason: string): Promise<void> {
       const store = usePlayerStore.getState();
       if (store.connectionEpoch !== connectionEpoch) return;
       store.setPlayback(state, true);
+      // only the remembered song, clicks still have to wait
+      if (!engineReady()) return;
       usePlayerStore.getState().setConnection("online");
       volumeCoordinator.reconnect(state, reason);
       if (!playbackCommands.flushDeferredIntent()) await resumeAfterReconnect(state);

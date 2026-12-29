@@ -162,7 +162,7 @@
   rotate: none;
 }
 
-:root[data-theme="luft.pixelpop"] :is(.ds-tile, .ds-row-tile, .mix-card):active {
+:root[data-theme="luft.pixelpop"] :is(.ds-tile, .ds-row-tile, .mix-card):has(:is(.ds-tile-open, .ds-row-tile-open, .mix-card-open-target):active) {
   box-shadow: var(--pp-drop-press);
   translate: 2px 2px;
   scale: none;

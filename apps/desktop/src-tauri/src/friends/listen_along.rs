@@ -31,6 +31,7 @@ pub struct ListenAlongStatus {
 const DRIFT_SEEK_MS: i64 = 2_500;
 /// After our own command the player needs a moment before its state counts.
 const SETTLE: Duration = Duration::from_secs(3);
+const PLAY_RETRY: Duration = Duration::from_secs(5);
 const OFFLINE_AFTER: Duration = Duration::from_secs(30);
 const PAUSED_AFTER: Duration = Duration::from_secs(10 * 60);
 const FAILURES: u32 = 5;
@@ -288,10 +289,12 @@ impl FriendsService {
                 commanded = Instant::now();
             } else if let Some(local) = local.as_ref() {
                 if !local.is_playing {
-                    let _ = provider.play().await;
-                    paused_by_us = false;
-                    seen_playing = false;
-                    commanded = Instant::now();
+                    if paused_by_us || commanded.elapsed() >= PLAY_RETRY {
+                        let _ = provider.play().await;
+                        paused_by_us = false;
+                        seen_playing = false;
+                        commanded = Instant::now();
+                    }
                 } else if let Some(expected) = expected.filter(|_| settled && local.clock_ready) {
                     if (local.position_ms as i64 - expected as i64).abs() > DRIFT_SEEK_MS {
                         let _ = provider.seek(expected).await;

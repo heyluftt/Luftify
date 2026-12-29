@@ -7,6 +7,9 @@ mod room_end;
 #[cfg(test)]
 #[path = "audio_key_failure_tests.rs"]
 mod audio_key_failure_tests;
+#[cfg(test)]
+#[path = "output_missing_tests.rs"]
+mod output_missing_tests;
 
 pub(super) async fn suppress_handoff_autoplay(
     shared: &Shared,
@@ -210,11 +213,13 @@ pub(super) async fn apply_player_event(
             });
             return;
         }
-        PlayerEvent::Paused {
-            play_request_id,
-            track_id,
-            position_ms,
-        } => {
+        PlayerEvent::Paused { .. } | PlayerEvent::OutputUnavailable { .. } => {
+            let no_output = matches!(event, PlayerEvent::OutputUnavailable { .. });
+            let (PlayerEvent::Paused { play_request_id, track_id, position_ms }
+            | PlayerEvent::OutputUnavailable { play_request_id, track_id, position_ms }) = event
+            else {
+                return;
+            };
             let reported_uri = spotify_uri_to_string(&track_id);
             let (accepted, audio_uri) = {
                 let mut snapshot = shared.playback.write().await;
@@ -222,7 +227,7 @@ pub(super) async fn apply_player_event(
                     return;
                 }
                 correlate_player_request(&mut snapshot, play_request_id, &reported_uri);
-                if ignore_transport_halt_during_pending_load(&snapshot) {
+                if !no_output && ignore_transport_halt_during_pending_load(&snapshot) {
                     log_transition(
                         &snapshot,
                         "player-paused",
@@ -275,6 +280,14 @@ pub(super) async fn apply_player_event(
             };
             if !accepted {
                 return;
+            }
+            if no_output {
+                let snapshot = shared.playback.read().await;
+                // a room keeps trying by itself
+                let told = snapshot.room_queue_active && shared.play_failures.just_told(PlayFailReason::NoOutput);
+                if !snapshot.handoff_hold && !told {
+                    shared.play_failures.report(PlayFailReason::NoOutput, &audio_uri);
+                }
             }
             notify_playback(shared).await;
             let enrich_shared = Arc::clone(shared);
@@ -404,21 +417,35 @@ pub(super) async fn apply_player_event(
             }
             // A missing decryption key is not proof the song is unavailable.
             // Stop this request, preserving the queue and allowing Play to retry.
+            let paused = snapshot.paused_load == Some(snapshot.play_generation);
+            let wanted = snapshot.is_playing && !snapshot.handoff_hold && !paused;
             let item = visible_playback_item(&snapshot);
             snapshot.duration_ms = published_duration_ms(&snapshot, item.as_ref());
             snapshot.current_item = item;
             halt_unavailable_auto_advance(&mut snapshot);
             log_transition(&snapshot, "player-audio-key-failed", "stopped-without-skipping", Some(&uri), Some(play_request_id));
             drop(snapshot);
+            if wanted {
+                shared.play_failures.report(PlayFailReason::Key, &uri);
+            }
             notify_playback(shared).await;
+            return;
+        }
+        PlayerEvent::PreloadDeferred { track_id } => {
+            retry_audio_lookahead(shared, spotify_uri_to_string(&track_id)).await;
+            return;
+        }
+        PlayerEvent::TimeToPreloadNextTrack { .. } => {
+            preload_before_end(shared).await;
             return;
         }
         PlayerEvent::Unavailable {
             play_request_id,
             track_id,
+            transient,
         } => {
             let uri = spotify_uri_to_string(&track_id);
-            let pending_next = {
+            let (pending_next, wanted, picked, gave_up) = {
                 let mut snapshot = shared.playback.write().await;
                 if shared.session_epoch.load(Ordering::SeqCst) != session_epoch {
                     return;
@@ -436,8 +463,32 @@ pub(super) async fn apply_player_event(
                     );
                     return;
                 }
-                handle_pending_next_unavailable(&mut snapshot, play_request_id, &uri)
+                if snapshot.paused_load == Some(snapshot.play_generation) && snapshot.expected_track_uri.is_some() {
+                    let position_ms = snapshot.sent_position_ms;
+                    recovery_load::park_lost_load(&mut snapshot, &uri, position_ms);
+                    log_transition(&snapshot, "player-unavailable", "paused-while-loading", Some(&uri), Some(play_request_id));
+                    drop(snapshot);
+                    notify_playback(shared).await;
+                    return;
+                }
+                let wanted = snapshot.is_playing && !snapshot.handoff_hold;
+                let picked = !snapshot.came_up_by_itself;
+                let unanswered = transient && arm_retry_without_answer(&mut snapshot);
+                let pending_next = handle_pending_next_unavailable(&mut snapshot, play_request_id, &uri);
+                // offline, next ones would fail too
+                let gave_up = unanswered && matches!(pending_next, NextUnavailableDecision::SkipToNext);
+                if gave_up {
+                    let position_ms = snapshot.sent_position_ms;
+                    recovery_load::give_up_load(&mut snapshot, &uri, position_ms);
+                    log_transition(&snapshot, "player-unavailable", "network-gave-up", Some(&uri), Some(play_request_id));
+                }
+                (pending_next, wanted, picked, gave_up)
             };
+            if gave_up {
+                shared.play_failures.report(PlayFailReason::Network, &uri);
+                notify_playback(shared).await;
+                return;
+            }
             match pending_next {
                 NextUnavailableDecision::Retry { generation, uri } => {
                     notify_playback(shared).await;
@@ -466,6 +517,10 @@ pub(super) async fn apply_player_event(
                     },
                     sample,
                 );
+                if wanted && (picked || !should_advance) {
+                    let reason = if transient { PlayFailReason::Network } else { PlayFailReason::Unavailable };
+                    shared.play_failures.report(reason, &uri);
+                }
                 should_advance
             };
             notify_playback(shared).await;
@@ -586,6 +641,11 @@ pub(super) async fn apply_player_event(
             play_request_id,
             track_id,
             position_ms,
+        }
+        | PlayerEvent::PositionCorrection {
+            play_request_id,
+            track_id,
+            position_ms,
         } => {
             let uri = spotify_uri_to_string(&track_id);
             let mut snapshot = shared.playback.write().await;
@@ -603,11 +663,6 @@ pub(super) async fn apply_player_event(
             apply_seeked_position(&mut snapshot, &uri, position_ms);
         }
         PlayerEvent::PositionChanged {
-            play_request_id,
-            track_id,
-            position_ms,
-        }
-        | PlayerEvent::PositionCorrection {
             play_request_id,
             track_id,
             position_ms,
@@ -802,6 +857,7 @@ pub(super) async fn play_next_from_queue_or_idle(
             return;
         }
         let prepared = prepare_auto_advance_load(&mut snapshot, repeat_current, intent);
+        snapshot.came_up_by_itself = true;
         if prepared.is_none() {
             snapshot.is_playing = false;
             snapshot.audio_started = false;
@@ -956,6 +1012,7 @@ pub(super) fn commit_expected_item(snapshot: &mut PlaybackSnapshot, item: MediaI
 pub(super) async fn reserve_load_intent(shared: &Shared) -> u64 {
     let mut snapshot = shared.playback.write().await;
     snapshot.diagnostics.reset_unavailable_streak();
+    snapshot.came_up_by_itself = false;
     cancel_pending_next_load(&mut snapshot);
     // Foreground playback must win over bulk metadata hydration. Incrementing
     // the epoch makes an active hydration loop stop after its current batch.
@@ -1185,6 +1242,7 @@ pub(super) async fn dispatch_expected_track_load(
     let seek_to_ms = retry
         .map(|watch| watch.position_ms)
         .unwrap_or_else(|| take_pending_seek(&mut snapshot, generation));
+    snapshot.sent_position_ms = seek_to_ms;
     if let Err(error) = active.spirc.load(single_track_load_request(uri, seek_to_ms)) {
         snapshot
             .sent_player_loads

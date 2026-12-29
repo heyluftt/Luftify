@@ -97,7 +97,6 @@
 .friends-owner-team li > button:hover:where(:not(:disabled)) { background: var(--fill-1); }
 .friends-owner-team .friends-person-copy { display: grid; gap: 3px; }
 .friends-owner-team .friends-person-copy strong { font-size: var(--fs-sm); }
-.friends-owner-team > small { display: block; margin-top: var(--sp-2); color: var(--text-2); font-size: var(--fs-2xs); }
 
 /* ---------- Room invite list ---------- */
 .friends-room-people { display: grid; margin: 0 0 var(--sp-2); padding: 0; list-style: none; }
@@ -125,8 +124,6 @@
 }
 
 /* ---------- Badge editor (Luft corner) ---------- */
-.badge-editor { margin-top: var(--sp-5); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
-.badge-editor > h3 { margin-bottom: var(--sp-1); color: var(--text-2); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-caps, .08em); text-transform: uppercase; }
 .badge-editor > p { margin-bottom: var(--sp-3); color: var(--text-2); font-size: var(--fs-xs); line-height: 1.5; }
 .badge-editor-list { display: grid; gap: 2px; margin: 0 0 var(--sp-3); padding: 0; list-style: none; }
 .badge-editor-list > li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: 36px; }

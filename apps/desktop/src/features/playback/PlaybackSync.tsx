@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { usePlayerStore } from "../../stores/playerStore";
 import { queryClient } from "../../queryClient";
 import { desktopApi } from "../../services/desktopApi";
+import { playbackCommands } from "./playbackCommands";
 import { resyncPlayback, retainPlaybackEvents } from "./playbackEvents";
 import { invalidatePlaybackStateLoader } from "./playbackStateLoader";
 import { volumeCoordinator } from "./VolumeCommandCoordinator";
@@ -42,12 +43,14 @@ export function PlaybackSync({ mode = "full" }: { mode?: "full" | "compact" }) {
   const connectionEpoch = usePlayerStore((store) => store.connectionEpoch);
   const { localReady, engineReady, mockMode } = usePlaybackEngine();
   const wasReady = useRef<boolean | undefined>(undefined);
+  const ready = useRef(engineReady);
+  ready.current = engineReady;
 
   useEffect(() => retainPlaybackEvents(), []);
 
   // A cached last state shows the previous title while Libre still connects.
   useEffect(() => {
-    void resyncPlayback("startup");
+    void resyncPlayback("startup", () => ready.current);
   }, []);
 
   // Session lost: freeze the clock and keep the reconnect snapshot. Session
@@ -110,7 +113,10 @@ export function PlaybackSync({ mode = "full" }: { mode?: "full" | "compact" }) {
     if (current.seek.phase !== "idle" || current.transportPending.count > 0) return;
     if (performance.getEntriesByName("luft:engine-ready").length === 0) performance.mark("luft:engine-ready");
     setPlayback(query.data.playback);
-    if (current.connection !== "online") setConnection("online");
+    if (current.connection !== "online") {
+      setConnection("online");
+      playbackCommands.flushDeferredIntent();
+    }
   }, [query.data, setConnection, setPlayback]);
   return null;
 }

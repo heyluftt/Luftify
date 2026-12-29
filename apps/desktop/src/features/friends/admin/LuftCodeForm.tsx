@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { t } from "../../../i18n";
 import type { FriendsControls } from "../friendsTypes";
+import { ActionError } from "./ActionError";
 
 const CODE_INPUT = /[^A-Z0-9]/g;
 
@@ -11,14 +12,14 @@ export function LuftCodeForm({ controls, disabled }: { controls: FriendsControls
     event.preventDefault();
     if (code.length >= 3 && !controls.pending) controls.send({ type: "action", action: { type: "setFriendCode", code } }, () => setCode(""));
   }}>
-    <label htmlFor="friends-owner-code">{t("roles.codeLabel")}</label>
     <div className="friends-inline-controls">
       <span className="friends-owner-code-field"><span aria-hidden="true">LF-</span>
-        <input id="friends-owner-code" className="friends-mono" value={code} maxLength={10} autoComplete="off" spellCheck={false}
+        <input className="friends-mono" aria-label={t("roles.codeLabel")} value={code} maxLength={10} autoComplete="off" spellCheck={false}
           placeholder="LUFT" disabled={disabled || controls.pending}
           onChange={(event) => setCode(event.currentTarget.value.toUpperCase().replace(CODE_INPUT, ""))} /></span>
       <button type="submit" className="secondary-button" disabled={disabled || controls.pending || code.length < 3}>{t("roles.codeSave")}</button>
     </div>
+    <ActionError of={["setFriendCode"]} />
     <small>{t("roles.codeHint")}</small>
   </form>;
 }

@@ -1,7 +1,7 @@
 use std::{
     collections::HashMap,
     sync::{LazyLock, Mutex},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use librespot::{
@@ -9,7 +9,7 @@ use librespot::{
     metadata::{Artist, Metadata},
 };
 use luft_core::EntitySummary;
-use tokio::task::JoinSet;
+use tokio::{sync::mpsc, task::JoinSet};
 use tracing::debug;
 
 use crate::metadata::{cover_from_images, normalize_cover_url};
@@ -21,17 +21,23 @@ const SEARCH_SPOTIFY_PLAYLIST_COVER_LIMIT: usize = 12;
 const SEARCH_SPOTIFY_PLAYLIST_COVER_CONCURRENCY: usize = 8;
 const SEARCH_SPOTIFY_PLAYLIST_COVER_TIMEOUT: Duration = Duration::from_secs(3);
 const PLAYLIST_FALLBACK_COVER_LIMIT: usize = 12;
-const PLAYLIST_FALLBACK_COVER_CONCURRENCY: usize = 3;
+const PLAYLIST_FALLBACK_COVER_CONCURRENCY: usize = 6;
 const PLAYLIST_FALLBACK_COVER_TIMEOUT: Duration = Duration::from_secs(4);
+// later finds show next time
+const PLAYLIST_FALLBACK_COVER_WAIT: Duration = Duration::from_secs(1);
+const PLAYLIST_FALLBACK_COVER_REST: Duration = Duration::from_secs(5 * 60);
 /// Covers found for search results, per artist or playlist. Typing "pa",
 /// "pau", "paula" finds the same artists; they are looked up once.
 const KNOWN_COVERS_MAX: usize = 4_000;
 static KNOWN_COVERS: LazyLock<Mutex<HashMap<String, String>>> = LazyLock::new(Mutex::default);
+static ASKED_COVERS: LazyLock<Mutex<HashMap<String, Instant>>> = LazyLock::new(Mutex::default);
 
 fn fill_known_covers(entries: &mut [EntitySummary]) {
     let Ok(known) = KNOWN_COVERS.lock() else { return };
-    for entry in entries.iter_mut().filter(|entry| entry.cover_uri.is_none()) {
-        entry.cover_uri = known.get(&entry.uri).cloned();
+    for entry in entries.iter_mut().filter(|entry| !has_https_cover(entry.cover_uri.as_deref())) {
+        if let Some(cover) = known.get(&entry.uri) {
+            entry.cover_uri = Some(cover.clone());
+        }
     }
 }
 
@@ -49,33 +55,24 @@ pub(super) async fn hydrate_missing_playlist_covers(
     playlists: &mut [EntitySummary],
 ) {
     promote_normalized_playlist_covers(playlists);
+    fill_known_covers(playlists);
     let candidates = playlist_fallback_cover_candidates(playlists);
     if candidates.is_empty() {
         return;
     }
 
     let attempted = candidates.len();
-    let mut pending = candidates.into_iter();
-    let mut lookups = JoinSet::new();
-    for _ in 0..PLAYLIST_FALLBACK_COVER_CONCURRENCY {
-        let Some(candidate) = pending.next() else {
-            break;
-        };
-        spawn_playlist_cover_lookup(&mut lookups, session, candidate);
-    }
-
+    let mut found = look_up_playlist_covers(session.clone(), candidates);
     let mut resolved = 0_usize;
-    while let Some(outcome) = lookups.join_next().await {
-        if let Ok(Some((index, cover_uri))) = outcome
-            && let Some(playlist) = playlists.get_mut(index)
-        {
-            playlist.cover_uri = Some(cover_uri);
-            resolved += 1;
+    let _ = tokio::time::timeout(PLAYLIST_FALLBACK_COVER_WAIT, async {
+        while let Some((index, cover_uri)) = found.recv().await {
+            if let Some(playlist) = playlists.get_mut(index) {
+                playlist.cover_uri = Some(cover_uri);
+                resolved += 1;
+            }
         }
-        if let Some(candidate) = pending.next() {
-            spawn_playlist_cover_lookup(&mut lookups, session, candidate);
-        }
-    }
+    })
+    .await;
 
     debug!(
         adapter = "librespot",
@@ -84,6 +81,33 @@ pub(super) async fn hydrate_missing_playlist_covers(
         resolved,
         "missing playlist covers hydrated from their first available track"
     );
+}
+
+fn look_up_playlist_covers(
+    session: Session,
+    candidates: Vec<(usize, String)>,
+) -> mpsc::UnboundedReceiver<(usize, String)> {
+    let (sender, receiver) = mpsc::unbounded_channel();
+    tokio::spawn(async move {
+        let uris = candidates.iter().cloned().collect::<HashMap<_, _>>();
+        let mut pending = candidates.into_iter();
+        let mut lookups = JoinSet::new();
+        loop {
+            while lookups.len() < PLAYLIST_FALLBACK_COVER_CONCURRENCY
+                && let Some(candidate) = pending.next()
+            {
+                spawn_playlist_cover_lookup(&mut lookups, &session, candidate);
+            }
+            let Some(outcome) = lookups.join_next().await else { break };
+            if let Ok(Some((index, cover_uri))) = outcome {
+                if let Some(uri) = uris.get(&index) {
+                    remember_cover(uri, &cover_uri);
+                }
+                let _ = sender.send((index, cover_uri));
+            }
+        }
+    });
+    receiver
 }
 
 fn spawn_playlist_cover_lookup(
@@ -149,13 +173,17 @@ pub(super) async fn hydrate_missing_spotify_playlist_covers(
 }
 
 fn playlist_fallback_cover_candidates(playlists: &[EntitySummary]) -> Vec<(usize, String)> {
-    playlists
+    let Ok(mut asked) = ASKED_COVERS.lock() else { return Vec::new() };
+    asked.retain(|_, at| at.elapsed() < PLAYLIST_FALLBACK_COVER_REST);
+    let candidates = playlists
         .iter()
         .enumerate()
-        .filter(|(_, playlist)| playlist_needs_https_cover(playlist))
+        .filter(|(_, playlist)| playlist_needs_https_cover(playlist) && !asked.contains_key(&playlist.uri))
         .take(PLAYLIST_FALLBACK_COVER_LIMIT)
         .map(|(index, playlist)| (index, playlist.uri.clone()))
-        .collect()
+        .collect::<Vec<_>>();
+    asked.extend(candidates.iter().map(|(_, uri)| (uri.clone(), Instant::now())));
+    candidates
 }
 
 fn spotify_playlist_cover_candidates(playlists: &[EntitySummary]) -> Vec<(usize, String)> {
@@ -365,5 +393,9 @@ mod tests {
                 (3, "spotify:playlist:empty".into()),
             ]
         );
+        assert!(playlist_fallback_cover_candidates(&playlists).is_empty(), "not asked twice in a row");
+        remember_cover("spotify:playlist:broken", "https://i.scdn.co/image/found");
+        fill_known_covers(&mut playlists);
+        assert_eq!(playlists[1].cover_uri.as_deref(), Some("https://i.scdn.co/image/found"));
     }
 }

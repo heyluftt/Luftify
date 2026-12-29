@@ -1,8 +1,10 @@
+import type { MediaItem } from "@luft/protocol-types";
+
 const DEFAULT_INTENT_LIFETIME_MS = 30_000;
 
 export type DeferredPlaybackIntent =
-  | { kind: "uri"; uri: string; createdAtMs: number; expiresAtMs: number }
-  | { kind: "context"; contextUri: string; trackUri: string; createdAtMs: number; expiresAtMs: number };
+  | { kind: "uri"; uri: string; tracks?: MediaItem[] | undefined; createdAtMs: number; expiresAtMs: number }
+  | { kind: "context"; contextUri: string; trackUri: string; tracks?: MediaItem[] | undefined; createdAtMs: number; expiresAtMs: number };
 
 type Listener = () => void;
 
@@ -20,14 +22,14 @@ export class DeferredPlaybackIntentCoordinator {
     private readonly lifetimeMs = DEFAULT_INTENT_LIFETIME_MS,
   ) {}
 
-  enqueueUri(uri: string): void {
+  enqueueUri(uri: string, tracks?: MediaItem[]): void {
     const createdAtMs = this.now();
-    this.replace({ kind: "uri", uri, createdAtMs, expiresAtMs: createdAtMs + this.lifetimeMs });
+    this.replace({ kind: "uri", uri, tracks, createdAtMs, expiresAtMs: createdAtMs + this.lifetimeMs });
   }
 
-  enqueueContext(contextUri: string, trackUri: string): void {
+  enqueueContext(contextUri: string, trackUri: string, tracks?: MediaItem[]): void {
     const createdAtMs = this.now();
-    this.replace({ kind: "context", contextUri, trackUri, createdAtMs, expiresAtMs: createdAtMs + this.lifetimeMs });
+    this.replace({ kind: "context", contextUri, trackUri, tracks, createdAtMs, expiresAtMs: createdAtMs + this.lifetimeMs });
   }
 
   take(): DeferredPlaybackIntent | undefined {

@@ -4,6 +4,7 @@ mod error;
 mod events;
 mod friends;
 mod game_watch;
+mod language;
 mod lifecycle;
 mod listen_together;
 mod import_details;
@@ -92,6 +93,7 @@ pub fn run() {
                 Arc::clone(&app.state::<AppState>().librespot),
             );
             events::forward_key_waits(app.handle().clone());
+            commands::playback::forward_play_failures(app.handle().clone(), &app.state::<AppState>().librespot);
             if !mock_mode {
                 events::forward_librespot_playback(
                     app.handle().clone(),
@@ -159,6 +161,7 @@ pub fn run() {
             commands::playback::send_volume_command,
             commands::playback::play_uri,
             commands::playback::play_context,
+            commands::playback::warm_audio,
             commands::home::get_playlist_usage,
             commands::mixes::get_mix_library,
             commands::mixes::save_mix_library,
@@ -179,6 +182,7 @@ pub fn run() {
             commands::chat::chat_typing,
             commands::friends::friends_refresh,
             commands::friends::friends_activate,
+            commands::friends::friends_name_check,
             commands::friends::friends_search,
             commands::friends::friends_action,
             commands::friends::friends_invite,
@@ -251,6 +255,10 @@ pub fn run() {
             commands::librespot::get_librespot_status,
             commands::librespot::probe_lossless,
             commands::librespot::start_librespot_login,
+            commands::librespot::cancel_librespot_login,
+            commands::librespot::librespot_login_url,
+            commands::librespot::reopen_librespot_login,
+            commands::librespot::spotify_profile,
             commands::librespot::reconnect_librespot,
             commands::librespot::logout_librespot,
             commands::librespot::get_track_previews,

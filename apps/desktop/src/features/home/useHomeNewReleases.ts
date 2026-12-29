@@ -1,5 +1,6 @@
 import type { ArtistRelease } from "@luft/protocol-types";
 import { useQuery } from "@tanstack/react-query";
+import { useStarting } from "../../layouts/useStarting";
 import { desktopApi } from "../../services/desktopApi";
 import { useAutoMixes } from "../discovery/autoMixes";
 import { useTasteHides } from "../taste/tasteHides";
@@ -9,7 +10,8 @@ export const NEW_RELEASES_KEY = ["home", "new-releases", "taste"];
 
 export function useHomeNewReleases(enabled = true, pollEmpty = true) {
   const { engineReady } = usePlaybackEngine();
-  const canFetch = engineReady;
+  // half a library would give half a list, kept for an hour
+  const canFetch = !useStarting() && engineReady;
 
   return useQuery({
     queryKey: NEW_RELEASES_KEY,

@@ -23,6 +23,7 @@ const LAUNCHERS: Array<{ button: string; art: (button: Element) => HTMLElement |
       ?.querySelector<HTMLElement>(".ds-tile-art > :first-child, .ds-row-tile-open > :first-child"),
   },
   { button: ".mix-card-play", art: (button) => button.closest(".mix-card")?.querySelector<HTMLElement>(".mix-cover-grid") },
+  { button: ".start-pick", art: (button) => button.querySelector<HTMLElement>(".album-art") },
 ];
 
 interface Launch {
@@ -81,7 +82,7 @@ export function flyCoverTo(target: HTMLElement): boolean {
   if (!source || motionLevel() !== "full" || typeof target.animate !== "function") return false;
   hideTarget(target);
   const from = source.getBoundingClientRect();
-  const to = target.getBoundingClientRect();
+  const to = restingRect(target);
   if (!to.width || !from.width) {
     showTarget(target);
     delete target.dataset.landing;
@@ -137,6 +138,18 @@ export function flyCoverTo(target: HTMLElement): boolean {
   flight = current;
   void animations[0]!.finished.then(() => finish(true), () => finish(false));
   return true;
+}
+
+/** player bar may still be turning at the start */
+function restingRect(target: HTMLElement) {
+  if (!document.documentElement.hasAttribute("data-start")) return target.getBoundingClientRect();
+  let left = 0;
+  let top = 0;
+  for (let node: HTMLElement | null = target; node; node = node.offsetParent as HTMLElement | null) {
+    left += node.offsetLeft;
+    top += node.offsetTop;
+  }
+  return { left, top, width: target.offsetWidth };
 }
 
 /**

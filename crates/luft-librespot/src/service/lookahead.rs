@@ -5,6 +5,9 @@ use super::*;
 /// never played, and after roughly 30 keys in five minutes Spotify refuses
 /// all keys for about two minutes (vendor/librespot-playback/LUFTIFY.md).
 const LOOKAHEAD_DELAY: Duration = Duration::from_secs(12);
+// one more key by then
+const RETRY_DELAY: Duration = Duration::from_secs(16);
+const RETRIES: u8 = 5;
 
 /// Select exactly the title a manual Next would consume and keep one decoded
 /// track ready in Librespot. A full-playlist audio download is both wasteful
@@ -32,6 +35,7 @@ pub(super) fn take_audio_lookahead_request(snapshot: &mut PlaybackSnapshot) -> O
         return None;
     }
     snapshot.audio_lookahead_uri.clone_from(&target);
+    snapshot.audio_lookahead_retries = 0;
     target
 }
 
@@ -72,6 +76,44 @@ pub(super) async fn dispatch_audio_lookahead(shared: &Shared, uri: String) {
             "next queue track scheduled for preload"
         );
     });
+}
+
+pub(super) async fn retry_audio_lookahead(shared: &Arc<Shared>, uri: String) {
+    {
+        let mut snapshot = shared.playback.write().await;
+        if !take_retry(&mut snapshot, &uri) {
+            return;
+        }
+    }
+    let shared = Arc::clone(shared);
+    tokio::spawn(async move {
+        tokio::time::sleep(RETRY_DELAY).await;
+        preload_now(&shared, &uri).await;
+    });
+}
+
+pub(super) async fn preload_before_end(shared: &Shared) {
+    let next = shared.playback.read().await.audio_lookahead_uri.clone();
+    if let Some(uri) = next {
+        preload_now(shared, &uri).await;
+    }
+}
+
+async fn preload_now(shared: &Shared, uri: &str) {
+    let Ok(track_id) = SpotifyUri::from_uri(uri) else { return };
+    let session = shared.session.lock().await;
+    let Some(active) = session.as_ref() else { return };
+    if lookahead_still_wanted(&*shared.playback.read().await, uri) {
+        active.player.preload(track_id);
+    }
+}
+
+fn take_retry(snapshot: &mut PlaybackSnapshot, uri: &str) -> bool {
+    if !lookahead_still_wanted(snapshot, uri) || snapshot.audio_lookahead_retries >= RETRIES {
+        return false;
+    }
+    snapshot.audio_lookahead_retries += 1;
+    true
 }
 
 fn lookahead_still_wanted(snapshot: &PlaybackSnapshot, uri: &str) -> bool {
@@ -134,6 +176,17 @@ mod tests {
         // Skipping starts the next load; the pending preload is no longer wanted.
         begin_expected_track(&mut snapshot, TRACK_C);
         assert!(!lookahead_still_wanted(&snapshot, &target));
+    }
+
+    #[test]
+    fn a_failed_preload_is_retried_a_few_times_and_only_for_the_next_song() {
+        let mut snapshot = snapshot_with_upcoming();
+        let target = take_audio_lookahead_request(&mut snapshot).expect("next song");
+        assert!(!take_retry(&mut snapshot, TRACK_C));
+        assert_eq!((0..20).filter(|_| take_retry(&mut snapshot, &target)).count(), usize::from(RETRIES));
+        snapshot.queue.push_explicit(loading_item(TRACK_C));
+        take_audio_lookahead_request(&mut snapshot).expect("newer next song");
+        assert!(take_retry(&mut snapshot, TRACK_C));
     }
 
     #[test]

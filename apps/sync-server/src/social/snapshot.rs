@@ -114,9 +114,9 @@ impl Store {
 
     async fn requests(&self, me: &str, incoming: bool) -> ApiResult<Vec<FriendRequest>> {
         let query = if incoming {
-            "SELECT p.*,r.id AS request_id,r.created_at FROM requests r JOIN profiles p ON p.id = r.sender WHERE r.recipient = ? AND r.created_at > ? ORDER BY r.created_at DESC LIMIT 100"
+            "SELECT p.*,r.id AS request_id,r.created_at AS requested_at FROM requests r JOIN profiles p ON p.id = r.sender WHERE r.recipient = ? AND r.created_at > ? ORDER BY r.created_at DESC LIMIT 100"
         } else {
-            "SELECT p.*,r.id AS request_id,r.created_at FROM requests r JOIN profiles p ON p.id = r.recipient WHERE r.sender = ? AND r.created_at > ? ORDER BY r.created_at DESC LIMIT 100"
+            "SELECT p.*,r.id AS request_id,r.created_at AS requested_at FROM requests r JOIN profiles p ON p.id = r.recipient WHERE r.sender = ? AND r.created_at > ? ORDER BY r.created_at DESC LIMIT 100"
         };
         let rows = sqlx::query(query)
             .bind(me)
@@ -128,7 +128,7 @@ impl Store {
             .map(|row| FriendRequest {
                 id: row.get("request_id"),
                 profile: profile(row),
-                created_at_ms: row.get("created_at"),
+                created_at_ms: row.get("requested_at"),
             })
             .collect())
     }

@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use librespot::{
     core::{Session, SpotifyUri},
@@ -8,6 +8,8 @@ use librespot::{
 use super::order::DatedUri;
 use super::uri::canonicalize_item_uri;
 use crate::playlist::PlaylistIndexCache;
+
+const RESOLVE_TIMEOUT: Duration = Duration::from_secs(8);
 
 pub(crate) async fn load_context_play_entries(
     session: &Session,
@@ -49,7 +51,7 @@ async fn metadata_context_uris(session: &Session, context_uri: &str) -> Option<V
     let parsed = SpotifyUri::from_uri(context_uri).ok()?;
     match parsed {
         SpotifyUri::Playlist { .. } => {
-            let playlist = Playlist::get(session, &parsed).await.ok()?;
+            let playlist = tokio::time::timeout(RESOLVE_TIMEOUT, Playlist::get(session, &parsed)).await.ok()?.ok()?;
             Some(
                 playlist
                     .tracks()
@@ -59,7 +61,7 @@ async fn metadata_context_uris(session: &Session, context_uri: &str) -> Option<V
             )
         }
         SpotifyUri::Album { .. } => {
-            let album = Album::get(session, &parsed).await.ok()?;
+            let album = tokio::time::timeout(RESOLVE_TIMEOUT, Album::get(session, &parsed)).await.ok()?.ok()?;
             Some(
                 album
                     .tracks()
@@ -73,7 +75,10 @@ async fn metadata_context_uris(session: &Session, context_uri: &str) -> Option<V
 }
 
 async fn resolve_context_uris(session: &Session, context_uri: &str) -> Option<Vec<String>> {
-    let context = session.spclient().get_context(context_uri).await.ok()?;
+    let context = tokio::time::timeout(RESOLVE_TIMEOUT, session.spclient().get_context(context_uri))
+        .await
+        .ok()?
+        .ok()?;
     let mut uris = Vec::new();
     for page in context.pages {
         for track in page.tracks {

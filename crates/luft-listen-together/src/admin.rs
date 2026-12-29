@@ -23,6 +23,11 @@ pub struct AdminUser {
     pub friends: u32,
     pub media_bytes: u64,
     pub suspended: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_at_ms: Option<i64>,
+    /// linked ones, without the first
+    #[serde(default)]
+    pub devices: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -38,6 +43,21 @@ pub struct AdminOverview {
     /// Recent admin actions, newest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub log: Vec<AdminLogEntry>,
+    /// oldest first
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub days: Vec<AdminDay>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AdminDay {
+    /// `YYYY-MM-DD`, UTC
+    pub day: String,
+    pub profiles: u32,
+    pub active: u32,
+    pub peak_online: u32,
+    /// everyone together
+    pub listen_ms: i64,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -67,11 +87,13 @@ pub struct ServerSettings {
     /// A short line every app shows, e.g. before maintenance.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub announcement: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub announcement_until_ms: Option<i64>,
 }
 
 impl Default for ServerSettings {
     fn default() -> Self {
-        Self { signups_open: true, announcement: None }
+        Self { signups_open: true, announcement: None, announcement_until_ms: None }
     }
 }
 

@@ -28,6 +28,7 @@ export const problemReportDe = {
   "report.inboxCopy": "Details kopieren",
   "report.inboxCopied": "Kopiert",
   "report.inboxDone": "Erledigt",
+  "report.inboxReply": "Antworten",
   "friends.error.invalidReport": "Bitte beschreibe kurz, was passiert ist.",
 };
 
@@ -60,5 +61,6 @@ export const problemReportEn: Record<keyof typeof problemReportDe, string> = {
   "report.inboxCopy": "Copy details",
   "report.inboxCopied": "Copied",
   "report.inboxDone": "Done",
+  "report.inboxReply": "Reply",
   "friends.error.invalidReport": "Please describe briefly what happened.",
 };

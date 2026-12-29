@@ -1,6 +1,7 @@
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { t } from "../../i18n";
+import { ActionError } from "./admin/ActionError";
 import { BADGE_COLORS, BADGE_ICONS, MAX_BADGE_LABEL, type BadgeIcon } from "./customBadges";
 import type { BadgeDefinition, FriendsControls } from "./friendsTypes";
 import { CustomBadge } from "./RoleBadge";
@@ -15,7 +16,6 @@ export function FriendsBadgeEditor({ badges, controls, disabled }: { badges: Bad
   const busy = disabled || controls.pending;
   const label = draft?.label.trim() ?? "";
   return <div className="badge-editor">
-    <h3>{t("badges.title")}</h3>
     <p>{t("badges.hint")}</p>
     {!!badges.length && <ul className="badge-editor-list">{badges.map((badge) => <li key={badge.id}>
       <CustomBadge badge={badge} size="md" />
@@ -57,5 +57,6 @@ export function FriendsBadgeEditor({ badges, controls, disabled }: { badges: Bad
     </form> : badges.length < MAX_BADGES && <button type="button" className="secondary-button badge-editor-new" disabled={busy} onClick={() => setDraft({ ...EMPTY })}>
       <Plus size={16} aria-hidden="true" />{t("badges.new")}
     </button>}
+    <ActionError of={["saveBadge", "deleteBadge"]} />
   </div>;
 }

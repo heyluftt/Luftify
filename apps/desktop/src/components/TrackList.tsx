@@ -31,6 +31,7 @@ import { usePlayerStore } from "../stores/playerStore";
 import { AlbumArt } from "./AlbumArt";
 import { ArtistLinks } from "./entity/ArtistLinks";
 import { findFocusTrackIndex } from "./trackFocus";
+import { useRowDoubleClick } from "./rowDoubleClick";
 import { useTrackFocus } from "./useTrackFocus";
 import { TrackHeader } from "./TrackListHeader";
 import {
@@ -151,6 +152,7 @@ export function TrackList({
     );
   }, [tracks.length]);
 
+  const keys = useMemo(() => trackKeys(tracks), [tracks]);
   const longList = tracks.length >= VIRTUAL_ROW_THRESHOLD;
   const virtualizer = useVirtualizer({
     count: tracks.length,
@@ -158,7 +160,7 @@ export function TrackList({
     estimateSize: () => TRACK_ROW_HEIGHT,
     overscan: 12,
     scrollMargin,
-    getItemKey: (index) => trackKey(tracks[index], index),
+    getItemKey: (index) => keys[index] ?? index,
     // Short lists render every row and need no scroll listener at all.
     enabled: longList,
     // The scroller is the whole page. Without this the virtualizer scrolls
@@ -287,7 +289,7 @@ export function TrackList({
         ) : (
           tracks.map((track, index) => (
             <TrackRow
-              key={trackKey(track, index)}
+              key={keys[index]}
               track={track}
               index={index}
               onPlay={onPlay}
@@ -381,6 +383,8 @@ const TrackRow = memo(function TrackRow({
 
   // Only an explicit "not playable" from Spotify marks a row unavailable.
   const unavailable = track.playable === false;
+  const blocked = unavailable || roomIntent === "offline";
+  const doubleClick = useRowDoubleClick(blocked ? undefined : () => onPlay(track.uri, index));
   const rowClassName = [
     "track-row",
     isCurrent ? "is-current-track" : "",
@@ -396,6 +400,7 @@ const TrackRow = memo(function TrackRow({
       aria-current={isCurrent ? "true" : undefined}
       data-track-index={index}
       style={rowStyle}
+      {...doubleClick}
       onContextMenu={(event) => {
         event.preventDefault();
         onOpenActions(
@@ -410,9 +415,11 @@ const TrackRow = memo(function TrackRow({
         type="button"
         className="row-play"
         aria-label={t(roomIntent === "queue" ? "listen.selection.addName" : roomIntent === "now" ? "listen.selection.nowName" : "libraryUi.play", { name: track.title })}
-        disabled={unavailable || roomIntent === "offline"}
+        disabled={blocked}
         title={unavailable ? t("libraryUi.unavailable") : roomIntent === "now" ? t("listen.selection.keepQueue") : roomIntent === "queue" ? t("listen.selection.guestHint") : undefined}
-        onClick={() => onPlay(track.uri, index)}
+        onClick={(event) => {
+          if (event.detail < 2) onPlay(track.uri, index);
+        }}
       >
         <span>{index + 1}</span>
         {roomIntent === "queue" ? <ListPlus size={14} /> : <Play size={14} fill="currentColor" />}
@@ -612,14 +619,13 @@ export function formatSpotifyPlayCount(playCount: number): string {
   return PLAY_COUNT_FORMATTER.format(playCount);
 }
 
-function trackKey(
-  track: MediaItem | undefined,
-  index: number,
-): string {
-  if (!track) {
-    return String(index);
-  }
-
-  return `${track.uri}:${track.addedAt ?? "unknown"}:${index}`;
+// no index in here, else every row below an inserted song remounts
+function trackKeys(tracks: MediaItem[]): string[] {
+  const seen = new Map<string, number>();
+  return tracks.map(({ uri }) => {
+    const count = seen.get(uri) ?? 0;
+    seen.set(uri, count + 1);
+    return `${uri}:${count}`;
+  });
 }
 

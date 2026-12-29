@@ -4,5 +4,5 @@ export function appLanguage(): AppLanguage {
   const language = (
     typeof navigator === "undefined" ? "" : navigator.language || navigator.languages?.[0] || ""
   ).toLowerCase();
-  return language.startsWith("en") ? "en" : "de";
+  return language.startsWith("de") ? "de" : "en";
 }

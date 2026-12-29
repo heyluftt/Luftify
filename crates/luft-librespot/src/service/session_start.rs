@@ -24,6 +24,8 @@ const BACKGROUND_RETRY_DELAYS: [Duration; 5] = [
 #[derive(Debug, Clone)]
 pub(super) struct SessionStartError {
     pub(super) message: String,
+    /// for the window, `message` is for the log
+    pub(super) key: &'static str,
     pub(super) transient: bool,
     /// not Premium, retrying wont help
     pub(super) no_premium: bool,
@@ -43,6 +45,7 @@ impl SessionStartError {
     pub(super) fn transient(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
+            key: failure::CONNECT,
             transient: true,
             no_premium: false,
             account: None,
@@ -50,9 +53,11 @@ impl SessionStartError {
     }
 
     pub(super) fn from_connect(error: &librespot::core::error::Error) -> Self {
+        let transient = is_transient_kind(error.kind);
         Self {
             message: format!("Spotify Connect konnte nicht starten: {error}"),
-            transient: is_transient_kind(error.kind),
+            key: if transient { failure::CONNECT } else { failure::REJECTED },
+            transient,
             no_premium: false,
             account: None,
         }
@@ -61,6 +66,7 @@ impl SessionStartError {
     pub(super) fn no_premium(account: Option<String>) -> Self {
         Self {
             message: NO_PREMIUM_MESSAGE.into(),
+            key: failure::GENERIC,
             transient: false,
             no_premium: true,
             account,
@@ -71,6 +77,7 @@ impl SessionStartError {
 impl From<String> for SessionStartError {
     fn from(message: String) -> Self {
         Self {
+            key: failure::known(&message),
             message,
             transient: false,
             no_premium: false,
@@ -131,12 +138,16 @@ impl LibrespotService {
                     );
                     self.set_status(
                         LibrespotPhase::Connecting,
-                        true,
+                        credentials_exist(&self.shared.cache_dir),
                         None,
                         Some("Spotify antwortet gerade nicht. Neuer Versuch …"),
                     )
                     .await;
-                    tokio::time::sleep(delay).await;
+                    let mut stop = self.shared.login.connect_signal();
+                    tokio::select! {
+                        () = stop.raised() => return Err(failure::CANCELLED.into()),
+                        () = tokio::time::sleep(delay) => {}
+                    }
                 }
                 Err(error) => return Err(error),
             }
@@ -232,7 +243,7 @@ impl LibrespotService {
                     LibrespotPhase::Error,
                     credentials_exist(&self.shared.cache_dir),
                     None,
-                    Some(error.message.as_str()),
+                    Some(error.key),
                 )
                 .await;
                 error.transient

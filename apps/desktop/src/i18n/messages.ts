@@ -115,11 +115,8 @@ export const de = {
   "nav.openEngine": "{title}. Wiedergabe-Engine öffnen.",
   "nav.system": "System",
 
-  "firstRun.friendsTitle": "Mit Freunden hören",
-  "firstRun.friendsDescription": "Unter diesem Namen sehen dich deine Freunde. Hast du einen Freundescode bekommen, trag ihn gleich mit ein.",
   "firstRun.friendCode": "Freundescode (optional)",
   "firstRun.codeNotFound": "Diesen Freundescode gibt es nicht.",
-  "firstRun.done": "Fertig",
 
 
   "library.loading": "Bibliothek wird geladen …",
@@ -266,7 +263,6 @@ export const de = {
   "premium.home.title": "Kein Premium",
   "premium.home.otherAccount": "Anderes Konto",
   "chip.starting": "Startet",
-  "firstRun.later": "Später",
   "chip.demo": "Demo",
 
   "close.title": "Luftify schließen?",
@@ -431,7 +427,6 @@ export const de = {
   "settings.libre.connecting": "Wird verbunden …",
   "settings.libre.signIn": "Bei Spotify anmelden",
   "settings.libre.signOut": "Abmelden",
-  "settings.libre.signInError": "Die Anmeldung ist fehlgeschlagen.",
   "settings.libre.signOutError": "Die Abmeldung ist fehlgeschlagen.",
   "settings.libre.authenticating": "Anmeldung läuft",
   "settings.libre.connectingPhase": "Verbindung wird aufgebaut",
@@ -553,11 +548,8 @@ export const en: { [K in keyof typeof de]: string } = {
   "nav.openEngine": "{title}. Open playback engine.",
   "nav.system": "System",
 
-  "firstRun.friendsTitle": "Listen with friends",
-  "firstRun.friendsDescription": "Your friends see you under this name. If someone gave you their friend code, add it right away.",
   "firstRun.friendCode": "Friend code (optional)",
   "firstRun.codeNotFound": "There is no such friend code.",
-  "firstRun.done": "Done",
 
 
   "library.loading": "Loading library …",
@@ -704,7 +696,6 @@ export const en: { [K in keyof typeof de]: string } = {
   "premium.home.title": "No Premium",
   "premium.home.otherAccount": "Other account",
   "chip.starting": "Starting",
-  "firstRun.later": "Later",
   "chip.demo": "Demo",
 
   "close.title": "Close Luftify?",
@@ -869,7 +860,6 @@ export const en: { [K in keyof typeof de]: string } = {
   "settings.libre.connecting": "Connecting …",
   "settings.libre.signIn": "Sign in to Spotify",
   "settings.libre.signOut": "Sign out",
-  "settings.libre.signInError": "Sign-in failed.",
   "settings.libre.signOutError": "Sign-out failed.",
   "settings.libre.authenticating": "Signing in",
   "settings.libre.connectingPhase": "Connecting",

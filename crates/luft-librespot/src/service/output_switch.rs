@@ -30,7 +30,7 @@ impl LibrespotService {
         self.set_status(LibrespotPhase::Connecting, true, None, None)
             .await;
         self.shutdown_session_keep_playback().await;
-        self.freeze_interrupted_playback(recovery.position_ms).await;
+        self.freeze_interrupted_playback(&recovery).await;
         notify_playback(&self.shared).await;
 
         match self
@@ -44,12 +44,12 @@ impl LibrespotService {
                 warn!(%error, adapter = "librespot", "player setup switch failed; restoring previous setup");
                 *self.shared.player_setup.lock().await = previous;
                 self.shutdown_session_keep_playback().await;
-                self.freeze_interrupted_playback(recovery.position_ms).await;
+                self.freeze_interrupted_playback(&recovery).await;
                 if let Err(rollback_error) =
                     self.reopen_output_session(credentials, &recovery).await
                 {
                     self.shutdown_session_keep_playback().await;
-                    self.freeze_interrupted_playback(recovery.position_ms).await;
+                    self.freeze_interrupted_playback(&recovery).await;
                     self.set_status(
                         LibrespotPhase::Error,
                         true,

@@ -59,6 +59,13 @@ impl PlaybackProvider for LibrespotService {
             return self.pause().await;
         }
         self.release_handoff_hold().await;
+        {
+            let mut snapshot = self.shared.playback.write().await;
+            let pausing = snapshot.is_playing
+                && snapshot.expected_track_uri.is_some()
+                && snapshot.paused_load != Some(snapshot.play_generation);
+            snapshot.paused_load = pausing.then_some(snapshot.play_generation);
+        }
         self.with_spirc(Spirc::play_pause).await?;
         Ok(())
     }
@@ -207,6 +214,7 @@ impl PlaybackProvider for LibrespotService {
             );
         }
         self.release_handoff_hold().await;
+        self.shared.playback.write().await.paused_load = None;
         self.with_spirc(Spirc::play).await?;
         Ok(())
     }
@@ -231,9 +239,12 @@ impl PlaybackProvider for LibrespotService {
         self.with_spirc(Spirc::pause).await?;
         if let Some((generation, uri)) = pending {
             let mut snapshot = self.shared.playback.write().await;
-            if expected_load_is_current(&snapshot, generation, &uri)
-                && snapshot.expected_player_request_id.is_none()
-            {
+            if !expected_load_is_current(&snapshot, generation, &uri) {
+                return Ok(());
+            }
+            if snapshot.expected_player_request_id.is_some() {
+                snapshot.paused_load = Some(generation);
+            } else {
                 let position = u32::try_from(snapshot.position_ms).unwrap_or(0);
                 recovery_load::park_lost_load(&mut snapshot, &uri, position);
                 drop(snapshot);

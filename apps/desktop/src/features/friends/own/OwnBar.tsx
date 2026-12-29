@@ -22,14 +22,14 @@ import { Visibility, presenceOf } from "./Visibility";
 
 export type OwnPanel = "edit" | "medals" | "visibility" | "luft";
 
-export function OwnBar({ snapshot, controls, offline, panel, onPanel, focusId, onOpenFriend, onProfile }: {
+export function OwnBar({ snapshot, controls, offline, panel, onPanel, focus, onOpenFriend, onProfile }: {
   snapshot: SocialSnapshot;
   controls: FriendsControls;
   offline: boolean;
   panel: OwnPanel | null;
   onPanel: (panel: OwnPanel | null) => void;
   // luft only
-  focusId: string | null;
+  focus: { id: string } | null;
   onOpenFriend: (profileId: string) => void;
   onProfile: () => void;
 }) {
@@ -102,7 +102,7 @@ export function OwnBar({ snapshot, controls, offline, panel, onPanel, focusId, o
       {last !== "edit" && <div className="me-panel" data-panel={last ?? undefined} key={last}>
         {last === "medals" && <Medals snapshot={snapshot} />}
         {last === "visibility" && <Visibility snapshot={snapshot} controls={controls} disabled={offline} />}
-        {last === "luft" && <FriendsOwnerPanel snapshot={snapshot} controls={controls} disabled={offline} focusId={focusId} onOpen={onOpenFriend} />}
+        {last === "luft" && <FriendsOwnerPanel snapshot={snapshot} controls={controls} disabled={offline} focus={focus} onOpen={onOpenFriend} />}
       </div>}
     </Fold>
   </section>;

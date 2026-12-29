@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use librespot::playback::{
     SAMPLE_RATE,
     audio_backend::{Sink, SinkResult},
@@ -54,6 +56,10 @@ impl Sink for DspSink {
         // The hall stays: the resume continues exactly where the queue ends.
         self.visualizer.reset();
         self.output.pause_softly()
+    }
+
+    fn take_move(&mut self) -> Option<Duration> {
+        self.output.take_move()
     }
 
     fn write(&mut self, packet: AudioPacket, converter: &mut Converter) -> SinkResult<()> {

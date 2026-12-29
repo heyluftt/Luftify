@@ -3,11 +3,13 @@ use std::time::Duration;
 
 use luft_core::{MediaItem, PageRequest, PlaylistDetails};
 use luft_infrastructure::DatabaseHandle;
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::{error::CommandError, state::AppState};
 
 const SNAPSHOT_PAGE_SIZE: u32 = 100;
+// vier Pakete auf einmal, zwei davon parallel
+const LATER_PAGE_SIZE: u32 = 400;
 const MAX_SNAPSHOT_TRACKS: u32 = 100_000;
 const LIBRESPOT_FILL_PAGES: u32 = 12;
 const LIBRESPOT_FILL_BUDGET: Duration = Duration::from_secs(4);
@@ -129,7 +131,7 @@ pub async fn refresh(state: &AppState, uri: &str) -> Result<PlaylistDetails, Com
             continue_incomplete_snapshot(state, uri, cached, &first).await?
         {
             let continued = merge_snapshot_dates(continued, cached);
-            return finish_snapshot(state, uri, continued, &first, started).await;
+            return finish_snapshot(state, uri, continued, &first, Some(cached), started).await;
         }
     }
 
@@ -139,7 +141,7 @@ pub async fn refresh(state: &AppState, uri: &str) -> Result<PlaylistDetails, Com
         first
     };
     let first_page = merged.clone();
-    finish_snapshot(state, uri, merged, &first_page, started).await
+    finish_snapshot(state, uri, merged, &first_page, cached.as_ref(), started).await
 }
 
 async fn finish_snapshot(
@@ -147,13 +149,23 @@ async fn finish_snapshot(
     uri: &str,
     details: PlaylistDetails,
     first_page: &PlaylistDetails,
+    cached: Option<&PlaylistDetails>,
     started: std::time::Instant,
 ) -> Result<PlaylistDetails, CommandError> {
-    let details = if state.uses_librespot() {
+    let (details, stalled) = if state.uses_librespot() {
         fill_librespot_snapshot(state, uri, details, first_page, started).await?
     } else {
-        details
+        (details, false)
     };
+    if stalled {
+        if let Some(cached) = cached.filter(|cached| keeps_stored_copy(cached, &details)) {
+            log_snapshot("cached-fallback", cached, started.elapsed().as_millis());
+            return Ok(cached.clone());
+        }
+        store(state, uri, &details).await?;
+        log_snapshot("stalled", &details, started.elapsed().as_millis());
+        return Ok(details);
+    }
     let status = if details.has_more {
         "continued"
     } else if snapshot_is_complete(&details) {
@@ -172,7 +184,7 @@ async fn fill_librespot_snapshot(
     mut details: PlaylistDetails,
     first_page: &PlaylistDetails,
     started: std::time::Instant,
-) -> Result<PlaylistDetails, CommandError> {
+) -> Result<(PlaylistDetails, bool), CommandError> {
     let mut pages = 0_u32;
     while details.has_more
         && pages < LIBRESPOT_FILL_PAGES
@@ -183,10 +195,14 @@ async fn fill_librespot_snapshot(
                 details = merge_snapshot_dates(next, &details);
                 pages += 1;
             }
-            _ => break,
+            _ => return Ok((details, true)),
         }
     }
-    Ok(details)
+    Ok((details, false))
+}
+
+fn keeps_stored_copy(cached: &PlaylistDetails, partial: &PlaylistDetails) -> bool {
+    snapshot_is_complete(cached) && cached.tracks.len() > partial.tracks.len()
 }
 
 async fn repair_and_store_snapshot(
@@ -322,17 +338,28 @@ async fn continue_incomplete_snapshot(
     if loaded >= total {
         return Ok(Some(complete_details(first, cached.tracks.clone(), total)));
     }
-    let next = super::library::fetch_playlist(
+    let next = match super::library::fetch_playlist(
         state,
         uri,
         PageRequest {
             offset: loaded,
-            limit: SNAPSHOT_PAGE_SIZE,
+            limit: later_page_size(state),
         },
     )
-    .await?;
-    let tracks = extend_snapshot_tracks(cached.tracks.clone(), next.tracks);
+    .await
+    {
+        Ok(next) => next.tracks,
+        Err(error) => {
+            warn!(phase = "playlist-snapshot", uri, loaded, total, error = ?error, "playlist page failed, keeping what is there");
+            Vec::new()
+        }
+    };
+    let tracks = extend_snapshot_tracks(cached.tracks.clone(), next);
     Ok(Some(complete_details(first, tracks, total)))
+}
+
+fn later_page_size(state: &AppState) -> u32 {
+    if state.uses_librespot() { LATER_PAGE_SIZE } else { SNAPSHOT_PAGE_SIZE }
 }
 
 fn extend_snapshot_tracks(cached: Vec<MediaItem>, next: Vec<MediaItem>) -> Vec<MediaItem> {
@@ -376,25 +403,26 @@ async fn fetch_pages(
         return Ok(Vec::new());
     }
 
+    let limit = later_page_size(state);
     let offsets = (start_offset..total)
-        .step_by(SNAPSHOT_PAGE_SIZE as usize)
+        .step_by(limit as usize)
         .collect::<Vec<_>>();
     let mut pages = Vec::with_capacity(offsets.len());
     for offset in offsets {
-        pages.push(
-            super::library::fetch_playlist(
-                state,
-                uri,
-                PageRequest {
-                    offset,
-                    limit: SNAPSHOT_PAGE_SIZE,
-                },
-            )
-            .await?,
-        );
+        let page = super::library::fetch_playlist(state, uri, PageRequest { offset, limit }).await?;
+        let short = page_is_short(&page, total);
+        pages.push(page);
+        if short {
+            break;
+        }
     }
     pages.sort_by_key(|page| page.offset);
     Ok(pages)
+}
+
+// index still filling up, going on would leave a gap
+fn page_is_short(page: &PlaylistDetails, total: u32) -> bool {
+    (page.tracks.len() as u32) < page.limit.min(total.saturating_sub(page.offset))
 }
 
 fn pages_reach_playlist_end(pages: &[PlaylistDetails], total: u32) -> bool {
@@ -664,6 +692,28 @@ mod tests {
         incoming.has_more = true;
         assert!(should_keep_cached(&cached, &incoming));
         assert!(!snapshot_is_complete(&incoming));
+    }
+
+    #[test]
+    fn a_stalled_refresh_only_replaces_a_stored_copy_that_knows_less() {
+        let cached = details(vec![track("a"), track("b"), track("c")]);
+        let mut partial = details(vec![track("x"), track("a")]);
+        partial.total = Some(4);
+        partial.has_more = true;
+        assert!(keeps_stored_copy(&cached, &partial));
+        let mut incomplete = cached.clone();
+        incomplete.total = Some(40);
+        incomplete.has_more = true;
+        assert!(!keeps_stored_copy(&incomplete, &partial));
+    }
+
+    #[test]
+    fn a_page_cut_short_ends_the_walk_before_a_gap() {
+        let mut page = details(vec![track("a"), track("b")]);
+        (page.offset, page.limit) = (100, 400);
+        assert!(page_is_short(&page, 550));
+        assert!(!pages_reach_playlist_end(&[page.clone()], 550));
+        assert!(!page_is_short(&page, 102));
     }
 
     #[test]

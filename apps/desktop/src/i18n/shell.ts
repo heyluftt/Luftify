@@ -9,6 +9,12 @@ export const shellDe = {
   "shell.window.minimize": "Fenster minimieren",
   "shell.window.maximize": "Fenster maximieren oder wiederherstellen",
   "shell.window.close": "Fenster schließen",
+  "shell.playFail.key": "Spotify gibt den Song gerade nicht frei",
+  "shell.playFail.load": "Song ließ sich nicht laden",
+  "shell.playFail.unavailable": "Song nicht verfügbar",
+  "shell.playFail.network": "Keine Verbindung zu Spotify",
+  "shell.playFail.noOutput": "Kein Audiogerät gefunden",
+  "shell.playFail.command": "Abspielen hat nicht geklappt",
 } as const;
 
 export const shellEn: Record<keyof typeof shellDe, string> = {
@@ -22,4 +28,10 @@ export const shellEn: Record<keyof typeof shellDe, string> = {
   "shell.window.minimize": "Minimize window",
   "shell.window.maximize": "Maximize or restore window",
   "shell.window.close": "Close window",
+  "shell.playFail.key": "Spotify isn't releasing this song right now",
+  "shell.playFail.load": "Couldn't load the song",
+  "shell.playFail.unavailable": "Song not available",
+  "shell.playFail.network": "No connection to Spotify",
+  "shell.playFail.noOutput": "No audio device found",
+  "shell.playFail.command": "Couldn't start playback",
 };

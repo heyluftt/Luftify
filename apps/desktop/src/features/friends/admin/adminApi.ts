@@ -15,7 +15,12 @@ export interface AdminUser {
   friends: number;
   mediaBytes: number;
   suspended: boolean;
+  /** Unknown for profiles from before 0.1.55. */
+  createdAtMs?: number | null;
+  // linked ones, without the first
+  devices?: number;
 }
+export interface AdminDay { day: string; profiles: number; active: number; peakOnline: number; listenMs: number }
 export interface ServerState {
   startedAtMs: number;
   version: string;
@@ -36,6 +41,7 @@ export interface AdminOverview {
   /** Missing from servers before protocol 16. */
   server?: ServerState;
   log?: AdminLogEntry[];
+  days?: AdminDay[];
 }
 
 /** Saves the server database under Documents\Luftify\Backups; resolves with the path. */

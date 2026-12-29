@@ -1,4 +1,4 @@
-use luft_listen_together::{SocialAction, SocialProfile, SocialProfileInput, media::MediaKind};
+use luft_listen_together::{SocialAction, SocialProfile, SocialProfileInput, media::MediaKind, social::NameCheck};
 use tauri::State;
 use tokio::sync::Mutex;
 
@@ -19,18 +19,22 @@ pub async fn friends_refresh(state: State<'_, AppState>) -> Result<FriendsStatus
 
 #[tauri::command]
 pub async fn friends_activate(
-    mut profile: SocialProfileInput,
+    profile: SocialProfileInput,
     state: State<'_, AppState>,
 ) -> Result<FriendsStatus, CommandError> {
-    if !profile.validate() {
-        return Err(CommandError::internal("friends.error.invalidProfile"));
-    }
-    save_profile(&state, profile.clone()).await?;
     state
         .friends
         .activate(profile)
         .await
         .map_err(CommandError::internal)
+}
+
+#[tauri::command]
+pub async fn friends_name_check(
+    name: String,
+    state: State<'_, AppState>,
+) -> Result<NameCheck, CommandError> {
+    Ok(state.friends.check_name(name).await)
 }
 
 #[tauri::command]
@@ -50,19 +54,7 @@ pub async fn friends_action(
     action: SocialAction,
     state: State<'_, AppState>,
 ) -> Result<FriendsStatus, CommandError> {
-    let renaming = matches!(action, SocialAction::UpdateProfile { .. });
-    let status = state.friends.action(action).await.map_err(CommandError::internal)?;
-    // erst jetzt speichern, der server kann den namen ablehnen
-    if let Some(snapshot) = status.snapshot.as_ref().filter(|_| renaming) {
-        let me = &snapshot.me;
-        save_profile(&state, SocialProfileInput { display_name: me.display_name.clone(), avatar_uri: me.avatar_uri.clone() }).await?;
-        match snapshot.name_refused.as_deref() {
-            Some("nameLocked") => return Err(CommandError::internal("friends.error.nameLocked")),
-            Some(_) => return Err(CommandError::internal("friends.error.nameTaken")),
-            None => {}
-        }
-    }
-    Ok(status)
+    state.friends.action(action).await.map_err(CommandError::internal)
 }
 
 #[tauri::command]
@@ -184,35 +176,6 @@ pub async fn friends_dismiss_invite(
         .map_err(CommandError::internal)
 }
 
-async fn save_profile(
-    state: &AppState,
-    mut profile: SocialProfileInput,
-) -> Result<(), CommandError> {
-    if !profile.validate() {
-        return Err(CommandError::internal("friends.error.invalidProfile"));
-    }
-    let database = state
-        .database
-        .get()
-        .await
-        .map_err(|_| CommandError::internal("friends.error.generic"))?;
-    let mut settings = database
-        .settings()
-        .await
-        .map_err(|_| CommandError::internal("friends.error.generic"))?;
-    settings.listen_together.display_name = profile.display_name.clone();
-    settings.listen_together.avatar_uri = profile.avatar_uri.clone();
-    database
-        .save_settings(&settings)
-        .await
-        .map_err(|_| CommandError::internal("friends.error.generic"))?;
-    state
-        .listen_together
-        .set_profile(profile.display_name, profile.avatar_uri)
-        .await;
-    Ok(())
-}
-
 /// The own moving picture or banner, as raw bytes; the kind travels in a header.
 #[tauri::command]
 pub async fn friends_upload_media(
@@ -311,9 +274,5 @@ pub async fn friends_remove_device(id: String, state: State<'_, AppState>) -> Re
 /// Brings an existing profile to this device with its recovery code.
 #[tauri::command]
 pub async fn friends_restore(code: String, state: State<'_, AppState>) -> Result<FriendsStatus, CommandError> {
-    let status = state.friends.restore(code).await.map_err(CommandError::internal)?;
-    if let Some(me) = status.snapshot.as_ref().map(|snapshot| &snapshot.me) {
-        state.listen_together.set_profile(me.display_name.clone(), me.avatar_uri.clone()).await;
-    }
-    Ok(status)
+    state.friends.restore(code).await.map_err(CommandError::internal)
 }

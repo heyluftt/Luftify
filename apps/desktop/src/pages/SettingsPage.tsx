@@ -34,7 +34,7 @@ const initialSettings: Settings = {
   homeFeaturePlaylistUri: null,
   lyricsEnabled: true,
   songVideosEnabled: false,
-  experimentalLibreCanvas: false,
+  experimentalLibreCanvas: true,
   lyricsVisuals: DEFAULT_LYRICS_VISUAL_SETTINGS,
   audioControl: DEFAULT_AUDIO_CONTROL_SETTINGS,
   miniplayer: DEFAULT_MINIPLAYER_SETTINGS,

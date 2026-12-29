@@ -192,8 +192,7 @@ fn handle_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent) {
 
 fn spawn_librespot_login(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
-        let state = app.state::<AppState>();
-        let _ = state.librespot.login_and_connect().await;
+        let _ = crate::commands::librespot::login(&app, None).await;
     });
 }
 

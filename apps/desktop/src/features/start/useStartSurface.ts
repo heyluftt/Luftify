@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 
+import { motionLevel } from "../motion/motionLevel";
 import { START_PARTS, type StartPart } from "./useStartFlow";
 
 const REGIONS = ".sidebar, .content-shell, .playerbar";
@@ -41,14 +42,82 @@ export function useStartSurface(active: boolean, shown: readonly StartPart[], se
   }, [active]);
 }
 
-/** Where the search bar sits, so the loading indicator can take exactly its place. */
-export function useSearchSlot(active: boolean): CSSProperties {
-  const [slot, setSlot] = useState<DOMRect | undefined>(undefined);
+const TILTED = `${REGIONS}, .app-frame > :is(.rose-chamber, .redline-atmosphere, .prisma-atmosphere, .polaris-sky, .aeris-scene, .violet-night, .pixelpop-scene, .modular-scene)`;
+
+/** every region turns around the same point, looks like one body */
+export function useStartScene(active: boolean, scene: string | undefined): void {
+  useLayoutEffect(() => {
+    if (!active) return;
+    const root = document.documentElement;
+    const place = () => {
+      const x = window.innerWidth * .8;
+      const y = window.innerHeight * .5;
+      // rects are already turned
+      document.querySelectorAll<HTMLElement>(TILTED).forEach((region) => {
+        region.style.transformOrigin = `${x - region.offsetLeft}px ${y - region.offsetTop}px`;
+      });
+    };
+    place();
+    window.addEventListener("resize", place);
+    // another look brings its own backdrop
+    const added = new MutationObserver(place);
+    const frame = document.querySelector(".app-frame");
+    if (frame) added.observe(frame, { childList: true });
+    return () => {
+      added.disconnect();
+      window.removeEventListener("resize", place);
+      root.removeAttribute("data-start-scene");
+      document.querySelectorAll<HTMLElement>(TILTED).forEach((region) => {
+        for (const name of ["transform-origin", "--start-rx", "--start-ry"]) region.style.removeProperty(name);
+      });
+    };
+  }, [active, scene]);
 
   useLayoutEffect(() => {
     if (!active) return;
-    const search = document.querySelector(".global-search");
-    const measure = () => setSlot(search?.getBoundingClientRect());
+    if (scene) document.documentElement.dataset.startScene = scene;
+    else delete document.documentElement.dataset.startScene;
+  }, [active, scene]);
+
+  useEffect(() => {
+    if (!active || !scene || motionLevel() !== "full") return;
+    let frame = 0;
+    const lean = (event: PointerEvent) => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const ry = (event.clientX / window.innerWidth - .5) * 7;
+        const rx = (.5 - event.clientY / window.innerHeight) * 5;
+        document.querySelectorAll<HTMLElement>(TILTED).forEach((region) => {
+          region.style.setProperty("--start-rx", rx.toFixed(2));
+          region.style.setProperty("--start-ry", ry.toFixed(2));
+        });
+      });
+    };
+    window.addEventListener("pointermove", lean, { passive: true });
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("pointermove", lean); };
+  }, [active, scene]);
+}
+
+/** without transforms, the app may still be turning */
+function restingBox(element: HTMLElement) {
+  let left = element.offsetLeft;
+  let top = element.offsetTop;
+  for (let node = element.offsetParent as HTMLElement | null; node; node = node.offsetParent as HTMLElement | null) {
+    left += node.offsetLeft + node.clientLeft;
+    top += node.offsetTop + node.clientTop;
+  }
+  return { left, top, width: element.offsetWidth, height: element.offsetHeight };
+}
+
+/** Where the search bar sits, so the loading indicator can take exactly its place. */
+export function useSearchSlot(active: boolean): CSSProperties {
+  const [slot, setSlot] = useState<ReturnType<typeof restingBox> | undefined>(undefined);
+
+  useLayoutEffect(() => {
+    if (!active) return;
+    const search = document.querySelector<HTMLElement>(".global-search");
+    const measure = () => setSlot(search ? restingBox(search) : undefined);
     measure();
     window.addEventListener("resize", measure);
     // The search bar also moves while fonts and the sidebar settle.

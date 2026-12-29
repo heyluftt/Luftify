@@ -68,6 +68,8 @@
   transition: opacity var(--duration-fast) ease;
 }
 
+.recent-track-art > span { pointer-events: none; }
+
 .recent-track:hover .recent-track-play,
 .recent-track-main:focus-visible .recent-track-play { opacity: 1; }
 

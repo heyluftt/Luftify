@@ -1,4 +1,8 @@
 //! The loopback HTTP boundary, kept independently testable from Spotify/browser login.
+use super::{
+    failure,
+    page::{self, Language},
+};
 use std::time::Duration;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
@@ -9,12 +13,13 @@ pub(super) async fn receive(
     listener: &TcpListener,
     path: &str,
     state: &str,
-) -> Result<String, String> {
+    language: Option<Language>,
+) -> Result<String, &'static str> {
     loop {
         let (mut socket, _) = listener
             .accept()
             .await
-            .map_err(|_| "Login-Antwort konnte nicht empfangen werden.")?;
+            .map_err(|_| failure::GENERIC)?;
         let headers = tokio::time::timeout(Duration::from_secs(3), read_headers(&mut socket)).await;
         let Ok(Ok(Some(headers))) = headers else {
             continue;
@@ -24,31 +29,29 @@ pub(super) async fn receive(
             .strip_prefix("GET ")
             .and_then(|line| line.split_whitespace().next());
         let result = target.and_then(|target| super::callback(target, path, state));
-        let accepted = result.is_some();
-        let body = if accepted {
-            "Luftify: Antwort empfangen. Bitte zur App zurueckkehren."
-        } else {
-            "Ungueltige Login-Antwort."
+        let response = match &result {
+            Some(answer) => {
+                let language = language.unwrap_or_else(|| Language::from_headers(&headers));
+                http_response("200 OK", "text/html", &page::render(language, answer.is_ok()))
+            }
+            None => http_response("400 Bad Request", "text/plain", "Luftify"),
         };
-        let response = format!(
-            "HTTP/1.1 {}\r\nContent-Type: text/plain; charset=utf-8\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",
-            if accepted {
-                "200 OK"
-            } else {
-                "400 Bad Request"
-            },
-            body.len(),
-            body
-        );
-        let _ = tokio::time::timeout(
-            Duration::from_secs(2),
-            socket.write_all(response.as_bytes()),
-        )
+        let _ = tokio::time::timeout(Duration::from_secs(2), async {
+            socket.write_all(response.as_bytes()).await?;
+            socket.shutdown().await
+        })
         .await;
         if let Some(result) = result {
             return result;
         }
     }
+}
+
+fn http_response(status: &str, kind: &str, body: &str) -> String {
+    format!(
+        "HTTP/1.1 {status}\r\nContent-Type: {kind}; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+    )
 }
 
 async fn read_headers(socket: &mut TcpStream) -> std::io::Result<Option<String>> {
@@ -78,7 +81,7 @@ mod tests {
             let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
             let address = listener.local_addr().unwrap();
             let server =
-                tokio::spawn(async move { receive(&listener, "/login", "expected").await });
+                tokio::spawn(async move { receive(&listener, "/login", "expected", None).await });
             // An unrelated request must not consume the listener.
             let mut wrong = TcpStream::connect(address).await.unwrap();
             wrong

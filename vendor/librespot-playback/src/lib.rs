@@ -20,6 +20,9 @@ mod local_file;
 pub mod mixer;
 pub mod player;
 mod symphonia_util;
+// Luftify: files fetched ahead (warm.rs).
+mod warm;
+pub use warm::warm_audio_file;
 
 pub const SAMPLE_RATE: u32 = 44100;
 pub const NUM_CHANNELS: u8 = 2;

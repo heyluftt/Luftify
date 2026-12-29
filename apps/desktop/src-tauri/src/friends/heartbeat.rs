@@ -51,7 +51,7 @@ impl FriendsService {
         }
     }
 
-    pub(super) async fn refresh(&self, session: &mut Session) -> Result<(), String> {
+    pub(super) async fn load_snapshot(&self, session: &mut Session) -> Result<(), String> {
         if session.snapshot.is_none() {
             let (endpoint, credential) = authenticated(session)?;
             let snapshot: SocialSnapshot = http::request(
@@ -69,6 +69,38 @@ impl FriendsService {
             }
             session.snapshot = Some(snapshot);
         }
+        Ok(())
+    }
+
+    /// returns why, if the old name stays
+    pub(super) async fn offer_profile(
+        &self,
+        session: &mut Session,
+        profile: SocialProfileInput,
+    ) -> Result<Option<String>, String> {
+        let me = &session.snapshot.as_ref().ok_or("friends.error.inactive")?.me;
+        if profile.display_name == me.display_name && profile.avatar_uri == me.avatar_uri {
+            return Ok(None);
+        }
+        let action = SocialAction::UpdateProfile { profile };
+        let (endpoint, credential) = authenticated(session)?;
+        let answer: SocialSnapshot = http::request(
+            &self.runtime.client,
+            endpoint,
+            Method::POST,
+            "action",
+            Some(&credential.token),
+            Some(&action),
+            None,
+        )
+        .await?;
+        let refused = answer.name_refused.clone();
+        session.snapshot = Some(answer);
+        Ok(refused)
+    }
+
+    pub(super) async fn refresh(&self, session: &mut Session) -> Result<(), String> {
+        self.load_snapshot(session).await?;
         let saved_profile = match self.runtime.database.get().await {
             Ok(database) => database
                 .settings()
@@ -81,35 +113,14 @@ impl FriendsService {
             Err(_) => None,
         };
         if let Some(mut profile) = saved_profile {
-            let snapshot = session.snapshot.as_ref().unwrap();
-            if profile.validate()
-                && (profile.display_name != snapshot.me.display_name
-                    || profile.avatar_uri != snapshot.me.avatar_uri)
-            {
+            if profile.validate() {
                 let wanted = profile.display_name.clone();
-                let action = SocialAction::UpdateProfile { profile };
-                let (endpoint, credential) = authenticated(session)?;
-                let answer: SocialSnapshot = http::request(
-                    &self.runtime.client,
-                    endpoint,
-                    Method::POST,
-                    "action",
-                    Some(&credential.token),
-                    Some(&action),
-                    None,
-                )
-                .await?;
+                self.offer_profile(session, profile).await?;
+                let me = &session.snapshot.as_ref().unwrap().me;
                 // abgelehnt: sonst käme derselbe name bei jedem abgleich wieder
-                if answer.me.display_name != wanted {
-                    if let Ok(database) = self.runtime.database.get().await {
-                        if let Ok(mut settings) = database.settings().await {
-                            settings.listen_together.display_name = answer.me.display_name.clone();
-                            let _ = database.save_settings(&settings).await;
-                        }
-                    }
-                    self.runtime.room.set_profile(answer.me.display_name.clone(), answer.me.avatar_uri.clone()).await;
+                if me.display_name != wanted {
+                    let _ = self.adopt_profile(me).await;
                 }
-                session.snapshot = Some(answer);
             }
         }
         let options = &session.snapshot.as_ref().unwrap().options;

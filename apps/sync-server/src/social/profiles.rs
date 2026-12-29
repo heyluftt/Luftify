@@ -114,8 +114,8 @@ impl Store {
                 "LF-{}",
                 &Uuid::new_v4().simple().to_string()[..10].to_ascii_uppercase()
             );
-            let inserted = sqlx::query("INSERT OR IGNORE INTO profiles (id,friend_code,display_name,search_name,avatar_uri,token_hash) VALUES(?,?,?,?,?,?)")
-                .bind(&id).bind(code).bind(&input.display_name).bind(input.display_name.to_lowercase()).bind(&input.avatar_uri).bind(&hash)
+            let inserted = sqlx::query("INSERT OR IGNORE INTO profiles (id,friend_code,display_name,search_name,avatar_uri,token_hash,created_at) VALUES(?,?,?,?,?,?,?)")
+                .bind(&id).bind(code).bind(&input.display_name).bind(input.display_name.to_lowercase()).bind(&input.avatar_uri).bind(&hash).bind(server_now_ms())
                 .execute(&self.pool).await?.rows_affected();
             if inserted != 0 {
                 break;

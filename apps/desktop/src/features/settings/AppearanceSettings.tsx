@@ -1,5 +1,6 @@
-import { Cable, Check, Feather, Gamepad2, Gauge, Gem, Layers2, Leaf, ListMusic, Moon, Palette, Sparkles, Star, Sun, Wind, Zap, type LucideIcon } from "lucide-react";
-import { t, type MessageKey } from "../../i18n";
+import { Cable, Check, Gamepad2, Layers2, ListMusic, Zap } from "lucide-react";
+import { t } from "../../i18n";
+import { THEME_CHOICES } from "../../themes/themeChoices";
 import { useGlassThrough } from "../theme/glass/glassThrough";
 import { AerisPreview } from "../theme/aeris/AerisPreview";
 import { usePixelpopMusic } from "../theme/pixelpop/pixelpopMusic";
@@ -8,22 +9,6 @@ import { useModularMusic } from "../theme/modular/modularMusic";
 import { ModularPreview } from "../theme/modular/ModularPreview";
 import { useMotionChoice, type MotionChoice } from "../motion/motionLevel";
 import { SectionHeading, SelectRow, SettingsGroup, ToggleRow } from "./SettingsPrimitives";
-
-const themes: Array<[string, MessageKey, LucideIcon]> = [
-  ["dark", "settings.theme.dark", Moon],
-  ["light", "settings.theme.light", Sun],
-  ["atelier", "settings.theme.atelier", Leaf],
-  ["luft", "settings.theme.luft", Palette],
-  ["redline", "settings.theme.redline", Gauge],
-  ["rose", "settings.theme.rose", Sparkles],
-  ["polaris", "settings.theme.polaris", Star],
-  ["prisma", "settings.theme.prisma", Gem],
-  ["calamus", "settings.theme.calamus", Feather],
-  ["glass", "settings.theme.glass", Layers2],
-  ["aeris", "settings.theme.aeris", Wind],
-  ["pixelpop", "settings.theme.pixelpop", Gamepad2],
-  ["modular", "settings.theme.modular", Cable],
-];
 
 export function AppearanceSettings({
   selected,
@@ -40,7 +25,7 @@ export function AppearanceSettings({
     <section id="settings-appearance" className="settings-section">
       <SectionHeading index="02" title={t("settings.appearance.title")} />
       <div className="theme-options">
-        {themes.map(([id, labelKey, Icon]) => (
+        {THEME_CHOICES.map(([id, labelKey, Icon]) => (
           <button type="button" key={id} data-theme-option={id} aria-pressed={selected === id} className={selected === id ? "theme-option active" : "theme-option"} onClick={() => onSelect(id)}>
             {id === "aeris" ? <AerisPreview /> : id === "pixelpop" ? <PixelpopPreview /> : id === "modular" ? <ModularPreview /> : <span className="theme-preview" aria-hidden="true"><i /><i /><i /></span>}
             <span className="theme-option-copy"><Icon /><strong>{t(labelKey)}</strong></span>

@@ -9,6 +9,7 @@ pub(super) struct QueueRuntime {
     pub edits: HashMap<String, (Instant, oneshot::Sender<Result<(), String>>)>,
     pub advance_pending: Option<Instant>,
     pub publish_pending: Option<Instant>,
+    pub play_asked: Option<Instant>,
     restore: Option<(bool, CoreRepeat)>,
     observed_next: Option<String>,
     preload_changed: Option<Instant>,

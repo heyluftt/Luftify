@@ -70,6 +70,8 @@ fn player_event_kind(event: &PlayerEvent) -> &'static str {
         PlayerEvent::EndOfTrack { .. } => "end-of-track",
         PlayerEvent::Unavailable { .. } => "unavailable",
         PlayerEvent::AudioKeyFailed { .. } => "audio-key-failed",
+        PlayerEvent::OutputUnavailable { .. } => "output-unavailable",
+        PlayerEvent::PreloadDeferred { .. } => "preload-deferred",
         PlayerEvent::VolumeChanged { .. } => "volume-changed",
         PlayerEvent::PositionCorrection { .. } => "position-correction",
         PlayerEvent::PositionChanged { .. } => "position-changed",

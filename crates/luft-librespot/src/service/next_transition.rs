@@ -31,6 +31,29 @@ pub(super) fn arm_pending_next_load(
     });
 }
 
+// in a room the host decides
+pub(super) fn arm_retry_without_answer(snapshot: &mut PlaybackSnapshot) -> bool {
+    if !snapshot.is_playing || snapshot.room_queue_active || snapshot.handoff_hold {
+        return false;
+    }
+    let Some(uri) = snapshot.expected_track_uri.clone() else {
+        return false;
+    };
+    let generation = snapshot.play_generation;
+    let armed = snapshot
+        .pending_next_load
+        .as_ref()
+        .is_some_and(|pending| pending.generation == generation && same_item_uri(&pending.uri, &uri));
+    if !armed {
+        snapshot.pending_next_load = Some(PendingNextLoad { generation, uri, retried: false });
+    }
+    snapshot.pending_seek = (snapshot.sent_position_ms > 0).then(|| PendingSeek {
+        generation,
+        position_ms: u64::from(snapshot.sent_position_ms),
+    });
+    true
+}
+
 pub(super) fn cancel_pending_next_load(snapshot: &mut PlaybackSnapshot) {
     snapshot.pending_next_load = None;
 }

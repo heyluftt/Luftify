@@ -12,9 +12,15 @@
   animation: lively-page-in calc(460ms * var(--motion-scale)) var(--ease-pop) backwards;
 }
 
-.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .home-feature, .track-row:nth-child(-n + 10)) {
+.page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .home-feature) {
   animation: lively-pop-in calc(520ms * var(--motion-scale)) var(--ease-bounce) backwards;
   animation-delay: calc(var(--lively-order, 0) * 45ms * var(--motion-scale));
+}
+
+/* no scale: wide rows would move their play button away */
+.page-scroll[data-entering] .track-row:nth-child(-n + 10) {
+  animation: lively-row-in calc(320ms * var(--motion-scale)) var(--ease-pop) backwards;
+  animation-delay: calc(var(--lively-order, 0) * 25ms * var(--motion-scale));
 }
 
 .page-scroll[data-entering] :is(.ds-tile, .ds-row-tile, .track-row):nth-child(2) { --lively-order: 1; }
@@ -30,6 +36,13 @@
   from {
     opacity: 0;
     transform: translateX(-18px);
+  }
+}
+
+@keyframes lively-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
 
@@ -103,7 +116,7 @@
   rotate: -.6deg;
 }
 
-.ds-tile:active {
+.ds-tile:has(> .ds-tile-open:active) {
   scale: .96;
 }
 
@@ -123,7 +136,7 @@
 
 /* The play button pops instead of rising. */
 .ds-tile-play {
-  transform: scale(.4);
+  transform: scale(.8);
   transition:
     opacity calc(200ms * var(--motion-scale)) ease,
     transform calc(420ms * var(--motion-scale)) var(--ease-bounce),
@@ -153,13 +166,8 @@
   translate: 0 -2px;
 }
 
-.ds-row-tile:active,
-.track-row:active {
+.ds-row-tile:has(> .ds-row-tile-open:active) {
   scale: .98;
-}
-
-.track-row {
-  transition: scale calc(200ms * var(--motion-scale)) var(--ease-bounce);
 }
 
 /* ---------- Player bar ---------- */
@@ -202,6 +210,18 @@
 /* Play and pause swap with a small pop. */
 .play-button svg {
   animation: lively-icon-pop calc(360ms * var(--motion-scale)) var(--ease-bounce) backwards;
+}
+
+/* keeps the click area while the button shrinks */
+.transport-buttons > button {
+  position: relative;
+}
+
+.transport-buttons > button::before {
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  content: "";
 }
 
 .transport-buttons .icon-button:not(:disabled) {

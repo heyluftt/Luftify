@@ -1,7 +1,7 @@
 /** Luft's own badges, the profile status line, playlist blocks and room rules. */
 export const badgesDe = {
   "badges.title": "Eigene Abzeichen",
-  "badges.hint": "Erstelle bis zu 24 Abzeichen und vergib sie im Profil deiner Freunde.",
+  "badges.hint": "Bis zu 24 Abzeichen. Vergeben kannst du sie oben bei den Nutzern.",
   "badges.new": "Neues Abzeichen",
   "badges.create": "Erstellen",
   "badges.save": "Speichern",
@@ -58,7 +58,7 @@ export const badgesDe = {
 
 export const badgesEn: Record<keyof typeof badgesDe, string> = {
   "badges.title": "Your own badges",
-  "badges.hint": "Create up to 24 badges and give them on your friends’ profiles.",
+  "badges.hint": "Up to 24 badges. Give them to people in the list above.",
   "badges.new": "New badge",
   "badges.create": "Create",
   "badges.save": "Save",

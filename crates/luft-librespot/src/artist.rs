@@ -6,6 +6,7 @@ use luft_core::{
     ArtistDetails, ArtistDiscographyCategoryStatus, ArtistDiscographyStatus, ArtistRelease,
     ArtistReleaseType, EntitySummary, MediaItem, ProviderError,
 };
+use std::time::Duration;
 use tokio::task::JoinSet;
 
 use crate::metadata::cover_from_images;
@@ -13,6 +14,8 @@ use crate::metadata::cover_from_images;
 const POPULAR_TRACK_LIMIT: usize = 10;
 const RELEASE_LIMIT: usize = 40;
 const RELEASE_CONCURRENCY: usize = 6;
+const ARTIST_TIMEOUT: Duration = Duration::from_secs(10);
+const RELEASE_TIMEOUT: Duration = Duration::from_secs(6);
 
 pub(crate) async fn load_artist_details(
     session: &Session,
@@ -21,11 +24,14 @@ pub(crate) async fn load_artist_details(
     let parsed = SpotifyUri::from_uri(uri).map_err(|error| {
         ProviderError::InvalidRequest(format!("Ungültige Künstler-URI: {error}"))
     })?;
-    let artist = Artist::get(session, &parsed).await.map_err(|error| {
-        ProviderError::Internal(format!(
-            "Künstlerprofil konnte nicht geladen werden: {error}"
-        ))
-    })?;
+    let artist = tokio::time::timeout(ARTIST_TIMEOUT, Artist::get(session, &parsed))
+        .await
+        .map_err(|_| ProviderError::Timeout)?
+        .map_err(|error| {
+            ProviderError::Internal(format!(
+                "Künstlerprofil konnte nicht geladen werden: {error}"
+            ))
+        })?;
     let artist_uri = artist.id.to_uri().unwrap_or_else(|_| uri.to_string());
     let image_uri =
         cover_from_images(&artist.portrait_group).or_else(|| cover_from_images(&artist.portraits));
@@ -150,7 +156,9 @@ async fn load_release(
     uri: SpotifyUri,
     fallback_type: ArtistReleaseType,
 ) -> Option<ArtistRelease> {
-    release_from_album(Album::get(session, &uri).await.ok()?, fallback_type)
+    crate::request_budget::background_turn().await;
+    let album = tokio::time::timeout(RELEASE_TIMEOUT, Album::get(session, &uri)).await.ok()?.ok()?;
+    release_from_album(album, fallback_type)
 }
 
 pub(crate) fn release_from_album(album: Album, fallback_type: ArtistReleaseType) -> Option<ArtistRelease> {

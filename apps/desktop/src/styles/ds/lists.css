@@ -107,6 +107,7 @@
 }
 
 .row-play {
+  position: relative;
   display: grid;
   width: 32px;
   height: 32px;
@@ -115,6 +116,13 @@
   color: var(--text-2);
   font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
+}
+
+/* ganze Zeilenhöhe, vom Rand bis zum Cover */
+.row-play::before {
+  position: absolute;
+  inset: -12px calc(-1 * var(--sp-3)) -12px calc(-1 * var(--sp-3));
+  content: "";
 }
 
 .row-play svg {

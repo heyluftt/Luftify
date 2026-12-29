@@ -4,7 +4,7 @@ use std::sync::{
 };
 
 use luft_infrastructure::{CloseBehavior, Settings};
-use tauri::{AppHandle, Emitter, Manager, Window, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, UserAttentionType, Window, WindowEvent};
 
 use crate::state::AppState;
 
@@ -65,6 +65,20 @@ pub fn show_main_window(app: &AppHandle) {
     }
 }
 
+/// flashes the taskbar if windows refuses focus
+pub fn call_to_main_window(app: &AppHandle) {
+    show_main_window(app);
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+        if let Some(window) = app.get_webview_window("main")
+            && !window.is_focused().unwrap_or(true)
+        {
+            let _ = window.request_user_attention(Some(UserAttentionType::Informational));
+        }
+    });
+}
+
 pub fn hide_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.hide();
@@ -117,6 +131,7 @@ pub fn request_full_exit(app: AppHandle) {
 pub async fn prepare_exit(app: &AppHandle) {
     let state = app.state::<AppState>();
     state.lifecycle.request_shutdown();
+    state.librespot.stop_connecting();
     let database = state.database.clone();
     let listening_analytics = state.listening_analytics.clone();
     let listen_together = state.listen_together.clone();

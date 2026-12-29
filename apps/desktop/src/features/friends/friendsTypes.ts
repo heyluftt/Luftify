@@ -97,7 +97,7 @@ export interface SocialSnapshot {
   playlistShares?: PlaylistShare[];
   playlistAccounts?: { profileId: string; accountKey: string }[];
 }
-export interface ServerSettings { signupsOpen: boolean; announcement?: string | null }
+export interface ServerSettings { signupsOpen: boolean; announcement?: string | null; announcementUntilMs?: number | null }
 export interface AchievementState { id: string; unlockedAtMs?: number | null; progress: number; goal: number }
 export interface FriendsStatus {
   serverUrl: string;

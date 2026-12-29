@@ -18,11 +18,12 @@ use serde_json::Value;
 use tokio::sync::Mutex;
 
 use crate::metadata::{
-    cover_from_picture_bytes, is_placeholder_title, load_metadata_resilient, loading_item,
+    cover_from_picture_bytes, is_placeholder_title, loading_item,
     merge_media_items, normalize_cover_url,
 };
 use crate::playback::is_playable_item_uri;
 use crate::queue::canonicalize_item_uri;
+use crate::request_budget::background_turn;
 use crate::session_http;
 use tracing::{info, warn};
 
@@ -36,6 +37,7 @@ const REPAIR_BATCH_LIMIT: usize = 400;
 static REPAIR_CURSOR: AtomicUsize = AtomicUsize::new(0);
 const PLAYLIST_INDEX_TTL: Duration = Duration::from_secs(90);
 const INDEX_FILL_WAIT: Duration = Duration::from_secs(8);
+const PLAYLIST_TIMEOUT: Duration = Duration::from_secs(8);
 
 #[derive(Clone)]
 pub(crate) struct CachedPlaylistIndex {
@@ -182,7 +184,7 @@ impl PlaylistIndexCache {
             .insert(playlist_cache_identity(uri))
     }
 
-    async fn finish_complete(&self, uri: &str, items: Vec<PlaylistTrackRef>) {
+    async fn finish_complete(&self, uri: &str, items: Vec<PlaylistTrackRef>, all_there: bool) {
         let key = playlist_cache_identity(uri);
         {
             let mut entries = self.entries.lock().await;
@@ -191,7 +193,7 @@ impl PlaylistIndexCache {
                 if items.len() >= dedupe_index_items(entry.items.clone()).len() {
                     entry.items = items;
                 }
-                if entry.items.len() > entry.expected_len {
+                if all_there || entry.items.len() > entry.expected_len {
                     entry.expected_len = entry.items.len();
                 }
                 entry.complete = entry.expected_len == 0
@@ -306,7 +308,7 @@ pub(crate) async fn load_playlist_details(
     if !index.complete && !playlist_index_covers_request(&index, request) {
         index = await_index_progress(cache, uri, index).await;
     }
-    if request.offset > 0 && !playlist_index_covers_request(&index, request) {
+    if request.offset > 0 && !playlist_index_reaches_page(&index, request) {
         warn!(
             adapter = "librespot",
             phase = "playlist-page",
@@ -323,6 +325,10 @@ pub(crate) async fn load_playlist_details(
         });
     }
     hydrate_playlist_page(session, &index, request, cache).await
+}
+
+fn playlist_index_reaches_page(index: &CachedPlaylistIndex, request: PageRequest) -> bool {
+    index.items.len() > request.offset as usize || playlist_index_covers_request(index, request)
 }
 
 fn playlist_index_covers_request(index: &CachedPlaylistIndex, request: PageRequest) -> bool {
@@ -355,6 +361,15 @@ pub(crate) async fn load_playlist_play_entries(
             })
             .collect();
     }
+    load_current_play_entries(session, uri, cache).await
+}
+
+// straight from the index
+pub(crate) async fn load_current_play_entries(
+    session: &Session,
+    uri: &str,
+    cache: &Arc<PlaylistIndexCache>,
+) -> Vec<crate::queue::DatedUri> {
     load_or_get_index(session, uri, cache)
         .await
         .map(|index| {
@@ -420,11 +435,11 @@ fn spawn_index_complete(
         let parsed = match SpotifyUri::from_uri(&index.uri) {
             Ok(parsed) => parsed,
             Err(_) => {
-                cache.finish_complete(&index.uri, index.items).await;
+                cache.finish_complete(&index.uri, index.items, false).await;
                 return;
             }
         };
-        let completed = complete_playlist_items(
+        let (completed, all_there) = complete_playlist_items(
             &session,
             &index.uri,
             &parsed,
@@ -432,7 +447,7 @@ fn spawn_index_complete(
             index.expected_len,
         )
         .await;
-        cache.finish_complete(&index.uri, completed).await;
+        cache.finish_complete(&index.uri, completed, all_there).await;
     });
 }
 
@@ -495,14 +510,13 @@ pub(crate) async fn fetch_metadata_playlist(
     session: &Session,
     parsed: &SpotifyUri,
 ) -> Result<Playlist, ProviderError> {
-    match tokio::time::timeout(Duration::from_secs(8), Playlist::get(session, parsed)).await {
+    let mut result = playlist_in_time(session, parsed).await;
+    if matches!(&result, Ok(Err(error)) if is_rate_limited(error)) {
+        tokio::time::sleep(Duration::from_millis(800)).await;
+        result = playlist_in_time(session, parsed).await;
+    }
+    match result {
         Ok(Ok(playlist)) => Ok(playlist),
-        Ok(Err(error)) if is_rate_limited(&error) => {
-            tokio::time::sleep(Duration::from_millis(800)).await;
-            Playlist::get(session, parsed).await.map_err(|error| {
-                ProviderError::Internal(format!("Playlist konnte nicht geladen werden: {error}"))
-            })
-        }
         Ok(Err(error)) => Err(ProviderError::Internal(format!(
             "Playlist konnte nicht geladen werden: {error}"
         ))),
@@ -510,6 +524,13 @@ pub(crate) async fn fetch_metadata_playlist(
             "Playlist-Metadaten haben zu lange gedauert.".into(),
         )),
     }
+}
+
+async fn playlist_in_time(
+    session: &Session,
+    parsed: &SpotifyUri,
+) -> Result<Result<Playlist, librespot::core::Error>, tokio::time::error::Elapsed> {
+    tokio::time::timeout(PLAYLIST_TIMEOUT, Playlist::get(session, parsed)).await
 }
 
 fn is_rate_limited(error: &librespot::core::Error) -> bool {
@@ -582,15 +603,16 @@ fn items_from_playlist(playlist: &Playlist) -> Vec<PlaylistTrackRef> {
         .collect()
 }
 
+// bool: really nothing left, even if spotify announced more
 async fn complete_playlist_items(
     session: &Session,
     uri: &str,
     parsed: &SpotifyUri,
     mut items: Vec<PlaylistTrackRef>,
     expected: usize,
-) -> Vec<PlaylistTrackRef> {
+) -> (Vec<PlaylistTrackRef>, bool) {
     let Some(playlist_id) = playlist_id(uri) else {
-        return items;
+        return (items, false);
     };
     if let Some(mut remote) = fetch_remote_entries(session, playlist_id).await {
         if remote.len() >= items.len()
@@ -620,7 +642,8 @@ async fn complete_playlist_items(
                 dates_before_slices = dated_before_slices,
                 "playlist entry dates resolved"
             );
-            return remote;
+            let all_there = extend_from_playlist_slices(session, parsed, playlist_id, &mut remote, expected).await;
+            return (remote, all_there);
         }
         apply_entry_ids(&mut items, &remote);
         apply_added_at_list(&mut items, &remote);
@@ -630,8 +653,8 @@ async fn complete_playlist_items(
     } else {
         expected.max(items.len())
     };
-    extend_from_playlist_slices(session, parsed, playlist_id, &mut items, target).await;
-    items
+    let all_there = extend_from_playlist_slices(session, parsed, playlist_id, &mut items, target).await;
+    (items, all_there)
 }
 
 async fn hydrate_missing_added_at_from_playlist_slices(
@@ -856,7 +879,8 @@ fn playlist_cover(playlist: &Playlist) -> Option<String> {
 /// loading tracks just to derive a fallback cover.
 pub(crate) async fn playlist_metadata_cover(session: &Session, uri: &str) -> Option<String> {
     let parsed = SpotifyUri::from_uri(uri).ok()?;
-    let playlist = Playlist::get(session, &parsed).await.ok()?;
+    background_turn().await;
+    let playlist = playlist_in_time(session, &parsed).await.ok()?.ok()?;
     playlist_cover(&playlist)
 }
 
@@ -866,16 +890,13 @@ pub(crate) async fn playlist_metadata_cover(session: &Session, uri: &str) -> Opt
 pub(crate) async fn playlist_fallback_cover(session: &Session, uri: &str) -> Option<String> {
     let parsed = SpotifyUri::from_uri(uri).ok()?;
     let playlist_id = playlist_id(uri)?;
+    background_turn().await;
     let items = fetch_playlist_slice(session, &parsed, playlist_id, 0, 4).await?;
-    for item in items.into_iter().take(4) {
-        if let Some(cover_uri) = load_metadata_resilient(session, &item.uri, 1)
-            .await
-            .and_then(|item| item.cover_uri)
-        {
-            return Some(cover_uri);
-        }
-    }
-    None
+    let uris = items.into_iter().take(4).map(|item| item.uri).collect::<Vec<_>>();
+    crate::metadata_batch::tracks_in_order(session, &uris)
+        .await
+        .into_iter()
+        .find_map(|item| item.cover_uri)
 }
 
 async fn fetch_remote_entries(
@@ -894,31 +915,36 @@ async fn extend_from_playlist_slices(
     playlist_id: &str,
     items: &mut Vec<PlaylistTrackRef>,
     expected: usize,
-) {
+) -> bool {
     while items.len() < expected {
         let from = items.len();
         let Some(slice) =
             fetch_playlist_slice(session, parsed, playlist_id, from, PLAYLIST_SLICE).await
         else {
-            break;
+            return false;
         };
-        if slice.is_empty()
-            || items
-                .first()
-                .zip(slice.first())
-                .is_some_and(|(left, right)| left.uri == right.uri && from > 0)
-        {
-            break;
+        if slice.is_empty() {
+            return true;
         }
+        if items
+            .first()
+            .zip(slice.first())
+            .is_some_and(|(left, right)| left.uri == right.uri && from > 0)
+        {
+            return false;
+        }
+        let last_slice = slice.len() < PLAYLIST_SLICE;
         let skip = index_slice_overlap(items, &slice);
         let before = items.len();
         items.extend(slice.into_iter().skip(skip));
         if items.len() <= before {
-            break;
+            return last_slice;
         }
     }
+    true
 }
 
+// None = no answer, empty = nothing left
 async fn fetch_playlist_slice(
     session: &Session,
     parsed: &SpotifyUri,
@@ -927,14 +953,13 @@ async fn fetch_playlist_slice(
     length: usize,
 ) -> Option<Vec<PlaylistTrackRef>> {
     let endpoint = format!("/playlist/v2/playlist/{playlist_id}?from={from}&length={length}");
-    if let Ok(bytes) = session
-        .spclient()
-        .request(&Method::GET, &endpoint, None, None)
-        .await
+    if let Ok(Ok(bytes)) = tokio::time::timeout(
+        PLAYLIST_TIMEOUT,
+        session.spclient().request(&Method::GET, &endpoint, None, None),
+    )
+    .await
     {
-        if let Some(items) = playlist_items_from_protobuf(&bytes, parsed)
-            && !items.is_empty()
-        {
+        if let Some(items) = playlist_items_from_protobuf(&bytes, parsed) {
             return Some(items);
         }
         if let Some(page) = parse_entry_page(&bytes)
@@ -964,7 +989,7 @@ fn playlist_items_from_protobuf(
     let msg = <Playlist as Metadata>::Message::parse_from_bytes(bytes).ok()?;
     let playlist = Playlist::parse(&msg, parsed).ok()?;
     let items = items_from_playlist(&playlist);
-    (!items.is_empty()).then_some(items)
+    (!items.is_empty() || playlist.length > 0).then_some(items)
 }
 
 async fn fetch_added_at_web(session: &Session, playlist_id: &str) -> Option<Vec<PlaylistTrackRef>> {
@@ -1401,6 +1426,32 @@ mod tests {
                 limit: 100,
             }
         ));
+    }
+
+    #[tokio::test]
+    async fn a_playlist_shorter_than_announced_ends_up_complete() {
+        let uri = "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M";
+        let song = super::PlaylistTrackRef { uri: "spotify:track:one".into(), added_at: None, entry_id: None, added_by: None };
+        let cache = super::PlaylistIndexCache::new();
+        cache.insert(super::CachedPlaylistIndex {
+            fetched_at: std::time::Instant::now(),
+            uri: uri.into(),
+            name: "Night".into(),
+            owner_name: None,
+            owner: None,
+            collaborative: None,
+            description: None,
+            cover_uri: None,
+            can_modify: None,
+            items: vec![song.clone()],
+            expected_len: 3,
+            complete: false,
+        }).await;
+        cache.finish_complete(uri, vec![song.clone(); 2], false).await;
+        assert!(!cache.get(uri).await.unwrap().complete);
+        cache.finish_complete(uri, vec![song; 2], true).await;
+        let index = cache.get(uri).await.unwrap();
+        assert!(index.complete && index.expected_len == 2);
     }
 
     #[test]

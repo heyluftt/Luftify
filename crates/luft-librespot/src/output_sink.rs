@@ -12,7 +12,7 @@ use std::{
     collections::VecDeque,
     sync::{
         Arc,
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     thread,
     time::{Duration, Instant},
@@ -38,6 +38,10 @@ const DEVICE_BUFFER: Duration = Duration::from_millis(15);
 const FADE_GRACE: Duration = Duration::from_millis(60);
 /// Dry runs are counted; one is logged at most this often.
 const DRY_LOG_INTERVAL: Duration = Duration::from_secs(10);
+const POLL: Duration = Duration::from_millis(10);
+/// polls, not time: a sleeping PC doesnt count
+const STUCK_POLLS: u32 = 100;
+const STOP_GRACE: Duration = Duration::from_millis(500);
 
 /// Audio handed to the device since start, in source frames (44.1 kHz), and how
 /// much of it still waited in the queue at the last write. Together: how far
@@ -53,16 +57,22 @@ pub(crate) fn heard_ms() -> u64 {
     written.saturating_sub(QUEUED_MS.load(Ordering::Relaxed))
 }
 
+struct Queued {
+    frames: usize,
+    source: Vec<f64>,
+}
+
 pub(crate) struct DeviceSink {
     sink: rodio::Sink,
-    _stream: rodio::OutputStream,
+    stream: rodio::OutputStream,
+    lost: Arc<AtomicBool>,
     rate: u32,
     source_rate: u32,
     track_librespot_progress: bool,
     resampler: Option<StereoResampler>,
     converted: Vec<f32>,
     /// Frames of each buffer still queued in Rodio, oldest first.
-    queued: VecDeque<usize>,
+    queued: VecDeque<Queued>,
     /// Told after every write how long the queued audio still plays.
     latency: VisualizerControl,
     fade: Arc<Fade>,
@@ -76,18 +86,11 @@ pub(crate) struct DeviceSink {
 }
 
 impl DeviceSink {
-    pub(crate) fn open(
-        device_name: Option<&str>,
-        latency: VisualizerControl,
-    ) -> Result<Self, String> {
-        Self::open_with_rate(device_name, latency, SAMPLE_RATE, true)
+    pub(crate) fn open(device: cpal::Device, latency: VisualizerControl) -> Result<Self, String> {
+        Self::open_with_rate(device, latency, SAMPLE_RATE, true)
     }
 
     pub(crate) fn open_local(device_name: Option<&str>, source_rate: u32, latency: VisualizerControl) -> Result<Self, String> {
-        Self::open_with_rate(device_name, latency, source_rate, false)
-    }
-
-    fn open_with_rate(device_name: Option<&str>, latency: VisualizerControl, source_rate: u32, track_librespot_progress: bool) -> Result<Self, String> {
         let host = cpal::default_host();
         let device = match device_name {
             Some(name) => host
@@ -98,6 +101,19 @@ impl DeviceSink {
             None => host
                 .default_output_device()
                 .ok_or_else(|| "no default audio device".to_string())?,
+        };
+        Self::open_with_rate(device, latency, source_rate, false)
+    }
+
+    fn open_with_rate(device: cpal::Device, latency: VisualizerControl, source_rate: u32, track_librespot_progress: bool) -> Result<Self, String> {
+        let name = device.name().unwrap_or_default();
+        let lost = Arc::new(AtomicBool::new(false));
+        let on_error = {
+            let lost = Arc::clone(&lost);
+            move |error: cpal::StreamError| {
+                lost.store(true, Ordering::Relaxed);
+                warn!(adapter = "librespot", %error, "audio device went away");
+            }
         };
         let default_config = device
             .default_output_config()
@@ -118,13 +134,14 @@ impl DeviceSink {
             .with_device(device.clone())
             .with_config(&config.config())
             .with_sample_format(cpal::SampleFormat::F32)
+            .with_error_callback(on_error.clone())
             .open_stream()
         {
             Ok(stream) => stream,
             Err(error) => {
                 warn!(adapter = "librespot", %error, "float output refused, using the device default");
                 rodio::OutputStreamBuilder::from_device(device)
-                    .and_then(|builder| builder.open_stream_or_fallback())
+                    .and_then(|builder| builder.with_error_callback(on_error).open_stream_or_fallback())
                     .map_err(|error| error.to_string())?
             }
         };
@@ -133,7 +150,7 @@ impl DeviceSink {
         let resampler = StereoResampler::new(source_rate, rate);
         info!(
             adapter = "librespot",
-            device = device_name.unwrap_or("windows-default"),
+            device = %name,
             device_rate = rate,
             device_channels = stream.config().channel_count(),
             sample_format = ?stream.config().sample_format(),
@@ -142,7 +159,8 @@ impl DeviceSink {
         );
         Ok(Self {
             sink: rodio::Sink::connect_new(stream.mixer()),
-            _stream: stream,
+            stream,
+            lost,
             rate,
             source_rate,
             track_librespot_progress,
@@ -170,15 +188,72 @@ impl DeviceSink {
         self.sink.pause();
     }
 
+    pub(crate) fn is_lost(&self) -> bool {
+        self.lost.load(Ordering::Relaxed)
+    }
+
+    // fades out, gives back what nobody heard
+    pub(crate) fn hand_over(&mut self) -> VecDeque<Vec<f64>> {
+        self.finish_cut();
+        self.fade.fall();
+        self.wait_until_faded(Instant::now());
+        self.sink.pause();
+        self.uncount_pending();
+        let played = self.played_of_front();
+        let mut unheard: VecDeque<_> = self.queued.drain(..).map(|queued| (queued.frames, queued.source)).collect();
+        if let Some((frames, source)) = unheard.front_mut() {
+            drop_played(source, played, *frames);
+        }
+        self.forget_queue();
+        unheard.into_iter().map(|(_, source)| source).filter(|source| !source.is_empty()).collect()
+    }
+
     /// Device frames written but not heard yet.
     fn pending_frames(&mut self) -> usize {
+        let played = self.played_of_front();
+        let pending: usize = self.queued.iter().map(|queued| queued.frames).sum();
+        pending.saturating_sub(played)
+    }
+
+    fn played_of_front(&mut self) -> usize {
         while self.queued.len() > self.sink.len() {
             self.queued.pop_front();
         }
-        let pending: usize = self.queued.iter().sum();
         let played = (self.sink.get_pos().as_secs_f64() * f64::from(self.rate)) as usize;
-        let played = played.min(self.queued.front().copied().unwrap_or(0));
-        pending.saturating_sub(played)
+        played.min(self.queued.front().map_or(0, |queued| queued.frames))
+    }
+
+    // never heard, see heard_ms
+    fn uncount_pending(&mut self) {
+        if self.track_librespot_progress {
+            let dropped = self.pending_frames() as u64 * u64::from(self.source_rate) / u64::from(self.rate);
+            WRITTEN_FRAMES.fetch_sub(dropped.min(WRITTEN_FRAMES.load(Ordering::Relaxed)), Ordering::Relaxed);
+        }
+    }
+
+    // rodio's clear() waits forever on a dead device
+    fn empty_queue(&mut self) {
+        self.fade.silence();
+        let sink = rodio::Sink::connect_new(self.stream.mixer());
+        sink.set_volume(self.sink.volume());
+        if self.sink.is_paused() {
+            sink.pause();
+        }
+        self.sink = sink;
+        self.fade = Fade::new();
+        self.fade.silence();
+        self.forget_queue();
+    }
+
+    fn wait_for_room(&self) {
+        let mut stuck = Stuck::default();
+        while self.sink.len() > MAX_QUEUED_BUFFERS && !self.is_lost() {
+            thread::sleep(POLL);
+            if stuck.at((self.sink.len(), self.sink.get_pos())) {
+                warn!(adapter = "librespot", "audio device stopped taking audio");
+                self.lost.store(true, Ordering::Relaxed);
+            }
+        }
     }
 
     /// Time until the newest written sample reaches the speaker.
@@ -197,6 +272,7 @@ impl DeviceSink {
         while !self.fade.is_silent()
             && !self.sink.empty()
             && !self.sink.is_paused()
+            && !self.is_lost()
             && Instant::now() < deadline
         {
             thread::sleep(Duration::from_millis(2));
@@ -209,18 +285,8 @@ impl DeviceSink {
             return;
         };
         self.wait_until_faded(since);
-        // Dropped audio was never heard (see `heard_ms`).
-        if self.track_librespot_progress {
-            let dropped = self.pending_frames() as u64 * u64::from(self.source_rate) / u64::from(self.rate);
-            WRITTEN_FRAMES.fetch_sub(dropped.min(WRITTEN_FRAMES.load(Ordering::Relaxed)), Ordering::Relaxed);
-        }
-        let paused = self.sink.is_paused();
-        self.sink.clear();
-        if !paused {
-            self.sink.play();
-        }
-        self.fade.silence();
-        self.forget_queue();
+        self.uncount_pending();
+        self.empty_queue();
     }
 
     /// The queue ran dry between two writes: the speaker fell silent while
@@ -278,15 +344,15 @@ impl Sink for DeviceSink {
 
     fn stop(&mut self) -> SinkResult<()> {
         self.finish_cut();
-        if self.sink.is_paused() {
-            // Paused softly: nothing would play the queue out.
-            self.sink.clear();
-        } else {
-            self.sink.sleep_until_end();
+        // soft-paused, queue wont drain
+        if !self.sink.is_paused() {
+            let deadline = Instant::now() + self.pending() + STOP_GRACE;
+            while !self.sink.empty() && !self.is_lost() && Instant::now() < deadline {
+                thread::sleep(POLL);
+            }
         }
         self.sink.pause();
-        self.fade.silence();
-        self.forget_queue();
+        self.empty_queue();
         Ok(())
     }
 
@@ -327,18 +393,20 @@ impl Sink for DeviceSink {
             None => converter.f64_to_f32(samples),
         };
         if !output.is_empty() {
-            self.queued
-                .push_back(output.len() / usize::from(NUM_CHANNELS));
+            let frames = output.len() / usize::from(NUM_CHANNELS);
             let buffer = rodio::buffer::SamplesBuffer::new(
                 cpal::ChannelCount::from(NUM_CHANNELS),
                 self.rate,
                 output,
             );
             self.sink.append(Faded::new(buffer, Arc::clone(&self.fade)));
+            let source = match packet {
+                AudioPacket::Samples(source) => source,
+                AudioPacket::Raw(_) => Vec::new(),
+            };
+            self.queued.push_back(Queued { frames, source });
         }
-        while self.sink.len() > MAX_QUEUED_BUFFERS {
-            thread::sleep(Duration::from_millis(10));
-        }
+        self.wait_for_room();
         self.report_latency();
         self.last_write = Some(Instant::now());
         Ok(())
@@ -351,9 +419,46 @@ fn silence_after(since: Duration, queued: Duration) -> Option<Duration> {
     since.checked_sub(queued).filter(|silence| !silence.is_zero())
 }
 
+#[derive(Default)]
+struct Stuck {
+    seen: Option<(usize, Duration)>,
+    polls: u32,
+}
+
+impl Stuck {
+    fn at(&mut self, progress: (usize, Duration)) -> bool {
+        self.polls = if self.seen == Some(progress) { self.polls + 1 } else { 0 };
+        self.seen = Some(progress);
+        self.polls >= STUCK_POLLS
+    }
+}
+
+fn drop_played(source: &mut Vec<f64>, played: usize, frames: usize) {
+    let channels = usize::from(NUM_CHANNELS);
+    let heard = source.len() / channels * played / frames.max(1);
+    source.drain(..(heard * channels).min(source.len()));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_queue_that_moves_is_never_stuck() {
+        let mut stuck = Stuck::default();
+        assert!((0..1_000).all(|poll| !stuck.at((27, Duration::from_millis(poll / 50)))));
+        assert_eq!((0..1_000).position(|_| stuck.at((27, Duration::from_secs(9)))), Some(STUCK_POLLS as usize));
+    }
+
+    #[test]
+    fn only_the_unheard_frames_of_a_buffer_move_on() {
+        // 4 source frames became 8 device frames, 4 of them played
+        let mut source = vec![1.0, 1.0, 2.0, 2.0, 3.0, 3.0, 4.0, 4.0];
+        drop_played(&mut source, 4, 8);
+        assert_eq!(source, [3.0, 3.0, 4.0, 4.0]);
+        drop_played(&mut source, 8, 8);
+        assert!(source.is_empty());
+    }
 
     #[test]
     fn silence_is_what_the_queue_did_not_cover() {

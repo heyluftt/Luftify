@@ -3,7 +3,7 @@
 //! (it is often rate-limited for librespot's client id), and the search
 //! context, which only lists tracks, is the last resort.
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use http::Method;
 use librespot::core::Session;
@@ -20,6 +20,8 @@ use super::{
     collect_entities_from, collect_media, entity_from_value, entity_kind, entity_uri, group, items,
     media_from_value, unique_by_uri, unwrap_node, urlencoding_lite,
 };
+
+const CONTEXT_TIMEOUT: Duration = Duration::from_secs(8);
 
 pub(crate) async fn search(
     session: &Session,
@@ -113,10 +115,10 @@ async fn context_search(session: &Session, request: &SearchRequest) -> Option<Se
         .split_whitespace()
         .collect::<Vec<_>>()
         .join("+");
-    let context = session
-        .spclient()
-        .get_context(&format!("spotify:search:{query}"))
+    let uri = format!("spotify:search:{query}");
+    let context = tokio::time::timeout(CONTEXT_TIMEOUT, session.spclient().get_context(&uri))
         .await
+        .ok()?
         .ok()?;
     let mut uris = Vec::new();
     for page in context.pages {

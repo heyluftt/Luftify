@@ -1,7 +1,10 @@
 use std::{
     collections::HashMap,
     path::PathBuf,
-    sync::{Arc, Weak},
+    sync::{
+        Arc, Weak,
+        atomic::{AtomicU32, Ordering},
+    },
     time::Duration,
 };
 
@@ -15,6 +18,7 @@ use url::Url;
 
 const MAX_IMAGE_BYTES: usize = 5 * 1024 * 1024;
 const MAX_CACHE_BYTES: u64 = 128 * 1024 * 1024;
+const TRIM_EVERY: u32 = 100;
 const ALLOWED_HOSTS: &[&str] = &[
     "i.scdn.co",
     "mosaic.scdn.co",
@@ -54,6 +58,8 @@ pub struct CoverCache {
     client: reqwest::Client,
     concurrency: Arc<Semaphore>,
     locks: Arc<Mutex<HashMap<String, Weak<Mutex<()>>>>>,
+    written: Arc<AtomicU32>,
+    trimming: Arc<Mutex<()>>,
 }
 
 impl CoverCache {
@@ -69,6 +75,8 @@ impl CoverCache {
             client,
             concurrency: Arc::new(Semaphore::new(8)),
             locks: Arc::new(Mutex::new(HashMap::new())),
+            written: Arc::default(),
+            trimming: Arc::default(),
         })
     }
 
@@ -140,11 +148,20 @@ impl CoverCache {
         tokio::fs::write(&path, &bytes)
             .await
             .map_err(|_| CoverError::Cache)?;
-        let root = self.root.clone();
-        tokio::spawn(async move {
-            let _ = trim_cache(root).await;
-        });
+        self.trim_now_and_then();
         Ok((mime, bytes))
+    }
+
+    fn trim_now_and_then(&self) {
+        if self.written.fetch_add(1, Ordering::Relaxed) % TRIM_EVERY != 0 {
+            return;
+        }
+        let (root, trimming) = (self.root.clone(), Arc::clone(&self.trimming));
+        tokio::spawn(async move {
+            if let Ok(_one_run) = trimming.try_lock() {
+                let _ = trim_cache(root).await;
+            }
+        });
     }
 
     pub async fn clear(&self) -> Result<u64, CoverError> {
@@ -254,7 +271,7 @@ async fn trim_cache(root: PathBuf) -> Result<(), std::io::Error> {
     let mut entries = Vec::new();
     let mut total = 0_u64;
     while let Some(entry) = directory.next_entry().await? {
-        let metadata = entry.metadata().await?;
+        let Ok(metadata) = entry.metadata().await else { continue };
         if metadata.is_file() {
             total = total.saturating_add(metadata.len());
             entries.push((metadata.modified().ok(), metadata.len(), entry.path()));
@@ -265,7 +282,7 @@ async fn trim_cache(root: PathBuf) -> Result<(), std::io::Error> {
         if total <= MAX_CACHE_BYTES {
             break;
         }
-        tokio::fs::remove_file(path).await?;
+        let _ = tokio::fs::remove_file(path).await;
         total = total.saturating_sub(length);
     }
     Ok(())

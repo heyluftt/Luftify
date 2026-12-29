@@ -16,11 +16,13 @@ app.innerHTML = `
   </header>
   <main class="left">
     <span class="planet"></span>
-    <h1 id="title"></h1>
+    <h1 id="title" aria-live="polite"></h1>
     <p class="sub" id="sub"></p>
     <div class="progress" id="progress" hidden><b id="percent">0 %</b><span id="step"></span></div>
     <button type="button" class="action" id="action"></button>
     <button type="button" class="link" id="link"></button>
+    <p class="folder" id="folder"></p>
+    <p class="note" id="note" role="alert"></p>
   </main>
   <div class="mini" aria-hidden="true">
     <div class="region side" data-group="0">
@@ -37,11 +39,18 @@ app.innerHTML = `
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const title = get("title"), sub = get("sub"), progress = get("progress"), percent = get("percent"), step = get("step");
 const action = get<HTMLButtonElement>("action"), link = get<HTMLButtonElement>("link"), close = get<HTMLButtonElement>("close");
+const folderLine = get("folder"), noteLine = get("note");
 
 type Phase = "idle" | "installing" | "done" | "failed";
 let phase: Phase = "idle";
 let info: SetupInfo;
 let folder = "";
+let note = "";
+
+function shortPath(path: string) {
+  const parts = path.split("\\");
+  return path.length <= 42 || parts.length < 4 ? path : [parts[0], "…", ...parts.slice(-2)].join("\\");
+}
 
 const THRESHOLDS = [3, 28, 54, 80];
 
@@ -63,7 +72,11 @@ function render() {
   document.body.dataset.phase = phase;
   title.textContent = phase === "failed" ? text.failed : phase === "done" ? text.ready : info.installed ? text.update : text.install;
   sub.textContent = text.version.replace("{version}", info.version).replace("{size}", info.sizeMb.toFixed(0));
-  sub.title = folder;
+  folderLine.textContent = shortPath(folder);
+  folderLine.title = folder;
+  folderLine.hidden = phase !== "idle" || info.installed;
+  noteLine.textContent = note;
+  noteLine.hidden = !note;
   sub.hidden = phase === "installing" || phase === "done";
   progress.hidden = phase === "idle" || phase === "failed";
   action.disabled = phase === "installing";
@@ -78,10 +91,14 @@ function render() {
 
 async function install() {
   phase = "installing";
+  note = "";
   resetMini();
   render();
   let outcome: "running" | "ok" | "failed" = "running";
-  backend.install(folder).then(() => { outcome = "ok"; }, () => { outcome = "failed"; });
+  backend.install(folder).then(() => { outcome = "ok"; }, (error) => {
+    outcome = "failed";
+    if (error) note = text.reason.replace("{reason}", String(error));
+  });
 
   const started = performance.now();
   let shown = 0;
@@ -90,6 +107,7 @@ async function install() {
       phase = "failed";
       resetMini();
       render();
+      action.focus();
       return;
     }
     // Creeps towards 92 % while the installer runs, then finishes quickly.
@@ -111,14 +129,25 @@ async function install() {
   requestAnimationFrame(tick);
 }
 
+async function open(start: () => Promise<void>, failed: string) {
+  note = "";
+  render();
+  try {
+    await start();
+  } catch {
+    note = failed;
+    render();
+  }
+}
+
 action.addEventListener("click", () => {
-  if (phase === "done") void backend.launch(folder);
+  if (phase === "done") void open(() => backend.launch(folder), text.startFailed);
   else if (phase !== "installing") void install();
 });
 
 link.addEventListener("click", async () => {
   if (phase === "failed") {
-    void backend.classic();
+    void open(() => backend.classic(), text.classicFailed);
     return;
   }
   const picked = await backend.pickFolder(folder);

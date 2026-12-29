@@ -11,9 +11,9 @@ import { DiscoverySection } from "../features/discovery/DiscoverySection";
 import { HomeListeningSnapshot } from "../features/home/HomeListeningSnapshot";
 import { HomePlaylistSection } from "../features/home/HomePlaylistSection";
 import {
-  greetingForHour,
   homeConnectionLabel,
   homeEntityPath,
+  homeGreeting,
 } from "../features/home/homeCopy";
 import {
   hasPreferredCandidate,
@@ -27,6 +27,8 @@ import {
 import { ReleaseShelf } from "../features/releases/ReleaseShelf";
 import { buildHomeShelves } from "../features/home/homeShelves";
 import { isReleaseRadar } from "../features/home/homeNames";
+import { HomeSignIn, useNoAccount } from "../features/home/HomeSignIn";
+import { isLikedSongs, likedSongsEntry } from "../features/home/likedSongs";
 import { useHomeNewReleases } from "../features/home/useHomeNewReleases";
 import { usePlaylistUsage } from "../features/home/usePlaylistUsage";
 import { useReleaseRadarReleases } from "../features/home/useReleaseRadarReleases";
@@ -34,10 +36,13 @@ import { playAnalyticsTrack } from "../features/analytics/analyticsPlayback";
 import { joinCreatorNames } from "../features/analytics/analyticsFormatting";
 import { useListeningOverview } from "../features/analytics/useListeningOverview";
 import { usePrefetchInsightArtists } from "../features/analytics/usePrefetchInsightArtists";
-import { usePlaylistLibrary } from "../features/library/libraryQueries";
+import { playLibraryContext } from "../features/entities/entityPlayback";
+import { useLikedLibrary, usePlaylistLibrary } from "../features/library/libraryQueries";
 import { libraryPhaseLabel } from "../features/library/libraryState";
 import { usePlaybackActions, usePlaybackConnected, usePlaybackSelect } from "../features/playback/usePlayback";
 import { deferredPlaybackIntent } from "../features/playback/DeferredPlaybackIntent";
+import { usePlaybackEngine } from "../features/playback/usePlaybackEngine";
+import { useGreetingName } from "../features/start/startPreview";
 import { desktopApi } from "../services/desktopApi";
 import type { PlaylistUsage } from "../types/tauri";
 
@@ -47,6 +52,9 @@ export function HomePage() {
   const navigate = useNavigate();
   const { command, playUri, playContext } = usePlaybackActions();
   const connected = usePlaybackConnected();
+  const { mockMode } = usePlaybackEngine();
+  const noAccount = useNoAccount();
+  const greetingName = useGreetingName();
   // Only what the page shows; the position would re-render Home every tick.
   const playback = usePlaybackSelect((current) => ({
     isPlaying: current?.isPlaying ?? false,
@@ -54,6 +62,7 @@ export function HomePage() {
     currentItem: current?.currentItem,
   }));
   const playlists = usePlaylistLibrary();
+  const liked = useLikedLibrary();
   const settings = useQuery({ queryKey: ["settings"], queryFn: desktopApi.settings, staleTime: 30_000 });
   const usage = usePlaylistUsage();
   const analyticsEnabled = settings.data?.listeningAnalyticsEnabled ?? true;
@@ -78,7 +87,13 @@ export function HomePage() {
     }, ...recorded.filter((entry) => entry.playlistUri !== livePlaylistUri)];
   }, [livePlaylistUri, usage.data]);
   const fixedPlaylistUri = settings.data?.homeFeaturePlaylistUri ?? undefined;
-  const featured = selectHomeFeature(playlistItems, featureMode, usageItems, fixedPlaylistUri);
+  const likedPage = liked.view.data;
+  const likedSongs = likedSongsEntry(likedPage?.total ?? likedPage?.items.length ?? 0);
+  const playItem = (uri: string) => isLikedSongs({ uri })
+    ? playLibraryContext(uri, likedPage?.items, { playUri }, mockMode ? "desktop" : "librespot")
+    : playUri(uri);
+  const featured = selectHomeFeature(playlistItems, featureMode, usageItems, fixedPlaylistUri)
+    ?? (playlists.view.data ? likedSongs : undefined);
   const featureSource = featured
     ? resolveHomeFeatureSource(
         featureMode,
@@ -123,6 +138,10 @@ export function HomePage() {
             && !personalizedUris.has(item.uri)
           ))
           .slice(0, 8);
+  const neverPlayed = !usage.isPending && usageItems.length === 0;
+  const quickItems = neverPlayed && likedSongs && playlistItems.length > 0
+    ? [likedSongs, ...recentItems].slice(0, 8)
+    : recentItems;
   const recentTitle =
     recent.length > 0
       ? t("home.findAgain")
@@ -148,7 +167,7 @@ export function HomePage() {
   const unavailableMessage = !playlists.view.data && !playlistLoading
     ? libraryPhaseLabel(playlists.view.phase)
     : undefined;
-  const greeting = greetingForHour(new Date().getHours());
+  const greeting = homeGreeting(new Date().getHours(), greetingName);
   const openEntity = (item: EntitySummary) => navigate(homeEntityPath(item.uri), { state: item });
 
   useEffect(() => {
@@ -183,7 +202,7 @@ export function HomePage() {
     <div className="page home-page">
       <header className="page-heading split home-welcome">
         <h1>{greeting}</h1>
-        {!connected && (
+        {noAccount && featured ? <HomeSignIn className="page-heading-actions" /> : !connected && (
           <StatusBadge
             state="warning"
             label={homeConnectionLabel(playlists.view.phase)}
@@ -208,7 +227,8 @@ export function HomePage() {
           playPending={featuredPlayPending}
           loading={playlistLoading}
           unavailableMessage={unavailableMessage}
-          onPlay={playUri}
+          noAccount={noAccount}
+          onPlay={playItem}
           onTogglePlayback={() => {
             void command({ command: playback?.isPlaying ? "pause" : "play" });
           }}
@@ -221,11 +241,11 @@ export function HomePage() {
       <HomePlaylistSection
         variant="quick"
         title={recentTitle}
-        items={recentItems}
+        items={quickItems}
         loading={playlistLoading}
         getSubtitle={(playlist) => recentPlaylistDescription(playlist, usageItems)}
         onOpen={openEntity}
-        onPlay={playUri}
+        onPlay={playItem}
         onShowAll={() => navigate("/library")}
       />
 

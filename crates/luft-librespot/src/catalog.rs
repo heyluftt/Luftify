@@ -257,18 +257,53 @@ pub(crate) async fn liked_track_uris(session: &Session) -> Option<Vec<String>> {
 static LIKED_LIST: std::sync::LazyLock<std::sync::Mutex<Option<(String, Instant, Vec<(String, Option<String>)>)>>> =
     std::sync::LazyLock::new(std::sync::Mutex::default);
 const LIKED_LIST_FRESH: Duration = Duration::from_secs(90);
+const LIKED_LIST_TIMEOUT: Duration = Duration::from_secs(12);
+const LIKED_LIST_RETRY_PAUSE: Duration = Duration::from_secs(5);
+// when the last download failed
+static LIKED_LIST_LOADING: tokio::sync::Mutex<Option<Instant>> = tokio::sync::Mutex::const_new(None);
 
 async fn liked_list(session: &Session) -> Option<Vec<(String, Option<String>)>> {
     let user = session.username();
-    if let Ok(cached) = LIKED_LIST.lock()
-        && let Some((owner, at, list)) = cached.as_ref()
-        && *owner == user
-        && at.elapsed() < LIKED_LIST_FRESH
-    {
-        return Some(list.clone());
+    if let Some(list) = kept_liked_list(&user, Some(LIKED_LIST_FRESH)) {
+        return Some(list);
     }
+    let mut failed_at = LIKED_LIST_LOADING.lock().await;
+    if let Some(list) = kept_liked_list(&user, Some(LIKED_LIST_FRESH)) {
+        return Some(list);
+    }
+    if failed_at.is_some_and(|at| at.elapsed() < LIKED_LIST_RETRY_PAUSE) {
+        return kept_liked_list(&user, None);
+    }
+    let Some(uris) = download_liked_list(session, &user).await else {
+        *failed_at = Some(Instant::now());
+        return kept_liked_list(&user, None);
+    };
+    *failed_at = None;
+    if let Ok(mut cached) = LIKED_LIST.lock() {
+        *cached = Some((user, Instant::now(), uris.clone()));
+    }
+    Some(uris)
+}
+
+fn kept_liked_list(user: &str, fresh: Option<Duration>) -> Option<Vec<(String, Option<String>)>> {
+    let cached = LIKED_LIST.lock().ok()?;
+    let (owner, at, list) = cached.as_ref()?;
+    (owner == user && fresh.is_none_or(|fresh| at.elapsed() < fresh)).then(|| list.clone())
+}
+
+async fn download_liked_list(session: &Session, user: &str) -> Option<Vec<(String, Option<String>)>> {
     let uri = format!("spotify:user:{user}:collection");
-    let context = session.spclient().get_context(&uri).await.ok()?;
+    let context = match tokio::time::timeout(LIKED_LIST_TIMEOUT, session.spclient().get_context(&uri)).await {
+        Ok(Ok(context)) => context,
+        Ok(Err(error)) => {
+            warn!(adapter = "librespot", phase = "liked-list", error = %error, "liked songs were not answered");
+            return None;
+        }
+        Err(_) => {
+            warn!(adapter = "librespot", phase = "liked-list", timeout_ms = LIKED_LIST_TIMEOUT.as_millis(), "liked songs timed out");
+            return None;
+        }
+    };
     let mut uris = Vec::new();
     for page in context.pages {
         for track in page.tracks {
@@ -281,9 +316,6 @@ async fn liked_list(session: &Session) -> Option<Vec<(String, Option<String>)>> 
                 ));
             }
         }
-    }
-    if let Ok(mut cached) = LIKED_LIST.lock() {
-        *cached = Some((user, Instant::now(), uris.clone()));
     }
     Some(uris)
 }
@@ -319,6 +351,10 @@ async fn context_liked_tracks(session: &Session, request: PageRequest) -> Option
         .collect::<Vec<_>>();
     // Loading one track after the other made a page of 50 wait for 50 round trips.
     let mut tracks = crate::album::hydrate_tracks(session, &window_uris).await;
+    // the page gets stored, so rather none than one with holes
+    if crate::metadata_batch::went_unanswered(&window_uris, &tracks) {
+        return None;
+    }
     for item in &mut tracks {
         if item.added_at.is_none() {
             item.added_at = added.get(&item.uri).cloned().flatten();

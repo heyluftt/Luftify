@@ -1,5 +1,7 @@
 use luft_librespot::LibrespotPhase;
 
+use crate::language::pick;
+
 const TOOLTIP_MAX: usize = 120;
 const MENU_MAX: usize = 42;
 
@@ -41,7 +43,7 @@ impl TrayView {
         if self.is_playing {
             "Pause"
         } else {
-            "Wiedergeben"
+            pick("Wiedergeben", "Play")
         }
     }
 
@@ -54,7 +56,7 @@ impl TrayView {
             .filter(|text| !text.is_empty())
         {
             Some(text) => ellipsize(text, MENU_MAX),
-            None => "Nichts spielt".into(),
+            None => pick("Nichts spielt", "Nothing playing").into(),
         }
     }
 
@@ -88,8 +90,8 @@ impl TrayView {
     #[must_use]
     pub fn libre_action_label(&self) -> Option<&'static str> {
         match self.libre_action() {
-            LibreTrayAction::Login => Some("Bei Spotify anmelden"),
-            LibreTrayAction::Reconnect => Some("Erneut verbinden"),
+            LibreTrayAction::Login => Some(pick("Bei Spotify anmelden", "Sign in with Spotify")),
+            LibreTrayAction::Reconnect => Some(pick("Erneut verbinden", "Reconnect")),
             LibreTrayAction::None => None,
         }
     }
@@ -97,12 +99,12 @@ impl TrayView {
 
 fn librespot_status(phase: LibrespotPhase) -> &'static str {
     match phase {
-        LibrespotPhase::Ready => "Bereit",
-        LibrespotPhase::Connecting | LibrespotPhase::Authenticating => "Verbindet",
-        LibrespotPhase::NeedsLogin => "Anmeldung nötig",
-        LibrespotPhase::Error => "Fehler",
-        LibrespotPhase::Disconnected => "Getrennt",
-        LibrespotPhase::NoPremium => "Kein Premium",
+        LibrespotPhase::Ready => pick("Bereit", "Ready"),
+        LibrespotPhase::Connecting | LibrespotPhase::Authenticating => pick("Verbindet", "Connecting"),
+        LibrespotPhase::NeedsLogin => pick("Anmeldung nötig", "Sign-in needed"),
+        LibrespotPhase::Error => pick("Fehler", "Error"),
+        LibrespotPhase::Disconnected => pick("Getrennt", "Disconnected"),
+        LibrespotPhase::NoPremium => pick("Kein Premium", "No Premium"),
     }
 }
 

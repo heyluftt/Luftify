@@ -16,6 +16,8 @@ import { t } from "../../i18n";
 import type { HomeFeatureSource } from "./homeFeature";
 import { HomeFeatureSleeve, HomeLiveBars } from "./HomeFeatureSleeve";
 import { useCoverTint } from "../theme/useCoverTint";
+import { HomeSignIn } from "./HomeSignIn";
+import { isLikedSongs } from "./likedSongs";
 
 /** Set when the featured playlist is the active playback context. */
 export interface HomeFeatureLive {
@@ -33,6 +35,8 @@ interface HomeFeatureCardProps {
   playPending: boolean;
   loading: boolean;
   unavailableMessage?: string | undefined;
+  /** empty card signs in */
+  noAccount: boolean;
   onPlay: (uri: string) => void | Promise<void>;
   onTogglePlayback: () => void;
   onOpenLyrics: () => void;
@@ -49,6 +53,7 @@ export function HomeFeatureCard({
   playPending,
   loading,
   unavailableMessage,
+  noAccount,
   onPlay,
   onTogglePlayback,
   onOpenLyrics,
@@ -81,14 +86,16 @@ export function HomeFeatureCard({
             {!loading && unavailableMessage && (
               <p>{unavailableMessage}</p>
             )}
-            <button
-              type="button"
-              className="text-button home-feature-open"
-              onClick={onOpenLibrary}
-            >
-              {t("library.open")}
-              <ArrowRight size={15} />
-            </button>
+            {noAccount ? <HomeSignIn /> : (
+              <button
+                type="button"
+                className="text-button home-feature-open"
+                onClick={onOpenLibrary}
+              >
+                {t("library.open")}
+                <ArrowRight size={15} />
+              </button>
+            )}
           </div>
         </div>
       </article>
@@ -111,6 +118,7 @@ export function HomeFeatureCard({
       <HomeFeatureSleeve
         title={playlist.name}
         image={playlist.coverUri}
+        liked={isLikedSongs(playlist)}
         live={Boolean(live)}
         playing={Boolean(live?.playing)}
       />
@@ -158,7 +166,7 @@ export function HomeFeatureCard({
             className="text-button home-feature-open"
             onClick={() => onOpen(playlist)}
           >
-            {t("home.openPlaylist")}
+            {t(isLikedSongs(playlist) ? "library.openLiked" : "home.openPlaylist")}
             <ArrowRight size={15} />
           </button>
         </div>

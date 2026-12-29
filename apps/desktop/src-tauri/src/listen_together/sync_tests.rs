@@ -236,6 +236,21 @@ async fn pausing_bypasses_seek_cooldown_and_keeps_exact_host_position() {
 }
 
 #[tokio::test]
+async fn a_play_that_did_not_take_is_not_repeated_on_every_tick() {
+    let provider = MockSpotifyProvider::new();
+    provider.pause().await.unwrap();
+    let uri = provider.get_state().await.unwrap().current_item.unwrap().uri;
+    let mut session = guest();
+    session.queue_runtime.play_asked = Some(Instant::now());
+    apply_playback(&provider, &mut session, remote(&uri, true)).await;
+    assert!(!provider.get_state().await.unwrap().is_playing);
+    session.queue_runtime.play_asked = Instant::now().checked_sub(PLAY_RETRY);
+    apply_playback(&provider, &mut session, remote(&uri, true)).await;
+    assert!(provider.get_state().await.unwrap().is_playing);
+    assert!(session.queue_runtime.play_asked.is_none());
+}
+
+#[tokio::test]
 async fn confirmed_song_end_advances_even_when_room_clock_lags_or_is_paused() {
     let provider = MockSpotifyProvider::new();
     let mut local = provider.get_state().await.unwrap();

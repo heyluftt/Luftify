@@ -61,6 +61,13 @@ pub(super) async fn apply_playback(
     // Transport commands can take time. Confirm them before calculating the seek.
     let transport_changed = fresh.is_playing != state.is_playing;
     if transport_changed {
+        // no audio device, say: dont ask on every tick
+        let asked = session.queue_runtime.play_asked;
+        if state.is_playing && asked.is_some_and(|at| at.elapsed() < PLAY_RETRY) {
+            session.error = Some("listen.trackPending".into());
+            return;
+        }
+        session.queue_runtime.play_asked = state.is_playing.then(Instant::now);
         let result = if state.is_playing {
             provider.play().await
         } else {
@@ -80,6 +87,7 @@ pub(super) async fn apply_playback(
         };
         fresh = confirmed;
     }
+    session.queue_runtime.play_asked = None;
     // Account for time spent waiting for the exact track to load.
     let expected = expected_position_ms(
         state.position_ms,

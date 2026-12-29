@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { KeyRound, ShieldCheck, UserRoundPlus } from "lucide-react";
 import { desktopApi } from "../../services/desktopApi";
 import { t } from "../../i18n";
+import { normalizeFriendCode } from "./friendCode";
 import type { FriendsControls, FriendsStatus } from "./friendsTypes";
 import { RestoreForm } from "./recovery/RestoreForm";
 
@@ -12,6 +13,7 @@ export function FriendsActivation({ status, controls }: { status: FriendsStatus;
   const me = status.snapshot?.me;
   const saved = settings.data?.listenTogether;
   const [name, setName] = useState("");
+  const [friendCode, setFriendCode] = useState("");
   const [restoring, setRestoring] = useState(false);
   useEffect(() => { setName(me?.displayName ?? saved?.displayName ?? ""); }, [me?.displayName, saved?.displayName]);
   const avatar = me?.avatarUri ?? saved?.avatarUri ?? null;
@@ -24,11 +26,18 @@ export function FriendsActivation({ status, controls }: { status: FriendsStatus;
     {restoring ? <RestoreForm pending={controls.pending} onCancel={() => setRestoring(false)}
       onRestore={(code) => controls.send({ type: "restore", code })} /> : <form onSubmit={event => {
       event.preventDefault();
-      if (!controls.pending && name.trim()) controls.send({ type: "activate", profile: { displayName: name.trim(), avatarUri: avatar } });
+      if (controls.pending || !name.trim()) return;
+      const code = normalizeFriendCode(friendCode);
+      controls.send({ type: "activate", profile: { displayName: name.trim(), avatarUri: avatar } }, () => {
+        if (code) controls.send({ type: "action", action: { type: "request", friendCode: code } });
+      });
     }}>
       <label htmlFor="friends-activate-name">{t("listen.profileName")}</label>
       <input id="friends-activate-name" value={name} maxLength={32} autoComplete="nickname" required
         disabled={controls.pending || settings.isPending} onChange={event => setName(event.currentTarget.value)} />
+      <label htmlFor="friends-activate-code">{t("firstRun.friendCode")}</label>
+      <input id="friends-activate-code" className="friends-mono" value={friendCode} maxLength={24} autoComplete="off" spellCheck={false}
+        placeholder="LF-…" disabled={controls.pending} onChange={event => setFriendCode(event.currentTarget.value.toUpperCase())} />
       <button type="submit" className="primary-button" disabled={!name.trim() || controls.pending || settings.isPending}>
         {t(controls.pending ? "friends.working" : "friends.activate")}
       </button>

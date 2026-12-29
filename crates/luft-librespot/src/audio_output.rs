@@ -46,18 +46,6 @@ pub fn list_output_devices() -> Vec<AudioOutputDevice> {
     listed
 }
 
-#[must_use]
-pub fn resolve_output_device(requested: Option<&str>) -> Option<String> {
-    let name = requested?.trim();
-    if name.is_empty() {
-        return None;
-    }
-    list_output_devices()
-        .into_iter()
-        .find(|device| device.name == name)
-        .map(|device| device.name)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -67,7 +55,5 @@ mod tests {
         let devices = list_output_devices();
         let defaults = devices.iter().filter(|device| device.is_default).count();
         assert!(defaults <= 1);
-        assert!(resolve_output_device(Some("")).is_none());
-        assert!(resolve_output_device(None).is_none());
     }
 }

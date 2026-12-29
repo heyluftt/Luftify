@@ -19,13 +19,16 @@ export function BadgeChips({ person, canGive, catalog, controls, disabled }: {
     controls.send({ type: "action", action: { type: "setRole", profileId: person.id, role, enabled: !held } });
   const toggleBadge = (badge: BadgeDefinition, held: boolean) =>
     controls.send({ type: "action", action: { type: "setBadge", profileId: person.id, badgeId: badge.id, enabled: !held } });
+  const roles = GRANTABLE_ROLES.filter((role) => canGive || person.roles?.includes(role));
+  const badges = catalog.filter((badge) => canGive || person.badges?.includes(badge.id));
+  if (!roles.length && !badges.length) return null;
   return <span className="badge-manager-chips">
-    {GRANTABLE_ROLES.map((role) => {
+    {roles.map((role) => {
       const held = Boolean(person.roles?.includes(role));
       return <button key={role} type="button" className="badge-chip" aria-pressed={held} disabled={busy || (!held && !canGive)}
         onClick={() => toggleRole(role, held)}><RoleBadge role={role} /></button>;
     })}
-    {catalog.map((badge) => {
+    {badges.map((badge) => {
       const held = Boolean(person.badges?.includes(badge.id));
       return <button key={badge.id} type="button" className="badge-chip" aria-pressed={held} disabled={busy || (!held && !canGive)}
         onClick={() => toggleBadge(badge, held)}><CustomBadge badge={badge} /></button>;

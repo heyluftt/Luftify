@@ -117,7 +117,7 @@
   rotate: none;
 }
 
-:root[data-theme="luft.modular"] :is(.ds-tile, .ds-row-tile, .mix-card):active {
+:root[data-theme="luft.modular"] :is(.ds-tile, .ds-row-tile, .mix-card):has(:is(.ds-tile-open, .ds-row-tile-open, .mix-card-open-target):active) {
   scale: .985;
 }
 

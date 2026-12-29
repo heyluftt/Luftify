@@ -74,7 +74,7 @@ impl FriendsService {
         self.runtime.store.save(&credential).await?;
         // Before the next heartbeat: it would otherwise send this device's old
         // name and picture to the restored profile.
-        self.adopt_profile(&registration.snapshot.me).await;
+        let _ = self.adopt_profile(&registration.snapshot.me).await;
         session.credential = Some(credential);
         session.credential_error = None;
         session.snapshot = Some(registration.snapshot);
@@ -82,11 +82,13 @@ impl FriendsService {
         Ok(self.status())
     }
 
-    async fn adopt_profile(&self, me: &luft_listen_together::SocialProfile) {
-        let Ok(database) = self.runtime.database.get().await else { return };
-        let Ok(mut settings) = database.settings().await else { return };
+    /// session locked, else a heartbeat sends the old name
+    pub(super) async fn adopt_profile(&self, me: &luft_listen_together::SocialProfile) -> Result<(), String> {
+        self.runtime.room.set_profile(me.display_name.clone(), me.avatar_uri.clone()).await;
+        let database = self.runtime.database.get().await.map_err(|_| "friends.error.generic")?;
+        let mut settings = database.settings().await.map_err(|_| "friends.error.generic")?;
         settings.listen_together.display_name = me.display_name.clone();
         settings.listen_together.avatar_uri = me.avatar_uri.clone();
-        let _ = database.save_settings(&settings).await;
+        database.save_settings(&settings).await.map_err(|_| "friends.error.generic".into())
     }
 }

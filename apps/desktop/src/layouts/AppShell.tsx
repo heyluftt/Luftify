@@ -38,6 +38,8 @@ import { themeArtworkRoute } from "../features/theme/themeArtworkRoute";
 import { isInteractiveKeyboardTarget } from "./keyboardTargets";
 import { StartFlow } from "../features/start/StartFlow";
 import { useSpotifyLinkPaste } from "../features/links/useSpotifyLinkPaste";
+import { armFirstClose, firstCloseAnswered, firstCloseOpen } from "./firstClose";
+import { isStarting, useStarting } from "./useStarting";
 import { t } from "../i18n";
 import {
   applyNavigation,
@@ -45,6 +47,11 @@ import {
   canNavigateForward,
   createNavigationHistory,
 } from "./navigationHistory";
+
+function LinkPaste() {
+  useSpotifyLinkPaste();
+  return null;
+}
 
 export function AppShell() {
   const queryClient = useQueryClient();
@@ -59,7 +66,7 @@ export function AppShell() {
   const sidebarCollapsed = useUiStore((store) => store.sidebarCollapsed);
   const setCommandPaletteOpen = useUiStore((store) => store.setCommandPaletteOpen);
   const setQueueOpen = useUiStore((store) => store.setQueueOpen);
-  useSpotifyLinkPaste();
+  const starting = useStarting();
   const locationKey = `${location.pathname}${location.search}`;
   const pageEntering = usePageEntering(location.pathname);
   const historyRef = useRef(createNavigationHistory(locationKey));
@@ -106,6 +113,7 @@ export function AppShell() {
   }, [locationKey, navigationType]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (isStarting()) return;
       const runtimeAudioSettings = getRuntimeAudioControlSettings();
       const target = event.target instanceof Element ? event.target : null;
       const editing = target?.matches("input, textarea, [contenteditable='true']") ?? false;
@@ -206,16 +214,20 @@ export function AppShell() {
       unlisteners.forEach((unlisten) => unlisten());
     };
   }, [navigate]);
+  useEffect(() => {
+    if (!starting) void armFirstClose(queryClient).catch(() => undefined);
+  }, [starting, queryClient]);
   const answerClose = useCallback((action: "exit" | "tray" | "cancel", remember: boolean) => {
     setConfirmClose(false);
     void (async () => {
       // "Don't ask again" becomes the close setting before the window goes.
-      if (remember && action !== "cancel") {
+      if ((remember || firstCloseOpen()) && action !== "cancel") {
         try {
           const settings = await desktopApi.settings();
           const closeBehavior = action === "exit" ? "exit" : "minimizeToTray";
           await desktopApi.saveSettings({ ...settings, closeBehavior });
           queryClient.setQueryData(["settings"], { ...settings, closeBehavior });
+          firstCloseAnswered();
         } catch {
           // Closing must still happen when saving fails.
         }
@@ -266,6 +278,7 @@ export function AppShell() {
       <LocalPlayer ref={localPlayer} />
       <QueuePanel />
       <RecentPanel />
+      {!starting && <LinkPaste />}
       <CommandPalette />
       <RecapStoryHost />
       <StartFlow />

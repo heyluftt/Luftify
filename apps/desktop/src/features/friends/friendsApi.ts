@@ -4,6 +4,8 @@ import type { DeviceLink, FriendsOperation, FriendsStatus, LinkedDevice, SocialP
 export const friendsApi = {
   status: () => invoke<FriendsStatus>("friends_status"),
   search: (query: string) => invoke<SocialProfile[]>("friends_search", { query }),
+  /** null = unknown */
+  checkName: (name: string) => invoke<{ available: boolean | null; reason?: string | null }>("friends_name_check", { name }),
   /** The secret recovery code; `renew` replaces it. Never log it. */
   recoveryCode: (renew: boolean) => invoke<string>("friends_recovery_code", { renew }),
   /** A short code for a phone; valid for ten minutes. */

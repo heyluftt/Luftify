@@ -59,6 +59,7 @@
 .me-tool:hover:not(:disabled) { background: var(--fill-2); color: var(--text); }
 .me-tool:active:not(:disabled) { transform: scale(.96); }
 .me-tool:disabled { opacity: .45; }
+.me-bar:not([data-accent]) { --profile-on-accent: var(--on-accent); }
 .me-tool[aria-expanded="true"] { background: var(--profile-accent, var(--accent)); color: var(--profile-on-accent, var(--on-accent)); }
 .me-fold { padding: 0 var(--sp-2); }
 .me-fold[aria-expanded="true"] { background: none; color: var(--text); }
@@ -79,7 +80,7 @@
 @keyframes code-copied { from { transform: scale(.4); } }
 
 .me-panel { padding: var(--sp-3) var(--sp-5) var(--sp-5); animation: me-panel-in calc(380ms * var(--motion-scale)) var(--ease-out) backwards; }
-.me-panel > .friends-panel { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+:root .me-bar .me-panel > .friends-panel { padding: 0; border-radius: 0; background: none; box-shadow: none; }
 @keyframes me-panel-in { from { opacity: 0; transform: translateY(-6px); } }
 
 /* ---------- Gestalten ---------- */

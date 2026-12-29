@@ -5,14 +5,19 @@ mod diagnostics;
 mod discovery_queue;
 mod library;
 mod local_volume;
+mod login;
 mod lookahead;
 use local_volume::{LocalVolume, spawn_volume_sync};
 mod next_transition;
 mod output_switch;
 mod play_start;
+mod play_failure;
+pub use play_failure::{PlayFailReason, PlayFailure};
 mod playback_provider;
 mod player_events;
 mod player_identity;
+mod profile;
+pub use profile::SpotifyProfile;
 mod queue_focus;
 mod queue_hydration;
 mod queue_playback;
@@ -27,6 +32,8 @@ use session_start::{NO_PREMIUM_MESSAGE, SessionStartError, premium_missing};
 #[cfg(test)]
 mod tests;
 mod transport;
+mod warm_audio;
+mod whole_context;
 
 use canvas_runtime::*;
 use clock::*;
@@ -52,6 +59,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use crate::oauth::failure;
 use crate::metadata::{
     is_placeholder_title, item_from_audio_item, load_metadata, load_metadata_resilient,
     loading_item, merge_media_items,
@@ -70,8 +78,7 @@ use librespot::{
     connect::{ConnectConfig, LoadRequest, LoadRequestOptions, Spirc},
     core::{Session, SpotifyUri, authentication::Credentials, cache::Cache, config::SessionConfig},
     playback::{
-        audio_backend,
-        config::{AudioFormat, PlayerConfig},
+        config::PlayerConfig,
         mixer::{self, Mixer, MixerConfig},
         player::{Player, PlayerEvent},
     },
@@ -131,6 +138,9 @@ pub struct LibrespotStatus {
     pub credentials_present: bool,
     pub username: Option<String>,
     pub message: Option<String>,
+    /// this profile already belongs to a Spotify account
+    #[serde(default)]
+    pub bound: bool,
 }
 
 impl LibrespotStatus {
@@ -141,6 +151,7 @@ impl LibrespotStatus {
             credentials_present: false,
             username: None,
             message: Some("Melde dich einmal an. Danach spielt Librespot lokal.".into()),
+            bound: false,
         }
     }
 }
@@ -177,9 +188,15 @@ struct PlaybackSnapshot {
     pending_next_load: Option<PendingNextLoad>,
     is_saved: bool,
     pending_seek: Option<PendingSeek>,
+    sent_position_ms: u32,
+    // pause pressed while this generation loads
+    paused_load: Option<u64>,
+    // auto advance, not picked
+    came_up_by_itself: bool,
     audio_started: bool,
     clock_track_uri: Option<String>,
     audio_lookahead_uri: Option<String>,
+    audio_lookahead_retries: u8,
     room_queue_active: bool,
     room_queue_next: Option<String>,
     handoff_hold: bool,
@@ -220,9 +237,13 @@ impl Default for PlaybackSnapshot {
             pending_next_load: None,
             is_saved: false,
             pending_seek: None,
+            sent_position_ms: 0,
+            paused_load: None,
+            came_up_by_itself: false,
             audio_started: false,
             clock_track_uri: None,
             audio_lookahead_uri: None,
+            audio_lookahead_retries: 0,
             room_queue_active: false,
             room_queue_next: None,
             handoff_hold: false,
@@ -288,7 +309,10 @@ struct Shared {
     playback_tx: watch::Sender<PlaybackState>,
     session: Mutex<Option<ActiveSession>>,
     connect_lock: Mutex<()>,
+    login: crate::oauth::LoginControl,
     load_gate: Mutex<()>,
+    play_failures: play_failure::PlayFailures,
+    warming: Mutex<()>,
     native_lyrics_misses: Mutex<crate::lyrics::NativeLyricsMissCache>,
     playlist_cache: Arc<crate::playlist::PlaylistIndexCache>,
     queue_restored: AtomicBool,
@@ -317,15 +341,20 @@ impl LibrespotService {
         crate::key_budget::attach(&cache_dir);
         crate::kept_keys::attach(&cache_dir);
         let credentials_present = credentials_exist(&cache_dir);
+        let bound = crate::account_binding::is_bound(&cache_dir);
         let initial = if credentials_present {
             LibrespotStatus {
                 phase: LibrespotPhase::Disconnected,
                 credentials_present: true,
                 username: None,
                 message: Some("Gespeicherte Sitzung vorhanden. Verbindung wird aufgebaut …".into()),
+                bound,
             }
         } else {
-            LibrespotStatus::needs_login()
+            LibrespotStatus {
+                bound,
+                ..LibrespotStatus::needs_login()
+            }
         };
         let (status_tx, _) = watch::channel(initial.clone());
         let (playback_tx, _) = watch::channel(empty_playback_state());
@@ -340,7 +369,10 @@ impl LibrespotService {
                 playback_tx,
                 session: Mutex::new(None),
                 connect_lock: Mutex::new(()),
+                login: crate::oauth::LoginControl::new(),
                 load_gate: Mutex::new(()),
+                play_failures: play_failure::PlayFailures::default(),
+                warming: Mutex::new(()),
                 native_lyrics_misses: Mutex::new(crate::lyrics::NativeLyricsMissCache::default()),
                 playlist_cache: Arc::new(crate::playlist::PlaylistIndexCache::new()),
                 queue_restored: AtomicBool::new(false),
@@ -460,51 +492,6 @@ impl LibrespotService {
         *self.shared.player_setup.lock().await = sanitize_player_setup(setup);
     }
 
-    pub async fn login_and_connect(self: &Arc<Self>) -> Result<LibrespotStatus, ProviderError> {
-        let _guard = self.shared.connect_lock.lock().await;
-        self.set_status(
-            LibrespotPhase::Authenticating,
-            credentials_exist(&self.shared.cache_dir),
-            None,
-            Some("Browser wird für die Spotify-Anmeldung geöffnet …"),
-        )
-        .await;
-        let token = match request_access_token().await {
-            Ok(token) => token,
-            Err(error) => {
-                warn!(error = %error, adapter = "librespot", "oauth login failed");
-                let credentials_present = credentials_exist(&self.shared.cache_dir);
-                let active_user = self
-                    .shared
-                    .session
-                    .lock()
-                    .await
-                    .as_ref()
-                    .filter(|active| !active.session.is_invalid())
-                    .and_then(|active| nonempty_username(active.session.username()));
-                self.set_status(
-                    if active_user.is_some() {
-                        LibrespotPhase::Ready
-                    } else if credentials_present {
-                        LibrespotPhase::Error
-                    } else {
-                        LibrespotPhase::NeedsLogin
-                    },
-                    credentials_present,
-                    active_user,
-                    Some(error.as_str()),
-                )
-                .await;
-                return Err(ProviderError::ActionRejected {
-                    message: error,
-                    retryable: true,
-                });
-            }
-        };
-        let credentials = Credentials::with_access_token(token);
-        self.connect_with_credentials(credentials).await
-    }
-
     pub async fn connect_if_possible(self: &Arc<Self>) -> Result<LibrespotStatus, ProviderError> {
         let _guard = self.shared.connect_lock.lock().await;
         if self.shared.status.read().await.phase == LibrespotPhase::Ready
@@ -560,13 +547,6 @@ impl LibrespotService {
         )
         .await;
         Ok(self.status().await)
-    }
-
-    pub async fn shutdown(&self) {
-        self.shared.local_audio.stop();
-        let _guard = self.shared.connect_lock.lock().await;
-        self.shutdown_session().await;
-        self.mark_disconnected().await;
     }
 
     /// Clears what a failed takeover left behind. A failed connect keeps its
@@ -680,7 +660,7 @@ impl LibrespotService {
         self.shutdown_session().await;
         self.set_status(
             LibrespotPhase::Connecting,
-            true,
+            credentials_exist(&self.shared.cache_dir),
             None,
             Some("Librespot verbindet sich …"),
         )
@@ -710,6 +690,13 @@ impl LibrespotService {
                     retryable: false,
                 })
             }
+            Err(error) if error.key == failure::CANCELLED => {
+                self.status_without_session().await;
+                Err(ProviderError::ActionRejected {
+                    message: error.key.into(),
+                    retryable: true,
+                })
+            }
             Err(error) => {
                 warn!(error = %error, transient = error.transient, adapter = "librespot", "session start failed");
                 let credentials_present = credentials_exist(&self.shared.cache_dir);
@@ -717,14 +704,14 @@ impl LibrespotService {
                     LibrespotPhase::Error,
                     credentials_present,
                     None,
-                    Some(error.message.as_str()),
+                    Some(error.key),
                 )
                 .await;
                 if error.transient && credentials_present {
                     self.schedule_background_reconnect();
                 }
                 Err(ProviderError::ActionRejected {
-                    message: error.message,
+                    message: error.key.into(),
                     retryable: true,
                 })
             }
@@ -754,6 +741,8 @@ impl LibrespotService {
         .map_err(|_| "Der Login-Zwischenspeicher konnte nicht angelegt werden.")?;
         let mut session_config = SessionConfig::default();
         session_config.client_id = SPOTIFY_DESKTOP_CLIENT_ID.to_string();
+        // die Queue gehört uns, Spirc soll nichts dazuladen
+        session_config.autoplay = Some(false);
         // Spirc::new connects the session itself. A prior connect consumes the
         // access token and misses dealer messages, so login then looks failed.
         let session = Session::new(session_config, Some(cache));
@@ -763,9 +752,6 @@ impl LibrespotService {
         let mixer = mixer_builder(MixerConfig::default())
             .map_err(|error| format!("Audio-Mixer konnte nicht geöffnet werden: {error}"))?;
         let mixer = Arc::new(LocalVolume::new(mixer));
-        let backend = audio_backend::find(None).ok_or_else(|| {
-            "Kein Audio-Backend gefunden. Rodio/WASAPI wird unter Windows erwartet.".to_string()
-        })?;
         let setup = self.shared.player_setup.lock().await.clone();
         let requested = setup.audio_device.clone();
         let initial_volume = {
@@ -785,41 +771,13 @@ impl LibrespotService {
             session.clone(),
             mixer.get_soft_volume(),
             move || {
-                // Resolve on each sink opening so device availability is not frozen
-                // for the lifetime of the Spotify session.
-                let output_device =
-                    crate::audio_output::resolve_output_device(requested.as_deref());
-                if requested.is_some() && output_device.is_none() {
-                    warn!(
-                        adapter = "librespot",
-                        requested = requested.as_deref().unwrap_or(""),
-                        "audio device missing, falling back to Windows default"
-                    );
-                }
-                info!(
-                    adapter = "librespot",
-                    device = output_device.as_deref().unwrap_or("windows-default"),
-                    "opening rodio sink"
+                let output = crate::output_follow::FollowingSink::new(
+                    crate::output_follow::SystemOutputs::new(requested, visualizer_control.clone()),
                 );
-                let output: Box<dyn librespot::playback::audio_backend::Sink> =
-                    match crate::output_sink::DeviceSink::open(
-                        output_device.as_deref(),
-                        visualizer_control.clone(),
-                    ) {
-                        Ok(sink) => Box::new(sink),
-                        Err(error) => {
-                            warn!(
-                                adapter = "librespot",
-                                %error,
-                                "float output unavailable, using librespot's rodio sink"
-                            );
-                            backend(output_device, AudioFormat::F32)
-                        }
-                    };
                 crate::dsp_output::DspSink::boxed(
-                    output,
-                    dsp_control.clone(),
-                    visualizer_control.clone(),
+                    Box::new(output),
+                    dsp_control,
+                    visualizer_control,
                 )
             },
         );
@@ -828,29 +786,34 @@ impl LibrespotService {
             initial_volume: volume_to_connect(initial_volume),
             ..ConnectConfig::default()
         };
-        let connection = tokio::time::timeout(
-            CONNECT_TIMEOUT,
-            Spirc::new(
-                connect_config,
-                session.clone(),
-                credentials,
-                player.clone(),
-                mixer.clone(),
-            ),
-        )
-        .await;
+        let mut stop = self.shared.login.connect_signal();
+        let connection = tokio::select! {
+            biased;
+            () = stop.raised() => None,
+            connection = tokio::time::timeout(
+                CONNECT_TIMEOUT,
+                Spirc::new(
+                    connect_config,
+                    session.clone(),
+                    credentials,
+                    player.clone(),
+                    mixer.clone(),
+                ),
+            ) => Some(connection),
+        };
         let (spirc, spirc_task) = match connection {
-            Ok(Ok(connected)) => connected,
+            Some(Ok(Ok(connected))) => connected,
             failed => {
                 session.shutdown();
                 let _ = tokio::fs::remove_file(pending_dir.join("credentials.json")).await;
-                if premium_missing(&session) {
+                if failed.is_some() && premium_missing(&session) {
                     return Err(SessionStartError::no_premium(nonempty_username(session.username())));
                 }
                 return Err(match failed {
-                    Err(_) => SessionStartError::transient("Spotify Connect hat nicht rechtzeitig geantwortet. Bitte die Anmeldung erneut versuchen."),
-                    Ok(Err(error)) => SessionStartError::from_connect(&error),
-                    Ok(Ok(_)) => unreachable!(),
+                    None => failure::CANCELLED.into(),
+                    Some(Err(_)) => SessionStartError::transient("Spotify Connect hat nicht rechtzeitig geantwortet. Bitte die Anmeldung erneut versuchen."),
+                    Some(Ok(Err(error))) => SessionStartError::from_connect(&error),
+                    Some(Ok(Ok(_))) => unreachable!(),
                 });
             }
         };
@@ -956,6 +919,7 @@ impl LibrespotService {
             credentials_present,
             username,
             message: message.map(str::to_string),
+            bound: crate::account_binding::is_bound(&self.shared.cache_dir),
         };
         *self.shared.status.write().await = status.clone();
         self.status_tx.send_replace(status);
@@ -1338,8 +1302,4 @@ fn open_cache(cache_dir: &Path) -> Result<Cache, ProviderError> {
         Some(AUDIO_CACHE_LIMIT_BYTES),
     )
     .map_err(|error| ProviderError::Internal(format!("Librespot-Cache ist ungültig: {error}")))
-}
-
-async fn request_access_token() -> Result<String, String> {
-    crate::oauth::request(SPOTIFY_DESKTOP_CLIENT_ID, OAUTH_REDIRECT_URI, OAUTH_SCOPES).await
 }

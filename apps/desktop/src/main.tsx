@@ -13,10 +13,12 @@ import { startPageHeartbeat } from "./features/problem-report/pageHeartbeat";
 import { trackCoverLaunches } from "./features/motion/coverFlight";
 import { suppressWebPageControls } from "./layouts/webPageControls";
 import { trackInputModality } from "./layouts/inputModality";
+import { appLanguage } from "./i18n/locale";
 import { applyThemeMode, readRememberedThemeMode } from "./themes/theme";
 import "./styles/index.css";
 
 performance.mark("luft:react-start");
+document.documentElement.lang = appLanguage();
 // The main window restores and saves the small persisted Home sections;
 // the mini player never shows them.
 if (!isMiniPlayerWindow()) {

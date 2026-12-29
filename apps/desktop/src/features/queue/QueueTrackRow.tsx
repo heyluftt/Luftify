@@ -5,6 +5,7 @@ import type { CSSProperties, MouseEvent, PointerEvent, Ref } from "react";
 
 import { AlbumArt } from "../../components/AlbumArt";
 import { ArtistLinks } from "../../components/entity/ArtistLinks";
+import { isInteractiveTarget, useRowDoubleClick } from "../../components/rowDoubleClick";
 import { t } from "../../i18n";
 import { isIncompleteQueueItem } from "./sanitizeQueue";
 
@@ -52,6 +53,7 @@ export function QueueTrackRow({
   const loading = isIncompleteQueueItem(item);
   const label = loading ? t("queue.loadingTrack") : item.title;
   const clickable = playOnRowClick && item.playable;
+  const doubleClick = useRowDoubleClick(!playOnRowClick && item.playable ? () => void onPlay(item.uri) : undefined);
 
   return (
     <div
@@ -70,8 +72,10 @@ export function QueueTrackRow({
       role="listitem"
       aria-busy={loading || undefined}
       title={clickable && !loading ? t("queue.playTrack", { title: item.title }) : undefined}
+      {...doubleClick}
       onClick={(event) => {
-        if (!clickable || isInteractiveTarget(event.target)) return;
+        doubleClick.onClick(event);
+        if (!clickable || event.detail > 1 || isInteractiveTarget(event.target)) return;
         void onPlay(item.uri);
       }}
       onContextMenu={(event) => {
@@ -87,7 +91,9 @@ export function QueueTrackRow({
           className="queue-track-play"
           aria-label={t("queue.playTrack", { title: label })}
           disabled={!item.playable}
-          onClick={() => void onPlay(item.uri)}
+          onClick={(event) => {
+            if (event.detail < 2) void onPlay(item.uri);
+          }}
         >
           <Play size={15} fill="currentColor" />
         </button>
@@ -174,9 +180,4 @@ export function QueueTrackRow({
       )}
     </div>
   );
-}
-
-function isInteractiveTarget(target: EventTarget | null): boolean {
-  return target instanceof Element
-    && Boolean(target.closest("button, a, input, [role='button'], [data-no-row-play]"));
 }

@@ -35,7 +35,8 @@ use crate::{TrackRef, MAX_DISPLAY_NAME, valid_avatar};
 /// 28: name effects (`nameEffect`), frames ember and volt.
 /// 29: display names are unique and rest 30 days after a change (`nameChangeAtMs`).
 /// 31: mehr Erfolge, neue Rahmen und Effekte
-pub const SOCIAL_PROTOCOL_VERSION: u32 = 31;
+/// 32: is a display name free (`/social/v1/name`), code `rateLimited`.
+pub const SOCIAL_PROTOCOL_VERSION: u32 = 32;
 /// A follower asks this often; the server forgets one after `LISTENER_TTL_MS` without asking.
 pub const LISTEN_ALONG_POLL_MS: u64 = 2_000;
 pub const LISTENER_TTL_MS: i64 = 10_000;
@@ -376,6 +377,16 @@ impl std::fmt::Debug for RoomProof {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("RoomProof").field("join_code", &self.join_code).finish_non_exhaustive()
     }
+}
+
+/// `available` is `None` when nobody could tell.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NameCheck {
+    #[serde(default)]
+    pub available: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

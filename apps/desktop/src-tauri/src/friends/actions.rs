@@ -1,7 +1,7 @@
 use super::{
     credentials::Credential,
     http,
-    service::{FriendsService, FriendsStatus, authenticated, is_connection_error},
+    service::{FriendsService, FriendsStatus, Session, authenticated, is_connection_error},
 };
 use luft_listen_together::{
     SocialAction, SocialProfile, SocialProfileInput, SocialRegistration, SocialSnapshot,
@@ -22,8 +22,11 @@ impl FriendsService {
             let credential = session.credential.as_ref().unwrap();
             self.runtime.store.save(credential).await?;
             session.credential_error = None;
-            match self.refresh(&mut session).await {
-                Ok(()) => return Ok(self.status()),
+            match self.reactivate(&mut session, profile.clone()).await {
+                Ok(refused) => {
+                    accepted(refused.as_deref())?;
+                    return Ok(self.status());
+                }
                 // The server no longer knows this profile (e.g. its database was
                 // replaced): register again below with the same private key.
                 Err(error) if error == "friends.error.unauthorized" => {
@@ -94,7 +97,10 @@ impl FriendsService {
         if registration.token != session.credential.as_ref().unwrap().token {
             return Err("friends.error.protocol".into());
         }
-        session.credential.as_mut().unwrap().profile_id = Some(registration.snapshot.me.id.clone());
+        let credential = session.credential.as_mut().unwrap();
+        credential.profile_id = Some(registration.snapshot.me.id.clone());
+        // belonged to the old profile
+        credential.recovery = None;
         if let Err(error) = self
             .runtime
             .store
@@ -106,8 +112,28 @@ impl FriendsService {
             return Err(error);
         }
         session.snapshot = Some(registration.snapshot);
+        // retry after a lost answer: may still carry the earlier name
+        let offered = self.offer_profile(&mut session, profile).await;
+        let kept = self
+            .adopt_profile(&session.snapshot.as_ref().unwrap().me)
+            .await;
         self.publish(&session, true, None);
+        accepted(offered?.as_deref())?;
+        kept?;
         Ok(self.status())
+    }
+
+    async fn reactivate(
+        &self,
+        session: &mut Session,
+        profile: SocialProfileInput,
+    ) -> Result<Option<String>, String> {
+        self.load_snapshot(session).await?;
+        let refused = self.offer_profile(session, profile).await?;
+        self.adopt_profile(&session.snapshot.as_ref().unwrap().me)
+            .await?;
+        self.refresh(session).await?;
+        Ok(refused)
     }
 
     pub async fn search(&self, query: String) -> Result<Vec<SocialProfile>, String> {
@@ -145,7 +171,8 @@ impl FriendsService {
     ) -> Result<FriendsStatus, String> {
         let mut session = self.runtime.session.lock().await;
         let (endpoint, credential) = authenticated(&session)?;
-        let result = http::request(
+        let renaming = matches!(action, SocialAction::UpdateProfile { .. });
+        let result: Result<SocialSnapshot, String> = http::request(
             &self.runtime.client,
             endpoint,
             Method::POST,
@@ -157,8 +184,12 @@ impl FriendsService {
         .await;
         match result {
             Ok(snapshot) => {
+                let refused = snapshot.name_refused.clone();
+                let kept = if renaming { self.adopt_profile(&snapshot.me).await } else { Ok(()) };
                 session.snapshot = Some(snapshot);
                 self.publish(&session, true, None);
+                kept?;
+                accepted(refused.as_deref())?;
                 Ok(self.status())
             }
             Err(error) => {
@@ -169,5 +200,13 @@ impl FriendsService {
                 Err(error)
             }
         }
+    }
+}
+
+fn accepted(refused: Option<&str>) -> Result<(), String> {
+    match refused {
+        None => Ok(()),
+        Some("nameLocked") => Err("friends.error.nameLocked".into()),
+        Some(_) => Err("friends.error.nameTaken".into()),
     }
 }

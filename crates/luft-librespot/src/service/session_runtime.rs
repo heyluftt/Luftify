@@ -9,8 +9,10 @@ const MAX_AUTOMATIC_RECOVERIES: u64 = 3;
 pub(super) struct SessionRecoverySnapshot {
     resume: bool,
     track_uri: Option<String>,
+    /// clicked but never heard
+    unheard: Option<MediaItem>,
     context_uri: Option<String>,
-    pub(super) position_ms: u64,
+    position_ms: u64,
     /// `output_sink::heard_ms` at capture: the old player plays on from its
     /// buffer while the session reconnects, so the restore adds what was heard.
     heard_ms: u64,
@@ -87,7 +89,7 @@ impl LibrespotService {
         );
 
         self.shutdown_session_keep_playback().await;
-        self.freeze_interrupted_playback(recovery.position_ms).await;
+        self.freeze_interrupted_playback(&recovery).await;
         {
             let mut snapshot = self.shared.playback.write().await;
             // Shutdown advances the intent once. Do not replace a newer request.
@@ -211,24 +213,40 @@ impl LibrespotService {
 
     pub(super) async fn capture_session_recovery(&self) -> SessionRecoverySnapshot {
         let snapshot = self.shared.playback.read().await;
+        let unheard = snapshot
+            .expected_track_uri
+            .as_ref()
+            .and_then(|_| effective_cursor_item(&snapshot));
+        let (position_ms, duration_ms) = match &unheard {
+            Some(item) => (
+                snapshot.pending_seek.as_ref().map_or(0, |seek| seek.position_ms),
+                item.duration_ms.unwrap_or(0),
+            ),
+            None => (interpolated_position(&snapshot), snapshot.duration_ms),
+        };
         SessionRecoverySnapshot {
             resume: snapshot.is_playing || recovery_load::still_wants_playback(&snapshot),
-            track_uri: snapshot.current_item.as_ref().map(|item| item.uri.clone()),
+            track_uri: effective_cursor_uri(&snapshot),
+            unheard,
             context_uri: snapshot.context_uri.clone(),
-            position_ms: interpolated_position(&snapshot),
+            position_ms,
             heard_ms: crate::output_sink::heard_ms(),
-            duration_ms: snapshot.duration_ms,
+            duration_ms,
             volume: snapshot.volume,
             is_muted: snapshot.is_muted,
             load_intent: snapshot.load_intent_epoch,
         }
     }
 
-    pub(super) async fn freeze_interrupted_playback(&self, position_ms: u64) {
+    pub(super) async fn freeze_interrupted_playback(&self, recovery: &SessionRecoverySnapshot) {
         let mut snapshot = self.shared.playback.write().await;
+        if let Some(item) = &recovery.unheard {
+            snapshot.current_item = Some(item.clone());
+            snapshot.duration_ms = recovery.duration_ms;
+        }
         snapshot.is_playing = false;
         snapshot.audio_started = false;
-        snapshot.position_ms = position_ms;
+        snapshot.position_ms = recovery.position_ms;
         snapshot.position_updated_at = Instant::now();
         snapshot.pending_seek = None;
     }
@@ -271,7 +289,11 @@ impl LibrespotService {
 
         // Where the listener really is: the frozen position plus what the old
         // player still played from its buffer (it went on up to 5 s).
-        let played_on = resume_offset(recovery.heard_ms, crate::output_sink::heard_ms());
+        let played_on = if recovery.unheard.is_some() {
+            0
+        } else {
+            resume_offset(recovery.heard_ms, crate::output_sink::heard_ms())
+        };
         let position_ms = resume_position(recovery.position_ms, played_on, recovery.duration_ms);
         let intent = match expected_intent {
             Some(intent) => intent,
@@ -354,6 +376,43 @@ fn recovery_delay(attempt: u64) -> Duration {
 #[cfg(test)]
 mod resume_tests {
     use super::*;
+
+    const HEARD: &str = "spotify:track:6UnwGr16MHIQGv504JkbUG";
+    const CLICKED: &str = "spotify:track:3q3FAdTIqTixiMyM4O0pKv";
+
+    #[tokio::test]
+    async fn a_click_on_a_dead_session_survives_the_reconnect() {
+        let service = LibrespotService::new(PathBuf::from("missing-recovery-click-test-cache"));
+        {
+            let mut snapshot = service.shared.playback.write().await;
+            snapshot.current_item = Some(loading_item(HEARD));
+            snapshot.position_ms = 90_000;
+            begin_expected_track(&mut snapshot, CLICKED);
+        }
+        let recovery = service.capture_session_recovery().await;
+        assert!(recovery.resume);
+        assert_eq!(recovery.track_uri.as_deref(), Some(CLICKED));
+        assert_eq!(recovery.position_ms, 0);
+
+        service.shutdown_session_keep_playback().await;
+        service.freeze_interrupted_playback(&recovery).await;
+        let snapshot = service.shared.playback.read().await;
+        assert_eq!(snapshot.current_item.as_ref().map(|item| item.uri.as_str()), Some(CLICKED));
+    }
+
+    #[tokio::test]
+    async fn a_heard_song_keeps_its_place() {
+        let service = LibrespotService::new(PathBuf::from("missing-recovery-heard-test-cache"));
+        {
+            let mut snapshot = service.shared.playback.write().await;
+            snapshot.current_item = Some(loading_item(HEARD));
+            snapshot.position_ms = 90_000;
+        }
+        let recovery = service.capture_session_recovery().await;
+        assert_eq!(recovery.track_uri.as_deref(), Some(HEARD));
+        assert_eq!(recovery.position_ms, 90_000);
+        assert!(recovery.unheard.is_none());
+    }
 
     #[test]
     fn resumes_after_what_the_old_player_still_played() {

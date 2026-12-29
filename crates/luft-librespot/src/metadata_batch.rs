@@ -26,42 +26,50 @@ use librespot::{
 use luft_core::MediaItem;
 use protobuf::{EnumOrUnknown, Message};
 use tokio::task::JoinSet;
-use tracing::{debug, info};
+use tracing::{info, warn};
 
-use crate::metadata::{is_placeholder_title, item_from_track, load_metadata_resilient};
+use crate::{
+    metadata::{is_placeholder_title, item_from_track, load_metadata_resilient},
+    request_budget::background_turn,
+};
 
 /// Songs per request; the Spotify clients send batches of this size.
 const BATCH: usize = 100;
 /// Two batches at once: a large playlist is quick without flooding Spotify.
 const BATCH_PARALLEL: usize = 2;
 const BATCH_TIMEOUT: Duration = Duration::from_secs(12);
+const RETRY_TIMEOUT: Duration = Duration::from_secs(8);
+const RETRY_PAUSE: Duration = Duration::from_millis(1_200);
 /// Songs remembered for the session (about 15–20 MB at most). When full,
 /// known songs stay and new ones are simply looked up again.
 const KNOWN_MAX: usize = 30_000;
 /// Single lookups for what batches left out, a few at a time.
 const SINGLE_PARALLEL: usize = 8;
 const SINGLE_TIMEOUT: Duration = Duration::from_secs(6);
+const SINGLE_SONGS_MAX: usize = 8;
 
 /// How long a song without an answer rests before it is asked again.
 const UNANSWERED_REST: Duration = Duration::from_secs(30 * 60);
+// nur im Paket gefehlt, einzeln noch nicht gefragt
+const SHORT_REST: Duration = Duration::from_secs(3 * 60);
 const UNANSWERED_MAX: usize = 10_000;
 
 static KNOWN: LazyLock<Mutex<HashMap<String, MediaItem>>> = LazyLock::new(Mutex::default);
 static UNANSWERED: LazyLock<Mutex<HashMap<String, Instant>>> = LazyLock::new(Mutex::default);
 
 fn resting(uri: &str) -> bool {
-    UNANSWERED.lock().ok().and_then(|map| map.get(uri).copied()).is_some_and(|since| since.elapsed() < UNANSWERED_REST)
+    UNANSWERED.lock().ok().and_then(|map| map.get(uri).copied()).is_some_and(|until| Instant::now() < until)
 }
 
-fn rest(uris: &[String]) {
+fn rest(uris: &[String], length: Duration) {
     let Ok(mut map) = UNANSWERED.lock() else { return };
-    if map.len() + uris.len() > UNANSWERED_MAX {
-        map.retain(|_, since| since.elapsed() < UNANSWERED_REST);
-    }
     let now = Instant::now();
+    if map.len() + uris.len() > UNANSWERED_MAX {
+        map.retain(|_, until| now < *until);
+    }
     for uri in uris {
         if map.len() >= UNANSWERED_MAX { break; }
-        map.insert(uri.clone(), now);
+        map.insert(uri.clone(), now + length);
     }
 }
 
@@ -137,6 +145,14 @@ pub(crate) async fn entities(session: &Session, kind: ExtensionKind, uris: &[Str
 }
 
 async fn raw_batch(session: &Session, kind: ExtensionKind, uris: &[String]) -> Option<Vec<(String, Vec<u8>)>> {
+    let response = ask(session, kind, uris).await?;
+    Some(response.extended_metadata.iter()
+        .flat_map(|array| array.extension_data.iter())
+        .filter_map(|entry| Some((entry.entity_uri.clone(), entry.extension_data.as_ref()?.value.clone())))
+        .collect())
+}
+
+async fn ask(session: &Session, kind: ExtensionKind, uris: &[String]) -> Option<BatchedExtensionResponse> {
     let request = BatchedEntityRequest {
         entity_request: uris.iter().map(|uri| EntityRequest {
             entity_uri: uri.clone(),
@@ -145,17 +161,39 @@ async fn raw_batch(session: &Session, kind: ExtensionKind, uris: &[String]) -> O
         }).collect(),
         ..Default::default()
     };
-    let response = tokio::time::timeout(BATCH_TIMEOUT, session.spclient().get_extended_metadata(request)).await.ok()?.ok()?;
-    Some(response.extended_metadata.iter()
-        .flat_map(|array| array.extension_data.iter())
-        .filter_map(|entry| Some((entry.entity_uri.clone(), entry.extension_data.as_ref()?.value.clone())))
-        .collect())
+    for (attempt, limit) in [BATCH_TIMEOUT, RETRY_TIMEOUT].into_iter().enumerate() {
+        if attempt > 0 {
+            tokio::time::sleep(RETRY_PAUSE).await;
+        }
+        background_turn().await;
+        let started = Instant::now();
+        let error = match tokio::time::timeout(limit, session.spclient().get_extended_metadata(request.clone())).await {
+            Ok(Ok(response)) => return Some(response),
+            Ok(Err(error)) => error.to_string(),
+            Err(_) => "timed out".to_string(),
+        };
+        warn!(
+            adapter = "librespot",
+            phase = "metadata-batch",
+            error = %error,
+            attempt = attempt + 1,
+            entries = uris.len(),
+            elapsed_ms = started.elapsed().as_millis(),
+            "metadata batch was not answered"
+        );
+    }
+    None
 }
 
 /// Details for the given songs in their order; songs nobody could answer are left out.
 pub(crate) async fn tracks_in_order(session: &Session, uris: &[String]) -> Vec<MediaItem> {
     let found = tracks(session, uris).await;
     uris.iter().filter_map(|uri| found.get(uri).cloned()).collect()
+}
+
+// no answer at all, worth asking later
+pub(crate) fn went_unanswered(asked: &[String], found: &[MediaItem]) -> bool {
+    asked.iter().any(|uri| is_track(uri) && !resting(uri) && !found.iter().any(|item| &item.uri == uri))
 }
 
 /// Details for the given songs, keyed by URI: remembered first, then batches, then one by one.
@@ -177,16 +215,20 @@ pub(crate) async fn tracks(session: &Session, uris: &[String]) -> HashMap<String
     if missing.is_empty() {
         return found;
     }
-    let (batched, answered) = load_batches(session, missing.iter().filter(|uri| is_track(uri)).cloned().collect()).await;
+    let (songs, others): (Vec<String>, Vec<String>) = missing.into_iter().partition(|uri| is_track(uri));
+    let (batched, answered) = load_batches(session, songs.clone()).await;
     remember(batched.values());
     found.extend(batched);
-    let leftovers: Vec<String> = missing.into_iter().filter(|uri| !found.contains_key(uri)).collect();
-    let singles = load_singles(session, leftovers.clone()).await;
+    let mut leftovers: Vec<String> = songs.into_iter().filter(|uri| !found.contains_key(uri)).collect();
+    let later = leftovers.split_off(leftovers.len().min(SINGLE_SONGS_MAX));
+    let alone = leftovers.iter().chain(&others).filter(|uri| !uri.starts_with("spotify:local:")).cloned().collect();
+    let singles = load_singles(session, alone).await;
     remember(singles.values());
     // Only when Spotify did answer: a lost connection must not mark songs as missing.
     if answered {
-        let unanswered: Vec<String> = leftovers.into_iter().filter(|uri| is_track(uri) && !singles.contains_key(uri)).collect();
-        rest(&unanswered);
+        leftovers.retain(|uri| !singles.contains_key(uri));
+        rest(&leftovers, UNANSWERED_REST);
+        rest(&later, SHORT_REST);
     }
     found.extend(singles);
     found
@@ -233,8 +275,8 @@ async fn load_batches(session: &Session, uris: Vec<String>) -> (HashMap<String, 
         let Some(done) = running.join_next().await else { break };
         match done {
             Ok(Some(items)) => found.extend(items),
-            // A refused batch means the others would be refused too: the single lookups take over.
-            _ => { answered = false; running.abort_all(); break; }
+            // refused twice, let the running one finish
+            _ => { answered = false; chunks = Vec::new().into_iter(); }
         }
     }
     info!(adapter = "librespot", phase = "metadata-batch", asked, answered = found.len(), "song details loaded in batches");
@@ -242,25 +284,7 @@ async fn load_batches(session: &Session, uris: Vec<String>) -> (HashMap<String, 
 }
 
 async fn load_batch(session: &Session, uris: &[String]) -> Option<Vec<(String, MediaItem)>> {
-    let request = BatchedEntityRequest {
-        entity_request: uris.iter().map(|uri| EntityRequest {
-            entity_uri: uri.clone(),
-            query: vec![ExtensionQuery { extension_kind: EnumOrUnknown::new(ExtensionKind::TRACK_V4), ..Default::default() }],
-            ..Default::default()
-        }).collect(),
-        ..Default::default()
-    };
-    match tokio::time::timeout(BATCH_TIMEOUT, session.spclient().get_extended_metadata(request)).await {
-        Ok(Ok(response)) => Some(read_tracks(&response)),
-        Ok(Err(error)) => {
-            debug!(adapter = "librespot", error = %error, songs = uris.len(), "song batch was not answered");
-            None
-        }
-        Err(_) => {
-            debug!(adapter = "librespot", songs = uris.len(), "song batch timed out");
-            None
-        }
-    }
+    ask(session, ExtensionKind::TRACK_V4, uris).await.map(|response| read_tracks(&response))
 }
 
 fn read_tracks(response: &BatchedExtensionResponse) -> Vec<(String, MediaItem)> {
@@ -284,6 +308,7 @@ async fn load_singles(session: &Session, uris: Vec<String>) -> HashMap<String, M
         while running.len() < SINGLE_PARALLEL && let Some(uri) = pending.next() {
             let session = session.clone();
             running.spawn(async move {
+                background_turn().await;
                 let item = tokio::time::timeout(SINGLE_TIMEOUT, load_metadata_resilient(&session, &uri, 2)).await.ok().flatten();
                 (uri, item)
             });
@@ -342,8 +367,13 @@ mod tests {
     fn songs_without_an_answer_rest() {
         let uri = "spotify:track:aaaaaaaaaaaaaaaaaaaaa3".to_string();
         assert!(!resting(&uri));
-        rest(std::slice::from_ref(&uri));
+        assert!(went_unanswered(std::slice::from_ref(&uri), &[]));
+        assert!(!went_unanswered(std::slice::from_ref(&uri), &[item(&uri, "Da")]));
+        rest(std::slice::from_ref(&uri), UNANSWERED_REST);
         assert!(resting(&uri));
+        assert!(!went_unanswered(std::slice::from_ref(&uri), &[]));
+        rest(std::slice::from_ref(&uri), Duration::ZERO);
+        assert!(!resting(&uri));
     }
 
     #[test]

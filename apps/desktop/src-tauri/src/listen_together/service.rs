@@ -34,6 +34,7 @@ const PUBLISH_HEARTBEAT: Duration = Duration::from_secs(2);
 /// Waits between reconnect attempts: 1, 2, 4, 8, then every 15 s.
 const RECONNECT_STEPS_S: [u64; 5] = [1, 2, 4, 8, 15];
 const SEEK_COOLDOWN: Duration = Duration::from_secs(2);
+const PLAY_RETRY: Duration = Duration::from_secs(5);
 const TRACK_WAIT_ATTEMPTS: u32 = 12;
 const TRACK_WAIT_STEP: Duration = Duration::from_millis(120);
 

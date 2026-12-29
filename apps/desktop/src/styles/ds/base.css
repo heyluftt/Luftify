@@ -71,6 +71,11 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* swapping play/pause mid-press would eat the click */
+button svg {
+  pointer-events: none;
+}
+
 button:disabled {
   cursor: default;
   opacity: .42;

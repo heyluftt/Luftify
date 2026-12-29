@@ -1,3 +1,15 @@
+# 0.1.55
+
+- Songs per Doppelklick starten
+- Klicks auf Play gehen nicht mehr verloren
+- Start für neue Nutzer komplett neu
+- Anmeldung abbrechen, Link kopieren, klare Fehler
+- Playlists laden vollständig vor
+- Songs starten schneller, Songwechsel hängt nicht mehr
+- Hinweis, wenn ein Song nicht startet
+- Kopfhörer umstecken: Musik läuft auf dem neuen Gerät weiter
+- Lieblingssongs auf der Startseite
+
 # 0.1.54
 
 - Weniger Last beim Spielen: Animationen ruhen, solange ein Spiel im Vollbild läuft

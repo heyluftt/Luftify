@@ -195,14 +195,7 @@ impl FriendsService {
         }
         let mut status = FriendsStatus {
             server_url: session.server_url.clone(),
-            connection: if online {
-                "online"
-            } else if session.credential.is_some() || session.credential_error.is_some() {
-                "offline"
-            } else {
-                "inactive"
-            }
-            .into(),
+            connection: connection(online, session).into(),
             snapshot,
             error,
             listen_along: self.runtime.status.borrow().listen_along.clone(),
@@ -216,6 +209,20 @@ impl FriendsService {
             true
         });
         if changed { let _ = self.runtime.app.emit("friends://status", self.status()); }
+    }
+}
+
+fn connection(online: bool, session: &Session) -> &'static str {
+    let profile = session
+        .credential
+        .as_ref()
+        .is_some_and(|credential| credential.profile_id.is_some());
+    if online {
+        "online"
+    } else if profile || session.credential_error.is_some() {
+        "offline"
+    } else {
+        "inactive"
     }
 }
 
@@ -243,4 +250,32 @@ pub(super) fn is_connection_error(error: &str) -> bool {
             | "friends.error.unauthorized"
             | "friends.error.serverUpdateRequired"
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_key_without_a_profile_stays_inactive() {
+        let mut session = Session {
+            server_url: String::new(),
+            endpoint: None,
+            credential: Some(Credential {
+                endpoint: String::new(),
+                profile_id: None,
+                token: "a".repeat(64),
+                recovery: None,
+            }),
+            snapshot: None,
+            credential_error: None,
+        };
+        assert_eq!(connection(false, &session), "inactive");
+        session.credential_error = Some("friends.error.credentialsUnavailable".into());
+        assert_eq!(connection(false, &session), "offline");
+        session.credential_error = None;
+        session.credential.as_mut().unwrap().profile_id = Some("one".into());
+        assert_eq!(connection(false, &session), "offline");
+        assert_eq!(connection(true, &session), "online");
+    }
 }

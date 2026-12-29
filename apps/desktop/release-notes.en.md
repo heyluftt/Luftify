@@ -1,3 +1,15 @@
+# 0.1.55
+
+- Double-click a song to play it
+- Clicks on play no longer get lost
+- Completely new start for new users
+- Cancel sign-in, copy the link, clear errors
+- Playlists preload completely
+- Songs start faster, song changes no longer hang
+- Notice when a song does not start
+- Switch headphones: music continues on the new device
+- Liked songs on the home page
+
 # 0.1.54
 
 - Lighter while gaming: animations rest while a fullscreen game runs

@@ -21,7 +21,7 @@ use std::{
 use crate::decoder::PassthroughDecoder;
 use crate::{
     audio::{AudioDecrypt, AudioFetchParams, AudioFile, StreamLoaderController},
-    audio_backend::Sink,
+    audio_backend::{Sink, SinkError},
     config::{Bitrate, NormalisationMethod, NormalisationType, PlayerConfig},
     convert::Converter,
     core::{Error, FileId, Session, SpotifyId, SpotifyUri, audio_key::AudioKey, error::ErrorKind, util::SeqGenerator},
@@ -34,7 +34,7 @@ use futures_util::{
     FutureExt, StreamExt, future, future::FusedFuture,
     stream::futures_unordered::FuturesUnordered,
 };
-use librespot_metadata::{audio::UniqueFields, track::Tracks};
+use librespot_metadata::{MetadataError, audio::UniqueFields, track::Tracks};
 
 use symphonia::core::io::MediaSource;
 use symphonia::core::probe::Hint;
@@ -198,14 +198,26 @@ pub enum PlayerEvent {
         track_id: SpotifyUri,
     },
     // The player was unable to load the requested track.
+    // Luftify: transient = no answer, song may be fine
     Unavailable {
         play_request_id: u64,
+        track_id: SpotifyUri,
+        transient: bool,
+    },
+    // Luftify: preload failed, retry later
+    PreloadDeferred {
         track_id: SpotifyUri,
     },
     // Luftify: key service failures must not advance Spirc's queue.
     AudioKeyFailed {
         play_request_id: u64,
         track_id: SpotifyUri,
+    },
+    // Luftify: no audio device, the song waits paused
+    OutputUnavailable {
+        play_request_id: u64,
+        track_id: SpotifyUri,
+        position_ms: u32,
     },
     // The mixer volume was set to a new level.
     VolumeChanged {
@@ -272,6 +284,9 @@ impl PlayerEvent {
                 play_request_id, ..
             }
             | AudioKeyFailed {
+                play_request_id, ..
+            }
+            | OutputUnavailable {
                 play_request_id, ..
             }
             | Playing {
@@ -689,9 +704,10 @@ struct PlayerLoadedTrackData {
 
 // Luftify: preserve key failures across the loader thread boundary.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum LoadFailure {
+pub(crate) enum LoadFailure {
     Unavailable,
-    AudioKey,
+    Network,
+    AudioKey { refused: bool },
 }
 
 enum PlayerPreload {
@@ -714,6 +730,8 @@ enum PlayerState {
         track_id: SpotifyUri,
         play_request_id: u64,
         start_playback: bool,
+        /// Luftify: taken over from a preload
+        adopted: bool,
         loader: Pin<Box<dyn FusedFuture<Output = Result<PlayerLoadedTrackData, LoadFailure>> + Send>>,
     },
     Paused {
@@ -926,6 +944,9 @@ const LIMIT_RETRIES: usize = 2;
 const LOAD_ATTEMPTS: usize = 3;
 /// Pause before the second and third attempt.
 const RETRY_PAUSE: [Duration; 2] = [Duration::from_millis(400), Duration::from_millis(1200)];
+const ITEM_TIMEOUT: Duration = Duration::from_secs(6);
+// cdn has 10 s per address itself
+const FILE_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// Luftify: a short hiccup worth another try; a refusal is not.
 fn transient_file_error(error: &Error) -> bool {
@@ -940,10 +961,43 @@ fn transient_key_error(error: &Error) -> bool {
     matches!(error.kind, ErrorKind::Aborted | ErrorKind::DeadlineExceeded)
 }
 
-async fn open_file_with_retry(session: &Session, file_id: FileId, bytes_per_second: usize) -> Result<AudioFile, Error> {
+/// Luftify: filtered songs also say unavailable, but for good
+fn transient_item_error(error: &Error) -> bool {
+    !error.error.is::<MetadataError>()
+        && (transient_file_error(error)
+            || matches!(error.kind, ErrorKind::Unknown | ErrorKind::DataLoss | ErrorKind::Cancelled))
+}
+
+/// Luftify: retries like file and key
+async fn audio_item_with_retry(session: &Session, uri: SpotifyUri) -> Result<AudioItem, LoadFailure> {
     let mut attempt = 1;
     loop {
-        match AudioFile::open(session, file_id, bytes_per_second).await {
+        let error = match tokio::time::timeout(ITEM_TIMEOUT, AudioItem::get_file(session, uri.clone())).await {
+            Ok(Ok(item)) => return Ok(item),
+            Ok(Err(error)) => error,
+            Err(_) => Error::deadline_exceeded("song details timed out"),
+        };
+        if !transient_item_error(&error) {
+            error!("Unable to load audio item: {error:?}");
+            return Err(LoadFailure::Unavailable);
+        }
+        if attempt == LOAD_ATTEMPTS {
+            error!("luft-patch: no song details after {attempt} attempts: {error}");
+            return Err(LoadFailure::Network);
+        }
+        warn!("luft-patch: song details attempt {attempt} failed, retrying: {error}");
+        tokio::time::sleep(RETRY_PAUSE[attempt - 1]).await;
+        attempt += 1;
+    }
+}
+
+pub(crate) async fn open_file_with_retry(session: &Session, file_id: FileId, bytes_per_second: usize) -> Result<AudioFile, Error> {
+    let mut attempt = 1;
+    loop {
+        let opened = tokio::time::timeout(FILE_TIMEOUT, AudioFile::open(session, file_id, bytes_per_second))
+            .await
+            .unwrap_or_else(|_| Err(Error::deadline_exceeded("audio file timed out")));
+        match opened {
             Ok(file) => return Ok(file),
             Err(e) if attempt < LOAD_ATTEMPTS && transient_file_error(&e) => {
                 warn!("luft-patch: audio file attempt {attempt} failed, retrying: {e}");
@@ -1019,62 +1073,108 @@ struct PlayerTrackLoader {
     config: PlayerConfig,
     local_file_lookup: Arc<LocalFileLookup>,
     audio_key_failed: AtomicBool,
+    audio_key_refused: AtomicBool,
+    network_failed: AtomicBool,
     /// Luftify: whether this loads a song to play or the next one ahead.
     key_purpose: KeyPurpose,
 }
 
-impl PlayerTrackLoader {
-    async fn find_available_alternative(&self, audio_item: AudioItem) -> Option<AudioItem> {
-        if let Err(e) = audio_item.availability {
-            error!("Track is unavailable: {e}");
-            None
-        } else if !audio_item.files.is_empty() {
-            Some(audio_item)
-        } else if let Some(alternatives) = audio_item.alternatives {
-            let Tracks(alternatives_vec) = alternatives; // required to make `into_iter` able to move
+/// Luftify: free functions, shared with `warm.rs`.
+async fn find_available_alternative(session: &Session, audio_item: AudioItem) -> Result<AudioItem, LoadFailure> {
+    if let Err(e) = audio_item.availability {
+        error!("Track is unavailable: {e}");
+        Err(LoadFailure::Unavailable)
+    } else if !audio_item.files.is_empty() {
+        Ok(audio_item)
+    } else if let Some(alternatives) = audio_item.alternatives {
+        let Tracks(alternatives_vec) = alternatives; // required to make `into_iter` able to move
 
-            let alternatives: FuturesUnordered<_> = alternatives_vec
-                .into_iter()
-                .map(|alt_id| AudioItem::get_file(&self.session, alt_id))
-                .collect();
+        let mut alternatives: FuturesUnordered<_> = alternatives_vec
+            .into_iter()
+            .map(|alt_id| audio_item_with_retry(session, alt_id))
+            .collect();
 
-            alternatives
-                .filter_map(|x| future::ready(x.ok()))
-                .filter(|x| future::ready(x.availability.is_ok()))
-                .next()
-                .await
-        } else {
-            error!("Track should be available, but no alternatives found.");
-            None
+        let mut failure = LoadFailure::Unavailable;
+        while let Some(alternative) = alternatives.next().await {
+            match alternative {
+                Ok(item) if item.availability.is_ok() => return Ok(item),
+                Ok(_) => (),
+                Err(LoadFailure::Network) => failure = LoadFailure::Network,
+                Err(_) => (),
+            }
         }
+        Err(failure)
+    } else {
+        error!("Track should be available, but no alternatives found.");
+        Err(LoadFailure::Unavailable)
     }
+}
 
-    fn stream_data_rate(&self, format: AudioFileFormat) -> Option<usize> {
-        let kbps = match format {
-            AudioFileFormat::OGG_VORBIS_96 => 12.,
-            AudioFileFormat::OGG_VORBIS_160 => 20.,
-            AudioFileFormat::OGG_VORBIS_320 => 40.,
-            AudioFileFormat::MP3_256 => 32.,
-            AudioFileFormat::MP3_320 => 40.,
-            AudioFileFormat::MP3_160 => 20.,
-            AudioFileFormat::MP3_96 => 12.,
-            AudioFileFormat::MP3_160_ENC => 20.,
-            AudioFileFormat::AAC_24 => 3.,
-            AudioFileFormat::AAC_48 => 6.,
-            AudioFileFormat::AAC_160 => 20.,
-            AudioFileFormat::AAC_320 => 40.,
-            AudioFileFormat::MP4_128 => 16.,
-            AudioFileFormat::OTHER5 => 40.,
-            AudioFileFormat::FLAC_FLAC => 112., // assume 900 kbit/s on average
-            AudioFileFormat::XHE_AAC_12 => 1.5,
-            AudioFileFormat::XHE_AAC_16 => 2.,
-            AudioFileFormat::XHE_AAC_24 => 3.,
-            AudioFileFormat::FLAC_FLAC_24BIT => 3.,
-        };
-        let data_rate: f32 = kbps * 1024.;
-        Some(data_rate.ceil() as usize)
-    }
+pub(crate) async fn playable_item(session: &Session, uri: SpotifyUri) -> Result<AudioItem, LoadFailure> {
+    find_available_alternative(session, audio_item_with_retry(session, uri).await?).await
+}
 
+pub(crate) fn pick_file(files: &AudioFiles, bitrate: Bitrate) -> Option<(AudioFileFormat, FileId)> {
+    // (Most) podcasts seem to support only 96 kbps Ogg Vorbis, so fall back to it
+    let formats = match bitrate {
+        Bitrate::Bitrate96 => [
+            AudioFileFormat::OGG_VORBIS_96,
+            AudioFileFormat::MP3_96,
+            AudioFileFormat::OGG_VORBIS_160,
+            AudioFileFormat::MP3_160,
+            AudioFileFormat::MP3_256,
+            AudioFileFormat::OGG_VORBIS_320,
+            AudioFileFormat::MP3_320,
+        ],
+        Bitrate::Bitrate160 => [
+            AudioFileFormat::OGG_VORBIS_160,
+            AudioFileFormat::MP3_160,
+            AudioFileFormat::OGG_VORBIS_96,
+            AudioFileFormat::MP3_96,
+            AudioFileFormat::MP3_256,
+            AudioFileFormat::OGG_VORBIS_320,
+            AudioFileFormat::MP3_320,
+        ],
+        Bitrate::Bitrate320 => [
+            AudioFileFormat::OGG_VORBIS_320,
+            AudioFileFormat::MP3_320,
+            AudioFileFormat::MP3_256,
+            AudioFileFormat::OGG_VORBIS_160,
+            AudioFileFormat::MP3_160,
+            AudioFileFormat::OGG_VORBIS_96,
+            AudioFileFormat::MP3_96,
+        ],
+    };
+    formats.iter().find_map(|format| files.get(format).map(|file_id| (*format, *file_id)))
+}
+
+pub(crate) fn stream_data_rate(format: AudioFileFormat) -> Option<usize> {
+    let kbps = match format {
+        AudioFileFormat::OGG_VORBIS_96 => 12.,
+        AudioFileFormat::OGG_VORBIS_160 => 20.,
+        AudioFileFormat::OGG_VORBIS_320 => 40.,
+        AudioFileFormat::MP3_256 => 32.,
+        AudioFileFormat::MP3_320 => 40.,
+        AudioFileFormat::MP3_160 => 20.,
+        AudioFileFormat::MP3_96 => 12.,
+        AudioFileFormat::MP3_160_ENC => 20.,
+        AudioFileFormat::AAC_24 => 3.,
+        AudioFileFormat::AAC_48 => 6.,
+        AudioFileFormat::AAC_160 => 20.,
+        AudioFileFormat::AAC_320 => 40.,
+        AudioFileFormat::MP4_128 => 16.,
+        AudioFileFormat::OTHER5 => 40.,
+        AudioFileFormat::FLAC_FLAC => 112., // assume 900 kbit/s on average
+        AudioFileFormat::XHE_AAC_12 => 1.5,
+        AudioFileFormat::XHE_AAC_16 => 2.,
+        AudioFileFormat::XHE_AAC_24 => 3.,
+        AudioFileFormat::FLAC_FLAC_24BIT => 3.,
+    };
+    let data_rate: f32 = kbps * 1024.;
+    Some(data_rate.ceil() as usize)
+}
+
+impl PlayerTrackLoader {
     async fn load_track(
         &self,
         track_uri: SpotifyUri,
@@ -1107,19 +1207,14 @@ impl PlayerTrackLoader {
         // Luftify: catalog songs are always encrypted; only episodes may come without a key.
         let is_episode = matches!(track_uri, SpotifyUri::Episode { .. });
 
-        let audio_item = match AudioItem::get_file(&self.session, track_uri).await {
-            Ok(audio) => match self.find_available_alternative(audio).await {
-                Some(audio) => audio,
-                None => {
-                    warn!(
-                        "spotify:track:<{}> is not available",
-                        track_id.to_base62().unwrap_or_default()
-                    );
-                    return None;
-                }
-            },
-            Err(e) => {
-                error!("Unable to load audio item: {e:?}");
+        let audio_item = match playable_item(&self.session, track_uri).await {
+            Ok(audio) => audio,
+            Err(failure) => {
+                self.network_failed.store(failure == LoadFailure::Network, Ordering::Relaxed);
+                warn!(
+                    "spotify:track:<{}> is not available",
+                    track_id.to_base62().unwrap_or_default()
+                );
                 return None;
             }
         };
@@ -1129,55 +1224,15 @@ impl PlayerTrackLoader {
             audio_item.name, audio_item.uri
         );
 
-        // (Most) podcasts seem to support only 96 kbps Ogg Vorbis, so fall back to it
-        let formats = match self.config.bitrate {
-            Bitrate::Bitrate96 => [
-                AudioFileFormat::OGG_VORBIS_96,
-                AudioFileFormat::MP3_96,
-                AudioFileFormat::OGG_VORBIS_160,
-                AudioFileFormat::MP3_160,
-                AudioFileFormat::MP3_256,
-                AudioFileFormat::OGG_VORBIS_320,
-                AudioFileFormat::MP3_320,
-            ],
-            Bitrate::Bitrate160 => [
-                AudioFileFormat::OGG_VORBIS_160,
-                AudioFileFormat::MP3_160,
-                AudioFileFormat::OGG_VORBIS_96,
-                AudioFileFormat::MP3_96,
-                AudioFileFormat::MP3_256,
-                AudioFileFormat::OGG_VORBIS_320,
-                AudioFileFormat::MP3_320,
-            ],
-            Bitrate::Bitrate320 => [
-                AudioFileFormat::OGG_VORBIS_320,
-                AudioFileFormat::MP3_320,
-                AudioFileFormat::MP3_256,
-                AudioFileFormat::OGG_VORBIS_160,
-                AudioFileFormat::MP3_160,
-                AudioFileFormat::OGG_VORBIS_96,
-                AudioFileFormat::MP3_96,
-            ],
+        let Some((format, file_id)) = pick_file(&audio_item.files, self.config.bitrate) else {
+            warn!(
+                "<{}> is not available in any supported format",
+                audio_item.name
+            );
+            return None;
         };
 
-        let (format, file_id) =
-            match formats
-                .iter()
-                .find_map(|format| match audio_item.files.get(format) {
-                    Some(&file_id) => Some((*format, file_id)),
-                    _ => None,
-                }) {
-                Some(t) => t,
-                None => {
-                    warn!(
-                        "<{}> is not available in any supported format",
-                        audio_item.name
-                    );
-                    return None;
-                }
-            };
-
-        let bytes_per_second = self.stream_data_rate(format)?;
+        let bytes_per_second = stream_data_rate(format)?;
 
         // This is only a loop to be able to reload the file if an error occurred
         // while opening a cached file.
@@ -1192,10 +1247,15 @@ impl PlayerTrackLoader {
 
             // Preserve this cause even if the parallel file request also failed.
             self.audio_key_failed.store(!is_episode && key.is_err(), Ordering::Relaxed);
+            self.audio_key_refused.store(
+                key.as_ref().is_err_and(|e| e.kind != ErrorKind::ResourceExhausted && !transient_key_error(e)),
+                Ordering::Relaxed,
+            );
             let encrypted_file = match encrypted_file {
                 Ok(encrypted_file) => encrypted_file,
                 Err(e) => {
                     error!("Unable to load encrypted file: {e:?}");
+                    self.network_failed.store(transient_file_error(&e), Ordering::Relaxed);
                     return None;
                 }
             };
@@ -1499,6 +1559,7 @@ impl Future for PlayerInternal {
                 ref track_id,
                 start_playback,
                 play_request_id,
+                adopted,
             } = self.state
             {
                 // The loader may be terminated if we are trying to load the same track
@@ -1519,7 +1580,20 @@ impl Future for PlayerInternal {
                                 exit(1);
                             }
                         }
-                        Poll::Ready(Err(LoadFailure::AudioKey)) => {
+                        // Luftify: wanted now, may take a reserved key
+                        Poll::Ready(Err(LoadFailure::AudioKey { .. })) if adopted => {
+                            info!("luft-patch: preload of <{track_id}> had no key, loading it to play");
+                            let loader = self.load_track(track_id.clone(), 0, KeyPurpose::Play);
+                            self.state = PlayerState::Loading {
+                                track_id,
+                                play_request_id,
+                                start_playback,
+                                adopted: false,
+                                loader: Box::pin(loader),
+                            };
+                            continue;
+                        }
+                        Poll::Ready(Err(LoadFailure::AudioKey { .. })) => {
                             self.send_event(PlayerEvent::AudioKeyFailed {
                                 track_id,
                                 play_request_id,
@@ -1533,6 +1607,7 @@ impl Future for PlayerInternal {
                             self.send_event(PlayerEvent::Unavailable {
                                 track_id,
                                 play_request_id,
+                                transient: e == LoadFailure::Network,
                             })
                         }
                         Poll::Pending => (),
@@ -1562,8 +1637,13 @@ impl Future for PlayerInternal {
                         self.preload = PlayerPreload::None;
                         // A key failure says nothing about catalogue availability.
                         // Keep the current song playing and retry on a real load.
-                        if failure == LoadFailure::AudioKey {
-                            continue;
+                        match failure {
+                            LoadFailure::AudioKey { refused: true } => continue,
+                            LoadFailure::AudioKey { .. } | LoadFailure::Network => {
+                                self.send_event(PlayerEvent::PreloadDeferred { track_id });
+                                continue;
+                            }
+                            LoadFailure::Unavailable => (),
                         }
                         // Let Spirc know that the track was unavailable.
                         if let PlayerState::Playing {
@@ -1576,6 +1656,7 @@ impl Future for PlayerInternal {
                             self.send_event(PlayerEvent::Unavailable {
                                 track_id,
                                 play_request_id,
+                                transient: false,
                             });
                         }
                     }
@@ -1583,9 +1664,13 @@ impl Future for PlayerInternal {
                 }
             }
 
-            if self.state.is_playing() {
-                self.ensure_sink_running();
+            // Luftify: upstream exited the process here without a device
+            if self.state.is_playing() && !self.ensure_sink_running() {
+                self.report_missing_output();
+                self.handle_pause();
+            }
 
+            if self.state.is_playing() {
                 if let PlayerState::Playing {
                     ref track_id,
                     play_request_id,
@@ -1766,19 +1851,62 @@ impl Future for PlayerInternal {
 }
 
 impl PlayerInternal {
-    fn ensure_sink_running(&mut self) {
+    fn ensure_sink_running(&mut self) -> bool {
         if self.sink_status != SinkStatus::Running {
             trace!("== Starting sink ==");
+            if let Err(e) = self.sink.start() {
+                error!("{e}");
+                return false;
+            }
+            self.sink_status = SinkStatus::Running;
             if let Some(callback) = &mut self.sink_event_callback {
                 callback(SinkStatus::Running);
             }
-            match self.sink.start() {
-                Ok(()) => self.sink_status = SinkStatus::Running,
-                Err(e) => {
-                    error!("{e}");
-                    self.handle_pause();
-                }
-            }
+        }
+        true
+    }
+
+    fn report_missing_output(&mut self) {
+        if let PlayerState::Playing {
+            ref track_id,
+            play_request_id,
+            stream_position_ms,
+            ..
+        }
+        | PlayerState::Paused {
+            ref track_id,
+            play_request_id,
+            stream_position_ms,
+            ..
+        } = self.state
+        {
+            let track_id = track_id.clone();
+            self.send_event(PlayerEvent::OutputUnavailable {
+                track_id,
+                play_request_id,
+                position_ms: stream_position_ms,
+            });
+        }
+    }
+
+    // Luftify: the switch took a moment, the clock ran on
+    fn correct_position(&mut self, queued: Duration) {
+        if let PlayerState::Playing {
+            ref track_id,
+            play_request_id,
+            stream_position_ms,
+            ref mut reported_nominal_start_time,
+            ..
+        } = self.state
+        {
+            let position = Duration::from_millis(stream_position_ms as u64).saturating_sub(queued);
+            *reported_nominal_start_time = Instant::now().checked_sub(position);
+            let track_id = track_id.clone();
+            self.send_event(PlayerEvent::PositionCorrection {
+                track_id,
+                play_request_id,
+                position_ms: position.as_millis() as u32,
+            });
         }
     }
 
@@ -1924,13 +2052,22 @@ impl PlayerInternal {
             } => {
                 let track_id = track_id.clone();
 
+                // Luftify: device first, then Playing
+                if !self.ensure_sink_running() {
+                    self.report_missing_output();
+                    self.send_event(PlayerEvent::Paused {
+                        track_id,
+                        play_request_id,
+                        position_ms: stream_position_ms,
+                    });
+                    return;
+                }
                 self.state.paused_to_playing();
                 self.send_event(PlayerEvent::Playing {
                     track_id,
                     play_request_id,
                     position_ms: stream_position_ms,
                 });
-                self.ensure_sink_running();
             }
             PlayerState::Loading {
                 ref mut start_playback,
@@ -2074,9 +2211,19 @@ impl PlayerInternal {
                         }
                     }
 
-                    if let Err(e) = self.sink.write(packet, &mut self.converter) {
-                        error!("{e}");
-                        self.handle_pause();
+                    match self.sink.write(packet, &mut self.converter) {
+                        Ok(()) => {
+                            if let Some(queued) = self.sink.take_move() {
+                                self.correct_position(queued);
+                            }
+                        }
+                        Err(e) => {
+                            error!("{e}");
+                            if matches!(e, SinkError::NotConnected(_)) {
+                                self.report_missing_output();
+                            }
+                            self.handle_pause();
+                        }
                     }
                 }
             }
@@ -2125,8 +2272,8 @@ impl PlayerInternal {
         let normalisation_factor =
             NormalisationData::get_factor(&config, loaded_track.normalisation_data);
 
-        if start_playback {
-            self.ensure_sink_running();
+        let sink_missing = start_playback && !self.ensure_sink_running();
+        if start_playback && !sink_missing {
             self.send_event(PlayerEvent::Playing {
                 track_id: track_id.clone(),
                 play_request_id,
@@ -2167,6 +2314,9 @@ impl PlayerInternal {
                 is_explicit: loaded_track.is_explicit,
             };
 
+            if sink_missing {
+                self.report_missing_output();
+            }
             self.send_event(PlayerEvent::Paused {
                 track_id,
                 play_request_id,
@@ -2376,6 +2526,7 @@ impl PlayerInternal {
         };
 
         self.preload = PlayerPreload::None;
+        let adopted = loader.is_some();
 
         // If we don't have a loader yet, create one from scratch.
         let loader =
@@ -2386,6 +2537,7 @@ impl PlayerInternal {
             track_id,
             play_request_id,
             start_playback: play,
+            adopted,
             loader,
         };
 
@@ -2648,6 +2800,8 @@ impl PlayerInternal {
             config: self.config.clone(),
             local_file_lookup: self.local_file_lookup.clone(),
             audio_key_failed: AtomicBool::new(false),
+            audio_key_refused: AtomicBool::new(false),
+            network_failed: AtomicBool::new(false),
             key_purpose,
         };
 
@@ -2671,7 +2825,9 @@ impl PlayerInternal {
             });
             if let Some(data) = data {
                 let failure = if loader.audio_key_failed.load(Ordering::Relaxed) {
-                    LoadFailure::AudioKey
+                    LoadFailure::AudioKey { refused: loader.audio_key_refused.load(Ordering::Relaxed) }
+                } else if loader.network_failed.load(Ordering::Relaxed) {
+                    LoadFailure::Network
                 } else {
                     LoadFailure::Unavailable
                 };
@@ -2943,5 +3099,12 @@ mod luftify_retry_tests {
         assert!(transient_file_error(&Error::deadline_exceeded("timeout")));
         assert!(!transient_file_error(&Error::permission_denied("forbidden")));
         assert_eq!(RETRY_PAUSE.len(), LOAD_ATTEMPTS - 1);
+        assert!(transient_item_error(&Error::unavailable("connect")));
+        assert!(!transient_item_error(&Error::unavailable(MetadataError::ExplicitContentFiltered)));
+        assert!(!transient_item_error(&Error::failed_precondition("expected an entry")));
     }
 }
+
+#[cfg(test)]
+#[path = "luftify_output_tests.rs"]
+mod luftify_output_tests;

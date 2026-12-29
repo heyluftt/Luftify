@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
+import { prefetchCover } from "../../components/coverQuery";
 import { DetailHero } from "../../components/entity/DetailHero";
 import { DetailPending } from "../../components/entity/DetailPending";
 import { PlaylistSortControls } from "../../components/entity/PlaylistSortControls";
@@ -254,10 +255,7 @@ export function PlaylistView({ uri, summary }: EntityViewProps) {
       const prepared = await preparePlaylistAssets(playlistUri, {
         signal: abort.signal,
         loadSnapshot: desktopApi.playlistSnapshot,
-        loadCover: async (url) => {
-          const cover = await desktopApi.coverData(url);
-          queryClient.setQueryData(["cover", url], cover);
-        },
+        loadCover: (url) => prefetchCover(queryClient, url, url === details.coverUri ? "feature" : "tiny"),
         onSnapshot: (snapshot) => {
           queryClient.setQueryData(snapshotQueryKey, snapshot);
           queryClient.setQueryData(["playlist-snapshot-cache", playlistUri], snapshot);

@@ -8,6 +8,7 @@ mod http;
 mod idle;
 mod listen_along;
 mod media;
+mod name_check;
 mod presence;
 mod recovery;
 mod remote;

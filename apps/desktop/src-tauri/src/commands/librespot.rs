@@ -1,5 +1,6 @@
-use luft_librespot::{AudioOutputDevice, DspSettings, LibrespotStatus, LosslessProbe, list_output_devices};
-use tauri::State;
+use luft_librespot::{AudioOutputDevice, DspSettings, LibrespotStatus, LosslessProbe, SpotifyProfile, list_output_devices};
+use std::time::Duration;
+use tauri::{AppHandle, Manager, State};
 
 use crate::{error::CommandError, state::AppState};
 
@@ -12,8 +13,17 @@ pub async fn get_librespot_status(
 
 #[tauri::command]
 pub async fn start_librespot_login(
-    state: State<'_, AppState>,
+    app: AppHandle,
+    language: Option<String>,
 ) -> Result<LibrespotStatus, CommandError> {
+    login(&app, language.as_deref()).await
+}
+
+pub(crate) async fn login(
+    app: &AppHandle,
+    language: Option<&str>,
+) -> Result<LibrespotStatus, CommandError> {
+    let state = app.state::<AppState>();
     let _guard = super::accounts::account_action_guard()?;
     if state.lifecycle.is_exiting() {
         return Err(CommandError::internal(
@@ -22,9 +32,42 @@ pub async fn start_librespot_login(
     }
     state
         .librespot
-        .login_and_connect()
+        .login_and_connect(language, || crate::lifecycle::call_to_main_window(app))
         .await
         .map_err(CommandError::from)
+}
+
+#[tauri::command]
+pub async fn cancel_librespot_login(
+    state: State<'_, AppState>,
+) -> Result<LibrespotStatus, CommandError> {
+    let status = state.librespot.cancel_login().await;
+    // else the next click hits the old guard
+    for _ in 0..50 {
+        if super::accounts::account_action_guard().is_ok() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    Ok(status)
+}
+
+/// never log this one
+#[tauri::command]
+pub async fn librespot_login_url(
+    state: State<'_, AppState>,
+) -> Result<Option<String>, CommandError> {
+    Ok(state.librespot.login_url())
+}
+
+#[tauri::command]
+pub async fn reopen_librespot_login(state: State<'_, AppState>) -> Result<bool, CommandError> {
+    Ok(state.librespot.reopen_login().await)
+}
+
+#[tauri::command]
+pub async fn spotify_profile(state: State<'_, AppState>) -> Result<SpotifyProfile, CommandError> {
+    Ok(state.librespot.spotify_profile().await)
 }
 
 /// "Erneut prüfen" when Premium was missing

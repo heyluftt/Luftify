@@ -1,6 +1,13 @@
 //! Bind each local data directory to one Spotify identity, surviving logout.
 use std::{io::Write, path::Path};
 
+pub(crate) fn is_bound(cache_dir: &Path) -> bool {
+    cache_dir
+        .parent()
+        .and_then(|profile| std::fs::read_to_string(profile.join("spotify-account")).ok())
+        .is_some_and(|username| !username.trim().is_empty())
+}
+
 pub(crate) async fn bind(cache_dir: &Path, username: &str) -> Result<(), String> {
     if username.trim().is_empty() {
         return Err("Spotify hat keine Konto-ID geliefert.".into());
@@ -11,7 +18,7 @@ pub(crate) async fn bind(cache_dir: &Path, username: &str) -> Result<(), String>
         .join("spotify-account");
     match tokio::fs::read_to_string(&path).await {
         Ok(expected) if expected.trim() == username => return Ok(()),
-        Ok(_) => return Err("Dieses lokale Profil gehört zu einem anderen Spotify-Account. Bitte „Account wechseln“ verwenden.".into()),
+        Ok(_) => return Err(crate::oauth::failure::WRONG_ACCOUNT.into()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(_) => return Err("Die Zuordnung des Spotify-Accounts konnte nicht gelesen werden.".into()),
     }
@@ -87,7 +94,9 @@ mod tests {
         let second = tempfile::tempdir().unwrap();
         let first_cache = first.path().join("Librespot");
         tokio::fs::create_dir(&first_cache).await.unwrap();
+        assert!(!is_bound(&first_cache));
         bind(&first_cache, "alice").await.unwrap();
+        assert!(is_bound(&first_cache));
         assert!(bind(&first_cache, "bob").await.is_err());
         bind(&second.path().join("Librespot"), "bob").await.unwrap();
         tokio::fs::remove_dir(&first_cache).await.unwrap();

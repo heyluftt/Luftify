@@ -14,16 +14,22 @@ export function RestoreForm({ pending, warning, onRestore, onCancel }: {
 }) {
   const id = useId();
   const [code, setCode] = useState("");
-  const valid = normalizeRecoveryCode(code);
-  return <form className="recovery-restore" onSubmit={(event) => { event.preventDefault(); if (valid && !pending) onRestore(valid); }}>
+  const [invalid, setInvalid] = useState(false);
+  const submit = () => {
+    const valid = normalizeRecoveryCode(code);
+    setInvalid(!valid);
+    if (valid && !pending) onRestore(valid);
+  };
+  return <form className="recovery-restore" onSubmit={(event) => { event.preventDefault(); submit(); }}>
     <label htmlFor={id}>{t(warning ? "recovery.restoreOther" : "recovery.code")}</label>
-    <small id={`${id}-hint`}>{t(warning ? "recovery.restoreReplace" : "recovery.restoreHint")}</small>
+    <small id={`${id}-hint`}>{t(warning ? "recovery.restoreReplace" : "recovery.restoreHint")} {t("recovery.signsOut")}</small>
     <input id={id} className="recovery-input" value={code} maxLength={32} autoComplete="off" spellCheck={false} autoFocus
-      placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" aria-describedby={`${id}-hint`} disabled={pending}
-      onChange={(event) => setCode(event.currentTarget.value.toUpperCase())} />
+      placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" aria-describedby={`${id}-hint`} aria-invalid={invalid} disabled={pending}
+      onChange={(event) => { setInvalid(false); setCode(event.currentTarget.value.toUpperCase()); }} />
+    {invalid && <p className="recovery-error" role="alert">{t("recovery.invalidCode")}</p>}
     <div className="recovery-actions">
       {onCancel && <button type="button" className="secondary-button" disabled={pending} onClick={onCancel}>{t("recovery.cancel")}</button>}
-      <button type="submit" className={warning ? "secondary-button danger" : "primary-button"} disabled={!valid || pending}>
+      <button type="submit" className={warning ? "secondary-button danger" : "primary-button"} disabled={!code.trim() || pending}>
         {pending ? <LoaderCircle className="is-spinning" size={16} aria-hidden="true" /> : <KeyRound size={16} aria-hidden="true" />}
         {t("recovery.restoreSubmit")}
       </button>
