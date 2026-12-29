@@ -62,6 +62,8 @@ function assemble(query: string, extra: Partial<Parameters<typeof assemblePalett
   });
 }
 
+const track = (title: string, id: string) => ({ ...playback.currentItem!, uri: `spotify:track:${id}`, title, creators: [{ name: "Mira Kron", uri: "spotify:artist:mira" }] });
+
 describe("command palette model", () => {
   it("lists playback, the current album and artist, but not the current page, when empty", () => {
     const items = assemble("");
@@ -107,7 +109,6 @@ describe("command palette model", () => {
   });
 
   it("finds known songs and artists from parts of their names", () => {
-    const track = (title: string, id: string) => ({ ...playback.currentItem!, uri: `spotify:track:${id}`, title, creators: [{ name: "Mira Kron", uri: "spotify:artist:mira" }] });
     const { songs, artists } = buildKnownMusic([{ tracks: [track("Zimmer 14", "a"), track("Nachtbus", "b"), track("Nachtbus", "b")] }]);
     expect(songs).toHaveLength(2);
     expect(songScore("zim", songs[0]!)).toBeGreaterThanOrEqual(65);
@@ -116,6 +117,20 @@ describe("command palette model", () => {
     expect(songScore("immer", songs[0]!)).toBe(0);
     expect(artistScore("mira", { ...artists[0]!, songs: 3 })).toBeGreaterThan(songScore("mira", { title: "miracle", creators: "x" }));
     expect(artistScore("mira", artists[0]!)).toBeLessThan(65);
+  });
+
+  it("is only sure about liked or played songs, not about remixes", () => {
+    const titles = ["Lucid Dreams - Remix", "Lucid Dreams", "Zimmer 14 (Sped Up)", "Live Forever"];
+    const { songs } = buildKnownMusic([{ tracks: titles.map((title, index) => track(title, String(index))) }]);
+    const [remix, original, spedUp, live] = songs;
+    expect(songScore("lucid dre", remix!)).toBeLessThan(65);
+    expect(songScore("lucid dre", original!)).toBeGreaterThanOrEqual(65);
+    expect(songScore("lucid dreams rem", remix!)).toBeGreaterThanOrEqual(65);
+    expect(songScore("zimmer 14", spedUp!)).toBeLessThan(65);
+    expect(songScore("live for", live!)).toBeGreaterThanOrEqual(65);
+    const mixed = buildKnownMusic([{ tracks: [track("Nachtbus", "a")] }, { tracks: [track("Nachtbus", "a"), track("Hellrot", "b")], passing: true }]).songs;
+    expect(songScore("nacht", mixed[0]!)).toBeGreaterThanOrEqual(65);
+    expect(songScore("hellrot", mixed[1]!)).toBeLessThan(65);
   });
 
   it("limits the palette to commands after a leading >", () => {

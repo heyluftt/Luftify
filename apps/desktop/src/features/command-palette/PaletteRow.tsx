@@ -23,7 +23,7 @@ const ICONS: Record<PaletteIconName, LucideIcon> = {
 export function PaletteRow({ item, active, onHover, onRun }: {
   item: PaletteItem;
   active: boolean;
-  onHover: () => void;
+  onHover: (event: MouseEvent) => void;
   onRun: (event: MouseEvent) => void;
 }) {
   const Icon = ICONS[item.icon];

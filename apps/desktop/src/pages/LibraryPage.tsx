@@ -103,7 +103,7 @@ export function LibraryPage({ likedOnly = false }: LibraryPageProps) {
           {likedOnly && likedTracks.length > 0 && (
             <button
               type="button"
-              className="secondary-button library-play-all"
+              className="primary-button"
               onClick={playLikedAll}
             >
               <Play size={14} fill="currentColor" />

@@ -108,6 +108,19 @@ describe("command palette", () => {
     expect(scrollIntoView).toHaveBeenCalled();
   });
 
+  it("ignores a resting mouse, follows a moving one", async () => {
+    renderPalette();
+    const rows = await screen.findAllByRole("option");
+    const chosen = () => screen.getAllByRole("option").findIndex((row) => row.getAttribute("aria-selected") === "true");
+    const before = chosen();
+    const target = rows.findIndex((_, index) => index !== before);
+    fireEvent.mouseMove(rows[target]!, { screenX: 5, screenY: 5 });
+    fireEvent.mouseMove(rows[target]!, { screenX: 5, screenY: 5 });
+    expect(chosen()).toBe(before);
+    fireEvent.mouseMove(rows[target]!, { screenX: 6, screenY: 5 });
+    expect(chosen()).toBe(target);
+  });
+
   it("runs a typed volume directly and clears the query with the first Escape", async () => {
     renderPalette();
     const field = screen.getByRole("combobox");
@@ -119,6 +132,14 @@ describe("command palette", () => {
 
     fireEvent.change(field, { target: { value: "1:30" } });
     expect(screen.getByRole("option", { name: /Springe zu 1:30/ })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("keeps letters typed before the field has focus", () => {
+    renderPalette();
+    const field = screen.getByRole("combobox");
+    expect(field).not.toHaveFocus();
+    for (const key of "lu") fireEvent.keyDown(document.body, { key });
+    expect(field).toHaveValue("lu");
   });
 
   it("turns a typed query into a Spotify search", async () => {

@@ -6,7 +6,7 @@ import type { PaletteItem } from "./paletteTypes";
 export function PaletteTile({ item, active, onHover, onRun }: {
   item: PaletteItem;
   active: boolean;
-  onHover: () => void;
+  onHover: (event: MouseEvent) => void;
   onRun: (event: MouseEvent) => void;
 }) {
   return (

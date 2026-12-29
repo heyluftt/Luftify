@@ -71,6 +71,7 @@ export function CommandPalette() {
   const [history, setHistory] = useState(0);
   /** Only keyboard moves scroll the list; hovering must not make it jump. */
   const keyboardMove = useRef(false);
+  const pointer = useRef<string | undefined>(undefined);
 
   const { text, commandsOnly } = parsePaletteQuery(query);
   const link = useMemo(() => commandsOnly ? undefined : parseSpotifyLink(text), [commandsOnly, text]);
@@ -119,11 +120,13 @@ export function CommandPalette() {
     if (!open) return;
     setQuery(startQuery);
     setPicked(undefined);
+    pointer.current = undefined;
   }, [open, startQuery]);
 
   useEffect(() => {
     setPicked(undefined);
     setWaiting(undefined);
+    pointer.current = undefined;
     if (results.current) results.current.scrollTop = 0;
   }, [query]);
 
@@ -132,7 +135,16 @@ export function CommandPalette() {
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const focusTimer = window.requestAnimationFrame(() => input.current?.focus());
+    // without motion the field stays hidden a moment longer
+    let triesLeft = 30;
+    let focusTimer = 0;
+    let inField = false;
+    const focusInput = () => {
+      input.current?.focus();
+      inField = document.activeElement === input.current;
+      if (!inField && --triesLeft > 0) focusTimer = window.requestAnimationFrame(focusInput);
+    };
+    focusTimer = window.requestAnimationFrame(focusInput);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -140,6 +152,11 @@ export function CommandPalette() {
         // The first Escape clears a typed query, the second closes.
         if (input.current?.value) setQuery("");
         else setOpen(false);
+      } else if (!inField && event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
+        // typed before the field had focus
+        event.preventDefault();
+        event.stopPropagation();
+        setQuery((typed) => typed + event.key);
       }
     };
     document.addEventListener("keydown", onKeyDown, true);
@@ -323,7 +340,12 @@ export function CommandPalette() {
                   const shared = {
                     item,
                     active: item === active,
-                    onHover: () => { if (item !== active) setPicked(item.id); },
+                    onHover: (event: ReactMouseEvent) => {
+                      // rows sliding under a resting mouse also fire mousemove
+                      const before = pointer.current;
+                      pointer.current = `${event.screenX},${event.screenY}`;
+                      if (before && before !== pointer.current && item !== active) setPicked(item.id);
+                    },
                     onRun: (event: ReactMouseEvent) => {
                       const mode = modeOf(event);
                       execute(item, mode === "primary" && item.icon === "artist" ? "open" : mode);

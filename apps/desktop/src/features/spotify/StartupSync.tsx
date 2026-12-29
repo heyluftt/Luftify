@@ -19,12 +19,20 @@ export function StartupSync() {
     let disposed = false;
     let startupUnlisten: UnlistenFn | undefined;
     let librespotUnlisten: UnlistenFn | undefined;
+    const refreshLibrespot = () => void client.invalidateQueries({ queryKey: LIBRESPOT_STATUS_QUERY_KEY });
     // Pushed on every change, so "ready" reaches library, home and search at
     // once instead of with the next poll up to 2 s later.
     void listen<LibrespotStatus>("librespot://status", ({ payload }) => {
       client.setQueryData(LIBRESPOT_STATUS_QUERY_KEY, payload);
+      // a read already on its way may still say "connecting"
+      if (client.isFetching({ queryKey: LIBRESPOT_STATUS_QUERY_KEY }) > 0) refreshLibrespot();
     }).then((listener) => {
-      if (disposed) listener(); else librespotUnlisten = listener;
+      if (disposed) {
+        listener();
+        return;
+      }
+      librespotUnlisten = listener;
+      refreshLibrespot();
     });
     void listen<StartupEvent>("startup://phase", ({ payload }) => {
       client.setQueryData(["startup-status"], payload);

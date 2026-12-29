@@ -154,10 +154,7 @@
 }
 
 .track-main-copy strong {
-  display: flex;
   min-width: 0;
-  align-items: center;
-  gap: 6px;
   overflow: hidden;
   color: var(--text);
   font-size: var(--fs-md);
@@ -179,13 +176,14 @@
   display: inline-grid;
   width: 16px;
   height: 16px;
-  flex: 0 0 auto;
   place-items: center;
+  margin-right: 6px;
   border-radius: 3px;
   background: var(--fill-3);
   color: var(--text-2);
   font-size: 9.5px;
   font-weight: var(--fw-bold);
+  vertical-align: 1px;
 }
 
 .muted-cell,

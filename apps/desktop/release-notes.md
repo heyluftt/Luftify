@@ -1,3 +1,12 @@
+# 0.1.58
+
+- Schnellsuche: Tippen geht auch ohne Animationen
+- Schnellsuche: keine verlorenen Buchstaben beim Lostippen
+- Schnellsuche: ruhende Maus ändert die Auswahl nicht mehr
+- Nach dem Start schneller verbunden
+- Schnellsuche: Original vor Remixen und Covern
+- Songlisten und Künstlerkarte besser lesbar
+
 # 0.1.57
 
 - Schnellsuche (Strg K) neu: tippen, Enter, läuft

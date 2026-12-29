@@ -153,7 +153,7 @@ export function SavedTracksSection({
             {onPlayAll && tracks.length > 0 && (
               <button
                 type="button"
-                className="secondary-button library-play-all"
+                className="primary-button"
                 onClick={onPlayAll}
               >
                 <Play size={14} fill="currentColor" />

@@ -19,7 +19,7 @@ export function useKnownMusic(open: boolean, liked: MediaItem[] | undefined, pla
       const sources: KnownSource[] = [];
       for (const uri of uris) {
         const snapshot = await desktopApi.cachedPlaylistSnapshot(uri).catch(() => null);
-        if (snapshot?.tracks.length) sources.push({ tracks: snapshot.tracks, contextUri: uri });
+        if (snapshot?.tracks.length) sources.push({ tracks: snapshot.tracks, contextUri: uri, passing: true });
       }
       return sources;
     },

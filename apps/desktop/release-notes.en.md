@@ -1,3 +1,12 @@
+# 0.1.58
+
+- Quick search: typing also works without animations
+- Quick search: no lost letters when typing right away
+- Quick search: a resting mouse no longer changes the selection
+- Connects faster after launch
+- Quick search: originals before remixes and covers
+- Song lists and artist card easier to read
+
 # 0.1.57
 
 - New quick search (Ctrl K): type, Enter, it plays

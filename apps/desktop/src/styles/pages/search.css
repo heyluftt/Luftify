@@ -607,6 +607,13 @@
   content: "";
 }
 
+.search-top-card.has-songs .search-top-back.has-image::after {
+  background: linear-gradient(90deg,
+    color-mix(in srgb, #000 64%, transparent),
+    color-mix(in srgb, #000 14%, transparent) 36%,
+    color-mix(in srgb, #000 74%, transparent) 64%);
+}
+
 .search-top-back.is-portrait .hero-image {
   left: auto;
   width: min(64%, 620px);

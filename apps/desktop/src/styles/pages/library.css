@@ -287,11 +287,3 @@
 }
 
 /* Liked songs header tools. */
-.library-play-all {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.library-play-all:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 88%, var(--text));
-}

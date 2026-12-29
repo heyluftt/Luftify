@@ -9,7 +9,7 @@ import type { PaletteRunMode } from "./usePaletteRunner";
 export function PaletteTopHit({ item, active, onHover, onRun, onAction }: {
   item: PaletteItem;
   active: boolean;
-  onHover: () => void;
+  onHover: (event: MouseEvent) => void;
   onRun: (event: MouseEvent) => void;
   onAction: (mode: PaletteRunMode) => void;
 }) {

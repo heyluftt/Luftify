@@ -1,25 +1,29 @@
 import type { EntitySummary, MediaItem } from "@luft/protocol-types";
 import { matchKey } from "../textMatch";
 
-export type KnownSong = { track: MediaItem; title: string; creators: string; context?: { uri: string; tracks: MediaItem[] } };
+export type KnownSong = { track: MediaItem; title: string; creators: string; version?: string; passing?: boolean; context?: { uri: string; tracks: MediaItem[] } };
 export type KnownArtist = { entry: EntitySummary; name: string; songs: number };
 export type KnownMusic = { songs: KnownSong[]; artists: KnownArtist[] };
-export type KnownSource = { tracks: MediaItem[]; contextUri?: string };
+/** `passing`: only sits in a playlist, neither liked nor played lately */
+export type KnownSource = { tracks: MediaItem[]; contextUri?: string; passing?: boolean };
 
 /** good enough to play on Enter without asking Spotify */
 export const SURE_SCORE = 65;
 const FAMILIAR_ARTIST = 3;
+const VERSION = /\b(remix|sped up|speed up|slowed|reverb|nightcore|live|cover|karaoke|instrumental|acoustic|akustik|demo|8d|bootleg|mashup)\b/g;
 
 export function buildKnownMusic(sources: KnownSource[]): KnownMusic {
   const songs = new Map<string, KnownSong>();
   const artists = new Map<string, KnownArtist>();
-  for (const { tracks, contextUri } of sources) {
+  for (const { tracks, contextUri, passing } of sources) {
     for (const track of tracks) {
       if (songs.has(track.uri) || !track.playable) continue;
       songs.set(track.uri, {
         track,
         title: plainKey(track.title),
         creators: plainKey(track.creators.map((creator) => creator.name).join(" ")),
+        version: versionOf(track.title),
+        ...(passing ? { passing } : {}),
         ...(contextUri ? { context: { uri: contextUri, tracks } } : {}),
       });
       for (const { name, uri } of track.creators) {
@@ -34,9 +38,16 @@ export function buildKnownMusic(sources: KnownSource[]): KnownMusic {
 }
 
 /** every typed word has to start a word of the title or an artist */
-export function songScore(query: string, song: Pick<KnownSong, "title" | "creators">): number {
+export function songScore(query: string, song: Pick<KnownSong, "title" | "creators" | "version" | "passing">): number {
   const needle = plainKey(query);
   if (!needle) return 0;
+  const score = wordScore(needle, song);
+  // playlists are full of covers and remixes, spotify knows the original
+  const asked = !song.version || needle.split(" ").some((word) => word.length > 1 && ` ${song.version}`.includes(` ${word}`));
+  return asked && !song.passing ? score : Math.min(score, SURE_SCORE - 5);
+}
+
+function wordScore(needle: string, song: Pick<KnownSong, "title" | "creators">): number {
   if (song.title === needle) return 100;
   if (song.title.startsWith(needle)) return 88;
   const words = needle.split(" ");
@@ -61,6 +72,12 @@ export function rankKnown<T>(items: T[], score: (item: T) => number, limit: numb
     .filter((entry) => entry.score > 0)
     .sort((left, right) => right.score - left.score)
     .slice(0, limit);
+}
+
+/** "remix" from "Song - Remix" or "Song (Remix)", not from "Live Forever" */
+function versionOf(title: string): string {
+  const suffix = plainKey(/(?:\s[-–]\s|[([]).*$/.exec(title)?.[0] ?? "");
+  return suffix.match(VERSION)?.join(" ") ?? "";
 }
 
 function plainKey(value: string): string {

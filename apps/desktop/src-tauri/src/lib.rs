@@ -119,7 +119,7 @@ pub fn run() {
             );
             info!(
                 mock_mode,
-                version = env!("CARGO_PKG_VERSION"),
+                version = %app.package_info().version,
                 phase = "backend-started",
                 duration_ms = backend_started_at.elapsed().as_millis(),
                 adapter = if mock_mode {

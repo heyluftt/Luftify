@@ -119,7 +119,7 @@ export function AppShell() {
       const editing = target?.matches("input, textarea, [contenteditable='true']") ?? false;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setCommandPaletteOpen(!useUiStore.getState().commandPaletteOpen);
+        if (!event.repeat) setCommandPaletteOpen(!useUiStore.getState().commandPaletteOpen);
         return;
       }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "p" && !event.shiftKey) {
