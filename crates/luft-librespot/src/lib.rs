@@ -18,6 +18,7 @@ mod oauth;
 mod output_fade;
 mod output_follow;
 mod output_sink;
+mod overview;
 mod pathfinder;
 mod playback;
 mod playcount;

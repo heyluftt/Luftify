@@ -11,7 +11,7 @@ use std::{
 };
 
 use http::Method;
-use librespot::core::Session;
+use librespot::core::{Session, error::ErrorKind};
 use serde_json::{Value, json};
 use tracing::{debug, info, warn};
 
@@ -26,6 +26,7 @@ const BROWSER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebK
 /// trigger it on every keystroke.
 const REDISCOVERY_COOLDOWN: Duration = Duration::from_secs(30 * 60);
 const BUNDLE_TIMEOUT: Duration = Duration::from_secs(12);
+const HICCUP_PAUSE: Duration = Duration::from_millis(250);
 
 pub(crate) struct Operation {
     pub name: &'static str,
@@ -47,6 +48,18 @@ pub(crate) const CANVAS: Operation = Operation {
     chunk: None,
 };
 
+pub(crate) const ARTIST_OVERVIEW: Operation = Operation {
+    name: "queryArtistOverview",
+    hash: "eafb1620d783ece118e72fbfede2b0064483e029d3c1aafafa1c2de0e25a89e7",
+    chunk: Some("xpui-routes-artist"),
+};
+
+pub(crate) const ALBUM: Operation = Operation {
+    name: "getAlbum",
+    hash: "0b6ce3511e1b02e4a40fa95440f992acbe85080eb308af9194322d708fc1914f",
+    chunk: Some("xpui-routes-album"),
+};
+
 #[derive(Default)]
 struct Registry {
     discovered: HashMap<String, String>,
@@ -62,8 +75,19 @@ pub(crate) async fn query(
     variables: Value,
 ) -> Option<Value> {
     let hash = current_hash(operation);
-    if let Some(data) = post(session, operation, &hash, &variables).await {
-        return Some(data);
+    let mut refused = match post(session, operation, &hash, &variables).await {
+        Ok(data) => return Some(data),
+        Err(refused) => refused,
+    };
+    if refused == Refusal::Hiccup {
+        tokio::time::sleep(HICCUP_PAUSE).await;
+        refused = match post(session, operation, &hash, &variables).await {
+            Ok(data) => return Some(data),
+            Err(refused) => refused,
+        };
+    }
+    if refused != Refusal::Hash {
+        return None;
     }
     let fresh = rediscover(operation).await?;
     if fresh == hash {
@@ -74,7 +98,22 @@ pub(crate) async fn query(
         operation = operation.name,
         "pathfinder query hash rotated; retrying with the web player's current one"
     );
-    post(session, operation, &fresh, &variables).await
+    post(session, operation, &fresh, &variables).await.ok()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Refusal {
+    Hash,
+    Hiccup,
+    Unreachable,
+}
+
+fn refusal(kind: ErrorKind) -> Refusal {
+    match kind {
+        ErrorKind::FailedPrecondition | ErrorKind::InvalidArgument | ErrorKind::NotFound => Refusal::Hash,
+        ErrorKind::Unavailable | ErrorKind::Unknown | ErrorKind::Internal | ErrorKind::Aborted | ErrorKind::DataLoss => Refusal::Hiccup,
+        _ => Refusal::Unreachable,
+    }
 }
 
 fn current_hash(operation: &Operation) -> String {
@@ -90,14 +129,14 @@ async fn post(
     operation: &Operation,
     hash: &str,
     variables: &Value,
-) -> Option<Value> {
+) -> Result<Value, Refusal> {
     let body = json!({
         "operationName": operation.name,
         "variables": variables,
         "extensions": { "persistedQuery": { "version": 1, "sha256Hash": hash } },
     })
     .to_string();
-    let bytes = session_http::request_raw(
+    let bytes = session_http::request_checked(
         session,
         &Method::POST,
         QUERY_URL,
@@ -109,8 +148,9 @@ async fn post(
             ("referer", "https://open.spotify.com/"),
         ],
     )
-    .await?;
-    let mut value = serde_json::from_slice::<Value>(&bytes).ok()?;
+    .await
+    .map_err(refusal)?;
+    let mut value = serde_json::from_slice::<Value>(&bytes).map_err(|_| Refusal::Hiccup)?;
     if let Some(errors) = value.get("errors").and_then(Value::as_array)
         && !errors.is_empty()
     {
@@ -127,8 +167,8 @@ async fn post(
         );
     }
     match value.get_mut("data").map(Value::take) {
-        Some(data) if data.is_object() => Some(data),
-        _ => None,
+        Some(data) if data.is_object() => Ok(data),
+        _ => Err(Refusal::Hash),
     }
 }
 
@@ -310,6 +350,14 @@ mod tests {
         assert_eq!(found.get("searchDesktop").map(String::as_str), Some(HASH));
         assert!(found.contains_key("addToLibrary"));
         assert_eq!(found.len(), 2);
+    }
+
+    #[test]
+    fn only_a_retired_hash_reads_the_web_player_again() {
+        assert_eq!(refusal(ErrorKind::FailedPrecondition), Refusal::Hash);
+        assert_eq!(refusal(ErrorKind::Unavailable), Refusal::Hiccup);
+        assert_eq!(refusal(ErrorKind::DeadlineExceeded), Refusal::Unreachable);
+        assert_eq!(refusal(ErrorKind::ResourceExhausted), Refusal::Unreachable);
     }
 
     #[test]

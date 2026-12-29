@@ -1,0 +1,138 @@
+/* Album page: in the cover's colour, cover left, songs right. */
+
+.entity-hero-wash.is-strong {
+  --wash: light-dark(
+    oklch(from var(--art-label-a, var(--fill-1)) max(l, .84) min(c, .1) h),
+    oklch(from var(--art-label-a, var(--fill-1)) clamp(.3, l, .46) c h));
+  height: 780px;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--wash) 88%, transparent),
+    color-mix(in srgb, var(--wash) 34%, transparent) 55%,
+    transparent);
+  mask-image: none;
+}
+
+.album-page {
+  display: grid;
+  grid-template-columns: clamp(250px, 25vw, 372px) minmax(0, 1fr);
+  gap: 0 clamp(28px, 3.2vw, 48px);
+  --text-2: color-mix(in srgb, var(--text) 74%, transparent);
+  --text-3: color-mix(in srgb, var(--text) 62%, transparent);
+}
+
+.album-page > .release-rows {
+  grid-column: 1 / -1;
+}
+
+.album-side-inner {
+  position: sticky;
+  top: var(--sp-6);
+}
+
+.album-cover .album-art.feature {
+  border-radius: var(--r-lg);
+  box-shadow: 0 28px 64px color-mix(in srgb, #000 40%, transparent);
+}
+
+.album-side .hero-actions {
+  margin: var(--sp-6) 0;
+}
+
+.album-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px var(--sp-5);
+  margin: 0;
+  font-size: var(--fs-md);
+}
+
+.album-facts > div {
+  display: contents;
+}
+
+.album-facts dt {
+  color: var(--text-2);
+}
+
+.album-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.album-main {
+  min-width: 0;
+}
+
+.album-heading {
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-5);
+}
+
+.album-heading h1 {
+  font-size: clamp(38px, 4.9vw, 82px);
+  font-weight: 800;
+  line-height: 1.04;
+}
+
+.album-heading h1[data-long] {
+  font-size: clamp(32px, 3.5vw, 54px);
+}
+
+.album-heading p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-3);
+  color: var(--text-2);
+}
+
+.album-heading .artist-links {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: var(--fw-semibold);
+}
+
+.album-main .track-list {
+  margin-inline: calc(var(--sp-3) * -1);
+}
+
+.album-skeleton {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.album-skeleton span {
+  height: 48px;
+  border-radius: var(--r-sm);
+  background: var(--fill-1);
+  animation: album-skeleton 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes album-skeleton {
+  to {
+    opacity: .45;
+  }
+}
+
+@media (max-width: 960px) {
+  .album-page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-6);
+  }
+
+  .album-side-inner {
+    position: static;
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    align-items: end;
+    gap: 0 var(--sp-6);
+  }
+
+  .album-cover {
+    grid-row: span 2;
+  }
+
+  .album-side .hero-actions {
+    margin: 0 0 var(--sp-4);
+  }
+}

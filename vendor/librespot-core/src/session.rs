@@ -36,7 +36,7 @@ use pin_project_lite::pin_project;
 use quick_xml::events::Event;
 use thiserror::Error;
 use tokio::{
-    sync::mpsc,
+    sync::{mpsc, watch},
     time::{Duration as TokioDuration, Instant as TokioInstant, Sleep, sleep},
 };
 use tokio_stream::wrappers::UnboundedReceiverStream;
@@ -114,6 +114,8 @@ struct SessionInternal {
     cache: Option<Arc<Cache>>,
 
     handle: tokio::runtime::Handle,
+    // Luftify: tells the app at once
+    invalidated: watch::Sender<bool>,
 }
 
 /// A shared reference to a Spotify session.
@@ -156,6 +158,7 @@ impl Session {
             token_provider: OnceLock::new(),
             login5: OnceLock::new(),
             handle: tokio::runtime::Handle::current(),
+            invalidated: watch::Sender::new(false),
         }))
     }
 
@@ -637,8 +640,15 @@ impl Session {
     pub fn shutdown(&self) {
         debug!("Shutdown: Invalidating session");
         self.0.data.write().expect(SESSION_DATA_POISON_MSG).invalid = true;
+        self.0.invalidated.send_replace(true);
         self.mercury().shutdown();
         self.channel().shutdown();
+    }
+
+    /// Luftify: resolves once the session is gone
+    pub async fn invalidated(&self) {
+        let mut invalidated = self.0.invalidated.subscribe();
+        let _ = invalidated.wait_for(|gone| *gone).await;
     }
 
     pub fn is_invalid(&self) -> bool {
@@ -900,7 +910,7 @@ where
                     return Poll::Ready(Ok(()));
                 }
                 Poll::Ready(Some(Err(e))) => {
-                    error!("Connection to server closed.");
+                    error!("Connection to server closed. ({e}, {:?})", self.keep_alive_state);
                     session.shutdown();
                     return Poll::Ready(Err(e));
                 }
@@ -929,6 +939,7 @@ where
         if let Poll::Ready(()) = this.timeout.as_mut().poll(cx) {
             match this.keep_alive_state {
                 ExpectingPing | ExpectingPongAck => {
+                    warn!("No keep-alive from server ({:?})", this.keep_alive_state);
                     if !session.is_invalid() {
                         session.shutdown();
                     }
@@ -956,5 +967,24 @@ where
         }
 
         Poll::Pending
+    }
+}
+
+#[cfg(test)]
+mod luftify_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_lost_session_is_reported_at_once_and_stays_reported() {
+        let session = Session::new(SessionConfig::default(), None);
+        let waiting = tokio::spawn({
+            let session = session.clone();
+            async move { session.invalidated().await }
+        });
+        tokio::task::yield_now().await;
+        assert!(!waiting.is_finished());
+        session.shutdown();
+        waiting.await.unwrap();
+        session.invalidated().await;
     }
 }

@@ -109,11 +109,12 @@ async fn finish_lost_load(shared: &Shared, watch: &LoadWatch) {
     let _load_guard = shared.load_gate.lock().await;
     let session = shared.session.lock().await;
     let mut snapshot = shared.playback.write().await;
-    if !watch.is_pending(shared, &snapshot) {
+    let lost = session.as_ref().is_some_and(|active| active.link == SpircLink::Lost);
+    if lost || !watch.is_pending(shared, &snapshot) {
         return;
     }
     if let Some(active) = session.as_ref()
-        && let Err(error) = active.spirc.pause()
+        && let Err(error) = active.pause()
     {
         warn!(error = %error, adapter = "librespot", phase = "load-watch", "pause of lost load failed");
     }

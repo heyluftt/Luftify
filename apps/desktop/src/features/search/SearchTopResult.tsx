@@ -1,66 +1,89 @@
+import type { ReactNode } from "react";
 import { ListPlus, Play } from "lucide-react";
-import { useRoomSelectionIntent } from "../listen-together/roomSelectionIntent";
 import { AlbumArt } from "../../components/AlbumArt";
+import { HeroImage } from "../../components/entity/HeroImage";
 import { t } from "../../i18n";
+import { useCoverTint } from "../theme/useCoverTint";
+import { useRoomSelectionIntent } from "../listen-together/roomSelectionIntent";
 import { entitySubtitle, searchKindLabel } from "./searchEntityKind";
 import { hitName, type SearchHit } from "./searchRanking";
-import { canPlayHit } from "./useSearchHitActions";
+import { SearchTopArtist } from "./SearchTopArtist";
 
-export function SearchTopResult({
-  hit,
-  onOpen,
-  onPlay,
-}: {
+interface SearchTopResultProps {
   hit: SearchHit;
   onOpen: (hit: SearchHit) => void;
   onPlay: (hit: SearchHit) => void;
-}) {
-  const name = hitName(hit);
+}
+
+export function SearchTopResult({ hit, onOpen, onPlay }: SearchTopResultProps) {
   const roomIntent = useRoomSelectionIntent();
-  const playLabel = hit.kind === "tracks" && roomIntent !== "none"
-    ? t(roomIntent === "queue" ? "listen.selection.addName" : "listen.selection.nowName", { name })
+  if (hit.kind === "artists") return <SearchTopArtist artist={hit.entry} onOpen={() => onOpen(hit)} />;
+
+  const name = hitName(hit);
+  const track = hit.kind === "tracks";
+  const queues = track && roomIntent === "queue";
+  const playLabel = track && roomIntent !== "none"
+    ? t(queues ? "listen.selection.addName" : "listen.selection.nowName", { name })
     : t("search.play", { name });
-  const cover = hit.kind === "tracks" ? hit.track.coverUri : hit.entry.coverUri;
-  const detail = hit.kind === "tracks"
-    ? hit.track.creators.map((creator) => creator.name).join(", ")
-    : hit.kind === "artists" ? "" : entitySubtitle(hit.entry, hit.kind);
+  const owner = track ? hit.track.creators.map((creator) => creator.name).join(", ") : entitySubtitle(hit.entry, hit.kind);
+  const kind = searchKindLabel(hit.kind);
+  const offline = track && roomIntent === "offline";
 
   return (
-    <section className="search-result-section search-top-result" aria-labelledby="search-top-heading">
-      <header className="search-section-heading">
-        <h2 id="search-top-heading">{t("search.topResult")}</h2>
-      </header>
+    <SearchTopCard
+      name={name}
+      detail={owner && owner !== kind ? `${kind} · ${owner}` : kind}
+      image={track ? hit.track.coverUri : hit.entry.coverUri}
+      openLabel={track ? playLabel : t("search.open", { name })}
+      playLabel={playLabel}
+      disabled={offline}
+      queues={queues}
+      onOpen={() => onOpen(hit)}
+      onPlay={() => onPlay(hit)}
+    />
+  );
+}
 
-      <div className={`search-top-card is-${hit.kind}`}>
-        <button
-          type="button"
-          className="search-top-main"
-          disabled={hit.kind === "tracks" && roomIntent === "offline"}
-          onClick={() => onOpen(hit)}
-          aria-label={hit.kind === "tracks" ? playLabel : t("search.open", { name })}
-        >
-          <span className="search-top-art">
-            <AlbumArt title={name} image={cover} size="large" priority />
-          </span>
-          <strong title={name}>{name}</strong>
-          <span className="search-top-meta">
-            <em>{searchKindLabel(hit.kind)}</em>
-            {detail && <span title={detail}>{detail}</span>}
-          </span>
-        </button>
+interface SearchTopCardProps {
+  name: string;
+  detail: ReactNode;
+  image: string | undefined;
+  /** fills the card */
+  picture?: { image: string; portrait: boolean; onError: () => void } | undefined;
+  hideCover?: boolean;
+  openLabel: string;
+  playLabel: string;
+  disabled?: boolean;
+  queues?: boolean;
+  onOpen: () => void;
+  onPlay?: (() => void) | undefined;
+  children?: ReactNode;
+}
 
-        {canPlayHit(hit) && (
-          <button
-            type="button"
-            className="search-top-play"
-            disabled={hit.kind === "tracks" && roomIntent === "offline"}
-            onClick={() => onPlay(hit)}
-            aria-label={playLabel}
-            title={playLabel}
-          >
-            {hit.kind === "tracks" && roomIntent === "queue" ? <ListPlus size={20} aria-hidden="true" /> : <Play size={20} fill="currentColor" aria-hidden="true" />}
-          </button>
-        )}
+export function SearchTopCard({ name, detail, image, picture, hideCover = false, openLabel, playLabel, disabled = false, queues = false, onOpen, onPlay, children }: SearchTopCardProps) {
+  const tint = useCoverTint(image);
+  const back = ["search-top-back", picture && "has-image", picture?.portrait && "is-portrait"].filter(Boolean).join(" ");
+  return (
+    <section className="search-result-section" aria-label={t("search.topResult")}>
+      <div className={children ? "search-top-card has-songs" : "search-top-card"} style={tint}>
+        <div className={back} aria-hidden="true">
+          {picture && <HeroImage key={picture.image} image={picture.image} onError={picture.onError} />}
+        </div>
+        <button type="button" className="search-top-open" disabled={disabled} aria-label={openLabel} onClick={onOpen} />
+        <div className="search-top-main">
+          {!hideCover && <AlbumArt title={name} image={image} size="large" priority />}
+          <div className="search-top-copy">
+            <strong title={name} data-long={name.length > 18 || undefined}>{name}</strong>
+            <p>{detail}</p>
+            {onPlay && (
+              <button type="button" className="primary-button hero-play" disabled={disabled} aria-label={playLabel} onClick={onPlay}>
+                {queues ? <ListPlus size={18} aria-hidden="true" /> : <Play size={18} fill="currentColor" aria-hidden="true" />}
+                {t(queues ? "listen.room.add" : "home.play")}
+              </button>
+            )}
+          </div>
+        </div>
+        {children && <div className="search-top-songs">{children}</div>}
       </div>
     </section>
   );

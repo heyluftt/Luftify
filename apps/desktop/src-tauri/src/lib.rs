@@ -227,6 +227,8 @@ pub fn run() {
             commands::library::remove_track_from_playlist,
             commands::library::get_album,
             commands::library::get_artist,
+            commands::library::get_artist_overview,
+            commands::library::get_album_extras,
             commands::library::artist_portraits,
             commands::links::get_track,
             commands::playlist_manage::create_playlist,

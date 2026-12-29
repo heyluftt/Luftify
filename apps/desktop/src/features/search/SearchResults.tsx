@@ -9,7 +9,7 @@ import { SearchFilters } from "./SearchFilters";
 import { SearchNoResults } from "./SearchNoResults";
 import { SearchTopResult } from "./SearchTopResult";
 import { SearchTrackSection } from "./SearchTrackSection";
-import { pickTopResult, type SearchHit } from "./searchRanking";
+import { hitUri, pickTopResult, type SearchHit } from "./searchRanking";
 import {
   searchCounts,
   type SearchCategory,
@@ -17,8 +17,7 @@ import {
 } from "./searchTypes";
 import { useSearchHitActions } from "./useSearchHitActions";
 
-/** Tracks beside the top result in the overview. */
-const OVERVIEW_TRACKS = 5;
+const OVERVIEW_TRACKS = 8;
 
 export type SearchResultsProps = {
   data: SearchResult;
@@ -161,22 +160,15 @@ export function SearchResults({
       aria-busy={stale}
     >
       <div className="search-results-toolbar">
-        <div className="search-results-summary">
-          <span>{t("search.resultsFor")}</span>
-          <strong title={data.query}>„{data.query}“</strong>
-          {data.unavailable.length > 0 && (
-            <small title={t("search.partialHint")}>
-              {t("search.partial")}
-            </small>
-          )}
-        </div>
-
         <SearchFilters
           active={selectedCategory}
           counts={counts}
           unavailable={unavailable}
           onChange={changeCategory}
         />
+        {data.unavailable.length > 0 && (
+          <small title={t("search.partialHint")}>{t("search.partial")}</small>
+        )}
       </div>
 
       <div
@@ -186,14 +178,8 @@ export function SearchResults({
       >
         {overview ? (
           <>
-            {top && data.tracks.length > 0 ? (
-              <div className="search-overview-lead">
-                <SearchTopResult hit={top} onOpen={actions.open} onPlay={actions.play} />
-                {trackSection}
-              </div>
-            ) : top ? (
-              <SearchTopResult hit={top} onOpen={actions.open} onPlay={actions.play} />
-            ) : null}
+            {top && <SearchTopResult key={hitUri(top)} hit={top} onOpen={actions.open} onPlay={actions.play} />}
+            {trackSection}
 
             {ENTITY_SECTIONS.map(({ category: kind, title }) => (
               <SearchEntitySection

@@ -26,6 +26,8 @@ export function AlbumArt({
   // In the app: an image URL on the cover scheme, sized to what is shown.
   const protocol = useSyncExternalStore(subscribeCoverProtocol, coverProtocolAvailable);
   const protocolUrl = original && protocol ? coverProtocolUrl(original, size) : undefined;
+  // tiles already loaded the smaller one, so a big cover never starts blank
+  const previewUrl = original && protocolUrl && size === "feature" ? coverProtocolUrl(original, "medium") : undefined;
   // Elsewhere: the data-URI cache; an already loaded bigger cover is reused.
   const cached = original && !protocolUrl ? cachedCover(queryClient, original, size) : undefined;
   useEffect(() => {
@@ -42,7 +44,7 @@ export function AlbumArt({
   const dataImage = image?.startsWith("data:image/") ? image : cover.data ?? cached;
   const style: CSSProperties = protocolUrl && (visible || priority)
     // The placeholder stays underneath until the image has loaded.
-    ? { "--cover-hue": hue, backgroundImage: `url("${protocolUrl}"), var(--album-art-placeholder)` } as CSSProperties
+    ? { "--cover-hue": hue, backgroundImage: `url("${protocolUrl}"), ${previewUrl ? `url("${previewUrl}"), ` : ""}var(--album-art-placeholder)` } as CSSProperties
     : dataImage
       ? { backgroundImage: `url(${dataImage})` }
       : { "--cover-hue": hue } as CSSProperties;

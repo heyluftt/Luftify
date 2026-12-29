@@ -73,7 +73,6 @@ export function MediaPrefetch() {
     if (!settings.isSuccess) return;
     const options = {
       catalogReady,
-      connectionEpoch,
       lyricsEnabled,
       queryClient,
       source,
@@ -95,7 +94,6 @@ export function MediaPrefetch() {
     if (!settings.isSuccess) return;
     const options = {
       catalogReady,
-      connectionEpoch,
       lyricsEnabled,
       queryClient,
       source,
@@ -121,7 +119,6 @@ function prefetchTarget(
   target: PrefetchTarget,
   options: {
     catalogReady: boolean;
-    connectionEpoch: number;
     lyricsEnabled: boolean;
     queryClient: ReturnType<typeof useQueryClient>;
     source: "librespot" | "desktop";
@@ -170,7 +167,6 @@ function prefetchTarget(
         queryKey: [
           "artist-profile",
           ARTIST_PROFILE_QUERY_VERSION,
-          options.connectionEpoch,
           options.source,
           target.uri,
         ],

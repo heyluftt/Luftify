@@ -59,14 +59,17 @@ impl PlaybackProvider for LibrespotService {
             return self.pause().await;
         }
         self.release_handoff_hold().await;
-        {
+        let playing = {
             let mut snapshot = self.shared.playback.write().await;
             let pausing = snapshot.is_playing
                 && snapshot.expected_track_uri.is_some()
                 && snapshot.paused_load != Some(snapshot.play_generation);
+            let playing =
+                snapshot.is_playing && snapshot.paused_load != Some(snapshot.play_generation);
             snapshot.paused_load = pausing.then_some(snapshot.play_generation);
-        }
-        self.with_spirc(Spirc::play_pause).await?;
+            playing
+        };
+        self.with_active(|active| active.toggle(playing)).await?;
         Ok(())
     }
 
@@ -215,7 +218,10 @@ impl PlaybackProvider for LibrespotService {
         }
         self.release_handoff_hold().await;
         self.shared.playback.write().await.paused_load = None;
-        self.with_spirc(Spirc::play).await?;
+        if self.load_waits_for_session().await {
+            return Ok(());
+        }
+        self.with_active(ActiveSession::play).await?;
         Ok(())
     }
 
@@ -236,7 +242,7 @@ impl PlaybackProvider for LibrespotService {
             let snapshot = self.shared.playback.read().await;
             snapshot.expected_track_uri.clone().map(|uri| (snapshot.play_generation, uri))
         };
-        self.with_spirc(Spirc::pause).await?;
+        self.with_active(ActiveSession::pause).await?;
         if let Some((generation, uri)) = pending {
             let mut snapshot = self.shared.playback.write().await;
             if !expected_load_is_current(&snapshot, generation, &uri) {
@@ -334,7 +340,7 @@ impl PlaybackProvider for LibrespotService {
         if !intent_is_current {
             return Ok(());
         }
-        if let Err(error) = self.with_spirc(|spirc| spirc.set_position_ms(0)).await {
+        if let Err(error) = self.with_active(|active| active.seek(0)).await {
             let rolled_back = {
                 let mut snapshot = self.shared.playback.write().await;
                 rollback_previous_restart(&mut snapshot, &restart)
@@ -350,8 +356,9 @@ impl PlaybackProvider for LibrespotService {
     async fn seek(&self, position_ms: u64) -> Result<(), ProviderError> {
         self.cancel_session_recovery().await;
         let position = u32::try_from(position_ms).unwrap_or(u32::MAX);
-        self.with_spirc(|spirc| spirc.set_position_ms(position))
-            .await?;
+        if !self.seek_waiting_load(position_ms).await {
+            self.with_active(|active| active.seek(position)).await?;
+        }
         let mut snapshot = self.shared.playback.write().await;
         snapshot.position_ms = position_ms;
         snapshot.position_updated_at = Instant::now();

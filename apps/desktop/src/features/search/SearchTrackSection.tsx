@@ -1,4 +1,5 @@
 import type { MediaItem } from "@luft/protocol-types";
+import { TrackColumns } from "../../components/TrackColumns";
 import { TrackList } from "../../components/TrackList";
 import { t } from "../../i18n";
 import { SearchSectionHeading } from "./SearchSectionHeading";
@@ -37,6 +38,15 @@ export function SearchTrackSection({
     (track) => track.durationMs !== undefined,
   );
 
+  const list = {
+    tracks: shown,
+    showDuration: hasDuration,
+    onPlay,
+    ...(onQueue ? { onQueue } : {}),
+    onSavedChange,
+    saved: isSaved,
+  };
+
   return (
     <section
       className="search-result-section search-track-section"
@@ -50,16 +60,11 @@ export function SearchTrackSection({
       />
 
       <div className="search-track-results">
-        <TrackList
-          tracks={shown}
-          compact
-          showAlbum={hasAlbum}
-          showDuration={hasDuration}
-          onPlay={onPlay}
-          {...(onQueue ? { onQueue } : {})}
-          onSavedChange={onSavedChange}
-          saved={isSaved}
-        />
+        {limit !== undefined ? (
+          <TrackColumns {...list} showAlbum={false} />
+        ) : (
+          <TrackList {...list} compact showAlbum={hasAlbum} />
+        )}
       </div>
     </section>
   );

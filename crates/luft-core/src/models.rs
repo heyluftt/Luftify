@@ -340,6 +340,12 @@ pub struct AlbumDetails {
     pub artists: Vec<EntitySummary>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub year: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub release_date: Option<String>,
+    #[serde(default)]
+    pub release_type: ArtistReleaseType,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cover_uri: Option<String>,
     pub tracks: Vec<MediaItem>,
@@ -365,6 +371,37 @@ pub struct ArtistDetails {
     pub compilations: Vec<ArtistRelease>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub discography_status: Option<ArtistDiscographyStatus>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ArtistOverview {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub monthly_listeners: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub followers: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub world_rank: Option<u32>,
+    pub verified: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub header_uri: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub biography: Option<String>,
+    pub popular_tracks: Vec<MediaItem>,
+    /// Album URIs, most played first.
+    pub popular_releases: Vec<String>,
+    pub related_artists: Vec<EntitySummary>,
+    pub appears_on: Vec<ArtistRelease>,
+    pub playlists: Vec<EntitySummary>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct AlbumExtras {
+    pub play_counts: std::collections::HashMap<String, u64>,
+    pub more_releases: Vec<ArtistRelease>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]

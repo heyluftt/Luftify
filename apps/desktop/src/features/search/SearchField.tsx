@@ -74,7 +74,7 @@ export function SearchField({
     >
       <Search
         className="search-field-icon"
-        size={21}
+        size={28}
         aria-hidden="true"
       />
 

@@ -253,14 +253,6 @@
 }
 
 /* ---------- Artist ---------- */
-.artist-profile-page {
-  display: grid;
-}
-
-.artist-track-section .track-list {
-  max-width: 1100px;
-}
-
 .artist-profile-status {
   display: flex;
   align-items: center;

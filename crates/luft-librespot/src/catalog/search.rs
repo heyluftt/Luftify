@@ -22,6 +22,7 @@ use super::{
 };
 
 const CONTEXT_TIMEOUT: Duration = Duration::from_secs(8);
+const SLOW_ANSWER_MS: u128 = 1_500;
 
 pub(crate) async fn search(
     session: &Session,
@@ -47,6 +48,7 @@ pub(crate) async fn search(
             retryable: true,
         });
     };
+    let source_ms = started.elapsed().as_millis();
     let (artists, playlists) = (&mut result.artists, &mut result.playlists);
     tokio::join!(
         hydrate_missing_artist_covers(session, artists),
@@ -63,13 +65,14 @@ pub(crate) async fn search(
                 artists = result.artists.len(),
                 albums = result.albums.len(),
                 playlists = result.playlists.len(),
+                source_ms,
                 elapsed_ms,
                 "librespot search answered"
             )
         };
     }
-    // Fallback answers are worth seeing in normal logs: they explain thin results.
-    if source == "pathfinder" {
+    // Fallback and slow answers are worth seeing in normal logs: they explain thin results.
+    if source == "pathfinder" && elapsed_ms < SLOW_ANSWER_MS {
         answered!(debug);
     } else {
         answered!(info);

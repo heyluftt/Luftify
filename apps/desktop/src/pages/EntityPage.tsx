@@ -17,9 +17,9 @@ export function EntityPage({ kind }: { kind: EntityKind }) {
       {kind === "Playlist" ? (
         <PlaylistView uri={decodedUri} summary={summary} />
       ) : kind === "Album" ? (
-        <AlbumView uri={decodedUri} summary={summary} />
+        <AlbumView key={decodedUri} uri={decodedUri} summary={summary} />
       ) : (
-        <ArtistView uri={decodedUri} summary={summary} />
+        <ArtistView key={decodedUri} uri={decodedUri} summary={summary} />
       )}
     </div>
   );

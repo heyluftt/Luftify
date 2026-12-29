@@ -59,9 +59,7 @@ export function SearchPage() {
 
   return (
     <div className="page search-page">
-      <header className="page-heading">
-        <h1>{t("nav.search")}</h1>
-      </header>
+      <h1 className="sr-only">{t("nav.search")}</h1>
 
       <SearchField
         inputRef={input}

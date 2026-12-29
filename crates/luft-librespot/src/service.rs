@@ -3,6 +3,8 @@ mod clock;
 mod context_playback;
 mod diagnostics;
 mod discovery_queue;
+mod handover;
+use handover::SpircLink;
 mod library;
 mod local_volume;
 mod login;
@@ -287,9 +289,14 @@ struct PendingAutoAdvance {
     repeat_current: bool,
 }
 
+type SpircFuture = std::pin::Pin<Box<dyn Future<Output = ()> + Send>>;
+
 struct ActiveSession {
     session: Session,
     spirc: Spirc,
+    link: SpircLink,
+    /// still the active Connect device while `link` is not Owned
+    former: Option<Session>,
     player: Arc<Player>,
     local_volume: Arc<LocalVolume>,
     volume_sync: tokio::task::JoinHandle<()>,
@@ -311,11 +318,13 @@ struct Shared {
     connect_lock: Mutex<()>,
     login: crate::oauth::LoginControl,
     load_gate: Mutex<()>,
+    load_waiting: tokio::sync::Notify,
     play_failures: play_failure::PlayFailures,
     warming: Mutex<()>,
     native_lyrics_misses: Mutex<crate::lyrics::NativeLyricsMissCache>,
     playlist_cache: Arc<crate::playlist::PlaylistIndexCache>,
     queue_restored: AtomicBool,
+    volume_restored: AtomicBool,
     session_epoch: AtomicU64,
     session_recovery_attempts: AtomicU64,
     /// A background reconnect loop is running after a temporary failure.
@@ -371,11 +380,13 @@ impl LibrespotService {
                 connect_lock: Mutex::new(()),
                 login: crate::oauth::LoginControl::new(),
                 load_gate: Mutex::new(()),
+                load_waiting: tokio::sync::Notify::new(),
                 play_failures: play_failure::PlayFailures::default(),
                 warming: Mutex::new(()),
                 native_lyrics_misses: Mutex::new(crate::lyrics::NativeLyricsMissCache::default()),
                 playlist_cache: Arc::new(crate::playlist::PlaylistIndexCache::new()),
                 queue_restored: AtomicBool::new(false),
+                volume_restored: AtomicBool::new(false),
                 session_epoch: AtomicU64::new(0),
                 session_recovery_attempts: AtomicU64::new(0),
                 background_reconnect: AtomicBool::new(false),
@@ -585,6 +596,17 @@ impl LibrespotService {
         notify_playback(&self.shared).await;
     }
 
+    /// only once per app start
+    pub async fn restore_volume(&self, volume: f64) {
+        if self.shared.volume_restored.swap(true, Ordering::SeqCst) || !volume.is_finite() || volume <= 0.0 {
+            return;
+        }
+        match self.set_volume(volume).await {
+            Ok(()) => info!(adapter = "librespot", phase = "volume-restore", volume, "volume restored"),
+            Err(error) => warn!(%error, adapter = "librespot", phase = "volume-restore", "volume not restored"),
+        }
+    }
+
     /// Restore the last session only if the user has not already started playback.
     pub async fn adopt_playback_if_idle(&self, state: &PlaybackState) -> bool {
         {
@@ -623,11 +645,6 @@ impl LibrespotService {
         snapshot.context_uri = state.context_uri.clone();
         snapshot.position_ms = 0;
         snapshot.duration_ms = state.duration_ms;
-        snapshot.volume = state.volume.clamp(0.0, 1.0);
-        snapshot.is_muted = state.is_muted || state.volume == 0.0;
-        if snapshot.volume > 0.0 {
-            snapshot.last_unmuted_volume = snapshot.volume;
-        }
         snapshot.shuffle_enabled = state.shuffle_enabled;
         snapshot.repeat_mode = state.repeat_mode;
         snapshot.is_saved = state.is_saved;
@@ -730,22 +747,7 @@ impl LibrespotService {
         {
             crate::account_binding::bind(&self.shared.cache_dir, &previous_user).await?;
         }
-        // Spirc writes credentials while connecting; only promote a verified identity.
-        let pending_dir = self.shared.cache_dir.join("PendingLogin");
-        let cache = Cache::new(
-            Some(pending_dir.clone()),
-            Some(self.shared.cache_dir.clone()),
-            Some(self.shared.cache_dir.join("Audio")),
-            Some(AUDIO_CACHE_LIMIT_BYTES),
-        )
-        .map_err(|_| "Der Login-Zwischenspeicher konnte nicht angelegt werden.")?;
-        let mut session_config = SessionConfig::default();
-        session_config.client_id = SPOTIFY_DESKTOP_CLIENT_ID.to_string();
-        // die Queue gehört uns, Spirc soll nichts dazuladen
-        session_config.autoplay = Some(false);
-        // Spirc::new connects the session itself. A prior connect consumes the
-        // access token and misses dealer messages, so login then looks failed.
-        let session = Session::new(session_config, Some(cache));
+        let session = self.open_session().await?;
         let mixer_builder = mixer::find(None).ok_or_else(|| {
             "Kein Audio-Mixer gefunden. Softvol wird unter Windows erwartet.".to_string()
         })?;
@@ -781,23 +783,100 @@ impl LibrespotService {
                 )
             },
         );
+        let (spirc, spirc_task, username) = self
+            .connect_spirc(
+                &session,
+                credentials,
+                Arc::clone(&player),
+                Arc::clone(&mixer),
+                volume_to_connect(initial_volume),
+                CONNECT_TIMEOUT,
+            )
+            .await?;
+        let event_channel = player.get_player_event_channel();
+        let session_epoch = self.shared.session_epoch.fetch_add(1, Ordering::SeqCst) + 1;
+        let mut slot = self.shared.session.lock().await;
+        *slot = Some(ActiveSession {
+            session: session.clone(),
+            spirc,
+            link: SpircLink::Owned,
+            former: None,
+            player,
+            local_volume: Arc::clone(&mixer),
+            volume_sync: spawn_volume_sync(Arc::clone(&self.shared), mixer, session_epoch),
+        });
+        drop(slot);
+        {
+            let mut snapshot = self.shared.playback.write().await;
+            snapshot.current_player_request_id = None;
+            snapshot.current_player_reported_uri = None;
+            snapshot.expected_player_request_id = None;
+            snapshot.expected_player_baseline_request_id = None;
+            snapshot.sent_player_loads.clear();
+            snapshot.player_item_candidate = None;
+            snapshot.pending_auto_advance = None;
+        }
+        spawn_player_events(
+            Arc::clone(&self.shared),
+            event_channel,
+            session.clone(),
+            session_epoch,
+        );
+        spawn_spirc_supervisor(Arc::clone(self), spirc_task, session, session_epoch);
+        info!(adapter = "librespot", "librespot session ready");
+        Ok(username)
+    }
+
+    fn pending_login_dir(&self) -> PathBuf {
+        self.shared.cache_dir.join("PendingLogin")
+    }
+
+    async fn open_session(&self) -> Result<Session, SessionStartError> {
+        // Spirc writes credentials while connecting; only promote a verified identity.
+        let pending_dir = self.pending_login_dir();
+        let cache = Cache::new(
+            Some(pending_dir),
+            Some(self.shared.cache_dir.clone()),
+            Some(self.shared.cache_dir.join("Audio")),
+            Some(AUDIO_CACHE_LIMIT_BYTES),
+        )
+        .map_err(|_| "Der Login-Zwischenspeicher konnte nicht angelegt werden.")?;
+        let mut session_config = SessionConfig::default();
+        session_config.client_id = SPOTIFY_DESKTOP_CLIENT_ID.to_string();
+        // die Queue gehört uns, Spirc soll nichts dazuladen
+        session_config.autoplay = Some(false);
+        // Spirc::new connects the session itself. A prior connect consumes the
+        // access token and misses dealer messages, so login then looks failed.
+        Ok(Session::new(session_config, Some(cache)))
+    }
+
+    async fn connect_spirc(
+        &self,
+        session: &Session,
+        credentials: Credentials,
+        player: Arc<Player>,
+        mixer: Arc<LocalVolume>,
+        initial_volume: u16,
+        timeout: Duration,
+    ) -> Result<(Spirc, SpircFuture, Option<String>), SessionStartError> {
         let connect_config = ConnectConfig {
             name: DEVICE_NAME.into(),
-            initial_volume: volume_to_connect(initial_volume),
+            initial_volume,
             ..ConnectConfig::default()
         };
+        let pending_dir = self.pending_login_dir();
         let mut stop = self.shared.login.connect_signal();
         let connection = tokio::select! {
             biased;
             () = stop.raised() => None,
             connection = tokio::time::timeout(
-                CONNECT_TIMEOUT,
+                timeout,
                 Spirc::new(
                     connect_config,
                     session.clone(),
                     credentials,
-                    player.clone(),
-                    mixer.clone(),
+                    player,
+                    mixer,
                 ),
             ) => Some(connection),
         };
@@ -806,7 +885,7 @@ impl LibrespotService {
             failed => {
                 session.shutdown();
                 let _ = tokio::fs::remove_file(pending_dir.join("credentials.json")).await;
-                if failed.is_some() && premium_missing(&session) {
+                if failed.is_some() && premium_missing(session) {
                     return Err(SessionStartError::no_premium(nonempty_username(session.username())));
                 }
                 return Err(match failed {
@@ -818,13 +897,12 @@ impl LibrespotService {
             }
         };
         let username = nonempty_username(session.username());
-        if premium_missing(&session) {
+        if premium_missing(session) {
             let _ = spirc.shutdown();
             session.shutdown();
             let _ = tokio::fs::remove_file(pending_dir.join("credentials.json")).await;
             return Err(SessionStartError::no_premium(username));
         }
-        let event_channel = player.get_player_event_channel();
         if let Err(error) =
             crate::account_binding::bind(&self.shared.cache_dir, username.as_deref().unwrap_or(""))
                 .await
@@ -845,33 +923,7 @@ impl LibrespotService {
             session.shutdown();
             return Err("Die bestätigte Anmeldung konnte nicht gespeichert werden.".into());
         }
-        let session_epoch = self.shared.session_epoch.fetch_add(1, Ordering::SeqCst) + 1;
-        *self.shared.session.lock().await = Some(ActiveSession {
-            session: session.clone(),
-            spirc,
-            player,
-            local_volume: Arc::clone(&mixer),
-            volume_sync: spawn_volume_sync(Arc::clone(&self.shared), mixer, session_epoch),
-        });
-        {
-            let mut snapshot = self.shared.playback.write().await;
-            snapshot.current_player_request_id = None;
-            snapshot.current_player_reported_uri = None;
-            snapshot.expected_player_request_id = None;
-            snapshot.expected_player_baseline_request_id = None;
-            snapshot.sent_player_loads.clear();
-            snapshot.player_item_candidate = None;
-            snapshot.pending_auto_advance = None;
-        }
-        spawn_player_events(
-            Arc::clone(&self.shared),
-            event_channel,
-            session,
-            session_epoch,
-        );
-        spawn_spirc_supervisor(Arc::clone(self), spirc_task, session_epoch);
-        info!(adapter = "librespot", "librespot session ready");
-        Ok(username)
+        Ok((spirc, Box::pin(spirc_task), username))
     }
 
     async fn shutdown_session(&self) {
@@ -901,7 +953,14 @@ impl LibrespotService {
             snapshot.pending_auto_advance = None;
         }
         let active = self.shared.session.lock().await.take();
-        if let Some(active) = active {
+        if let Some(mut active) = active {
+            // Spirc only pauses what it loaded
+            if active.link != SpircLink::Owned {
+                active.player.pause();
+            }
+            if let Some(former) = active.former.take() {
+                handover::retire(former, handover::OLD_DEVICE_STAYS);
+            }
             let _ = active.spirc.shutdown();
             active.session.shutdown();
         }
@@ -925,13 +984,13 @@ impl LibrespotService {
         self.status_tx.send_replace(status);
     }
 
-    async fn with_spirc<T>(
+    async fn with_active<T>(
         &self,
-        action: impl FnOnce(&Spirc) -> Result<T, librespot::core::error::Error>,
+        action: impl FnOnce(&ActiveSession) -> Result<T, librespot::core::error::Error>,
     ) -> Result<T, ProviderError> {
         let session = self.shared.session.lock().await;
         let active = session.as_ref().ok_or_else(not_ready)?;
-        action(&active.spirc).map_err(|error| ProviderError::ActionRejected {
+        action(active).map_err(|error| ProviderError::ActionRejected {
             message: format!("Librespot hat die Aktion abgelehnt: {error}"),
             retryable: true,
         })

@@ -28,6 +28,7 @@ import {
 import { formatTime } from "../features/playback/PlayerBar";
 import { useNowPlayingListNavigationEnabled } from "../features/playback/useNowPlayingListPreference";
 import { usePlayerStore } from "../stores/playerStore";
+import { compactNumber } from "../features/compactNumber";
 import { AlbumArt } from "./AlbumArt";
 import { ArtistLinks } from "./entity/ArtistLinks";
 import { findFocusTrackIndex } from "./trackFocus";
@@ -80,6 +81,11 @@ interface TrackListProps {
   showDuration?: boolean;
   showActions?: boolean;
   focusRequest?: { trackUri: string; requestId: string } | undefined;
+  /** no column labels, short play counts */
+  dense?: boolean;
+  showCover?: boolean;
+  /** Numbers continue from here (TrackColumns). */
+  indexOffset?: number;
 }
 
 export function TrackList({
@@ -99,6 +105,9 @@ export function TrackList({
   showDuration = true,
   showActions = true,
   focusRequest,
+  dense = false,
+  showCover = true,
+  indexOffset = 0,
 }: TrackListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const [scrollParent, setScrollParent] =
@@ -148,9 +157,9 @@ export function TrackList({
       listTop -
         parentTop +
         parent.scrollTop +
-        TRACK_HEADER_HEIGHT,
+        (dense ? 0 : TRACK_HEADER_HEIGHT),
     );
-  }, [tracks.length]);
+  }, [dense, tracks.length]);
 
   const keys = useMemo(() => trackKeys(tracks), [tracks]);
   const longList = tracks.length >= VIRTUAL_ROW_THRESHOLD;
@@ -195,20 +204,21 @@ export function TrackList({
   );
 
   const rowStyle = useMemo(() => createTrackGridStyle({
-    compact,
+    compact: compact || dense,
     showAlbum,
     showAddedAt,
     showAddedBy: Boolean(renderAddedBy),
     showPlayCount,
     showDuration,
-    showActions,
-  }), [compact, showAlbum, showAddedAt, renderAddedBy, showPlayCount, showDuration, showActions]);
+    showActions: showActions && !dense,
+  }), [compact, dense, showAlbum, showAddedAt, renderAddedBy, showPlayCount, showDuration, showActions]);
 
   const className = [
     "track-list",
     showAddedAt ? "with-added-date" : "",
     renderAddedBy ? "with-contributors" : "",
-    compact ? "track-list-compact" : "",
+    compact || dense ? "track-list-compact" : "",
+    dense ? "track-list-dense" : "",
     !showAlbum ? "without-album" : "",
     showPlayCount ? "with-play-count" : "",
   ]
@@ -228,7 +238,7 @@ export function TrackList({
         role="table"
         aria-label={t("libraryUi.trackList")}
       >
-        <TrackHeader
+        {!dense && <TrackHeader
           showAlbum={showAlbum}
           showAddedAt={showAddedAt}
           showAddedBy={Boolean(renderAddedBy)}
@@ -238,7 +248,7 @@ export function TrackList({
           addedAtSortDirection={addedAtSortDirection}
           onAddedAtSort={onAddedAtSort}
           rowStyle={rowStyle}
-        />
+        />}
 
         {useVirtualRows ? (
           <div
@@ -278,6 +288,9 @@ export function TrackList({
                     showPlayCount={showPlayCount}
                     showDuration={showDuration}
                     showActions={showActions}
+                    showCover={showCover}
+                    shortCounts={dense}
+                    indexOffset={indexOffset}
                     isCurrent={nowPlayingNavigationEnabled && track.uri === currentTrackUri}
                     isFocused={flashIndex === item.index}
                     rowStyle={rowStyle}
@@ -303,6 +316,9 @@ export function TrackList({
               showPlayCount={showPlayCount}
               showDuration={showDuration}
               showActions={showActions}
+              showCover={showCover}
+              shortCounts={dense}
+              indexOffset={indexOffset}
               isCurrent={nowPlayingNavigationEnabled && track.uri === currentTrackUri}
               isFocused={flashIndex === index}
               rowStyle={rowStyle}
@@ -352,6 +368,9 @@ interface TrackRowProps {
   showPlayCount: boolean;
   showDuration: boolean;
   showActions: boolean;
+  showCover: boolean;
+  shortCounts: boolean;
+  indexOffset: number;
   isCurrent: boolean;
   /** Briefly marks the row a "From: playlist" jump landed on. */
   isFocused: boolean;
@@ -372,6 +391,9 @@ const TrackRow = memo(function TrackRow({
   showPlayCount,
   showDuration,
   showActions,
+  showCover,
+  shortCounts,
+  indexOffset,
   isCurrent,
   isFocused,
   rowStyle,
@@ -421,16 +443,18 @@ const TrackRow = memo(function TrackRow({
           if (event.detail < 2) onPlay(track.uri, index);
         }}
       >
-        <span>{index + 1}</span>
+        <span>{index + indexOffset + 1}</span>
         {roomIntent === "queue" ? <ListPlus size={14} /> : <Play size={14} fill="currentColor" />}
       </button>
 
       <div className="track-main">
-        <AlbumArt
-          title={track.title}
-          size="tiny"
-          image={track.coverUri}
-        />
+        {showCover && (
+          <AlbumArt
+            title={track.title}
+            size="tiny"
+            image={track.coverUri}
+          />
+        )}
 
         <span className="track-main-copy">
           <strong title={track.title}>
@@ -474,7 +498,7 @@ const TrackRow = memo(function TrackRow({
           }
         >
           {track.playCount !== undefined
-            ? formatSpotifyPlayCount(track.playCount)
+            ? shortCounts ? compactNumber(track.playCount) : formatSpotifyPlayCount(track.playCount)
             : "—"}
         </span>
       )}

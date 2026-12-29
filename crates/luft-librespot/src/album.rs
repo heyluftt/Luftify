@@ -31,11 +31,11 @@ pub(crate) async fn load_album_details(
         .skip(offset as usize)
         .take(limit as usize)
         .collect();
-    let mut tracks = hydrate_tracks(session, &page).await;
+    let tracks = hydrate_tracks(session, &page).await;
     if crate::metadata_batch::went_unanswered(&page, &tracks) {
         return Err(ProviderError::Timeout);
     }
-    crate::playcount::apply_album_play_counts(session, &album_uri, &mut tracks).await;
+    let (release_date, year) = crate::artist::album_release_fields(&album.date);
     let artists = album
         .artists
         .iter()
@@ -59,7 +59,10 @@ pub(crate) async fn load_album_details(
         uri: album_uri,
         name: album.name,
         artists,
-        year: u32::try_from(album.date.year()).ok(),
+        year,
+        release_date,
+        release_type: crate::artist::release_type_from_album(album.album_type, luft_core::ArtistReleaseType::Album),
+        label: Some(album.label).filter(|label| !label.trim().is_empty()),
         cover_uri: cover_from_images(&album.cover_group)
             .or_else(|| cover_from_images(&album.covers)),
         tracks,

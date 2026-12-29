@@ -171,6 +171,9 @@ export interface AlbumDetails {
   name: string;
   artists: EntitySummary[];
   year?: number;
+  releaseDate?: string;
+  releaseType?: ArtistReleaseType;
+  label?: string;
   coverUri?: string;
   tracks: MediaItem[];
   offset: number;
@@ -187,6 +190,24 @@ export interface ArtistDetails {
   singles: ArtistRelease[];
   compilations: ArtistRelease[];
   discographyStatus?: ArtistDiscographyStatus;
+}
+export interface ArtistOverview {
+  monthlyListeners?: number;
+  followers?: number;
+  worldRank?: number;
+  verified: boolean;
+  headerUri?: string;
+  biography?: string;
+  popularTracks: MediaItem[];
+  /** Album URIs, most played first. */
+  popularReleases: string[];
+  relatedArtists: EntitySummary[];
+  appearsOn: ArtistRelease[];
+  playlists: EntitySummary[];
+}
+export interface AlbumExtras {
+  playCounts: Record<string, number>;
+  moreReleases: ArtistRelease[];
 }
 export type PlayerCommand = "toggle" | "play" | "pause" | "next" | "previous" | "seek" | "setVolume" | "toggleMute" | "setShuffle" | "setRepeat" | "toggleLike";
 export interface PlayerCommandRequest {

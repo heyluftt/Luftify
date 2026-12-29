@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use luft_core::{
-    AlbumDetails, ArtistDetails, EntitySummary, MediaItem, Page, PageRequest, PlaylistDetails,
+    AlbumDetails, AlbumExtras, ArtistDetails, ArtistOverview, EntitySummary, MediaItem, Page, PageRequest, PlaylistDetails,
     QueueItemReference, QueueReorderRequest, QueueState,
 };
 use tauri::State;
@@ -275,6 +275,24 @@ pub async fn get_artist(
 ) -> Result<ArtistDetails, CommandError> {
     validate_uri(&uri)?;
     state.provider.get_artist(&uri).await.map_err(Into::into)
+}
+
+#[tauri::command]
+pub async fn get_artist_overview(uri: String, state: State<'_, AppState>) -> Result<ArtistOverview, CommandError> {
+    validate_uri(&uri)?;
+    if !state.uses_librespot() {
+        return Ok(ArtistOverview::default());
+    }
+    state.librespot.get_artist_overview(&uri).await.map_err(Into::into)
+}
+
+#[tauri::command]
+pub async fn get_album_extras(uri: String, state: State<'_, AppState>) -> Result<AlbumExtras, CommandError> {
+    validate_uri(&uri)?;
+    if !state.uses_librespot() {
+        return Ok(AlbumExtras::default());
+    }
+    state.librespot.get_album_extras(&uri).await.map_err(Into::into)
 }
 
 /// Pictures of several artists at once (listening analysis, recap), in one

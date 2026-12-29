@@ -19,7 +19,7 @@ export function LuftPulse({ admin }: { admin: AdminOverview }) {
   return <div className="luft-pulse">
     <dl className="luft-figures">
       <div data-live={counts.online > 0 || undefined}><dt>{t("luftAdmin.online")}</dt><dd>{counts.online}</dd>
-        <small>{counts.listening ? t("luftAdmin.pulse.listening", { n: counts.listening }) : t("luftAdmin.pulse.quiet")}</small></div>
+        <small>{counts.listening === 1 ? t("luftAdmin.pulse.listeningOne") : counts.listening ? t("luftAdmin.pulse.listening", { n: counts.listening }) : t("luftAdmin.pulse.quiet")}</small></div>
       <div><dt>{t("luftAdmin.pulse.today")}</dt><dd>{counts.today}</dd><small>{t("luftAdmin.pulse.week", { n: counts.week })}</small></div>
       <div><dt>{t("roles.stats.profiles")}</dt><dd>{counts.profiles}</dd>
         {(counts.joined > 0 || admin.days) && <small>{counts.joined ? t("luftAdmin.pulse.joined", { n: counts.joined }) : t("luftAdmin.pulse.noneJoined")}</small>}</div>

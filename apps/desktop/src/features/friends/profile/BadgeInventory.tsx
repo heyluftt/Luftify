@@ -1,6 +1,6 @@
 import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { t } from "../../../i18n";
-import { ACHIEVEMENTS, achievementHint, achievementName } from "../achievements/achievements";
+import { ACHIEVEMENTS } from "../achievements/achievements";
 import { MAX_SHOWN_BADGES, ownedBadges, shownBadges } from "../badgeInventory";
 import { useBadgeCatalog } from "../customBadges";
 import type { AchievementState, SocialProfile } from "../friendsTypes";
@@ -70,8 +70,8 @@ export function BadgeInventory({ profile, shown, progress, disabled, onChange }:
       <ul className="badge-collection" data-locked="">
         {open.map((id) => {
           const state = progress?.find((entry) => entry.id === id);
-          return <li key={id} title={`${t(achievementName(id))} · ${t(achievementHint(id))}`}>
-            <QuestBadge quest={id} size="md" />{state && state.goal > 1 && <small>{state.progress}/{state.goal}</small>}
+          return <li key={id}>
+            <QuestBadge quest={id} size="md" open />{state && state.goal > 1 && <small>{state.progress}/{state.goal}</small>}
           </li>;
         })}
       </ul>

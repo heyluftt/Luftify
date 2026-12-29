@@ -11,6 +11,7 @@ import { trackWindowActivity } from "./features/motion/windowActivity";
 import { startPageHeartbeat } from "./features/problem-report/pageHeartbeat";
 // Also applies the "Animationen" setting to the root, in every window.
 import { trackCoverLaunches } from "./features/motion/coverFlight";
+import { trackCoverOpens } from "./features/motion/coverOpen";
 import { suppressWebPageControls } from "./layouts/webPageControls";
 import { trackInputModality } from "./layouts/inputModality";
 import { appLanguage } from "./i18n/locale";
@@ -40,5 +41,6 @@ void Promise.race([themeReady, new Promise((resolve) => window.setTimeout(resolv
     restDuringGames();
     startPageHeartbeat();
     trackCoverLaunches();
+    trackCoverOpens();
   }
 });

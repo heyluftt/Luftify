@@ -71,3 +71,4 @@ export const ACHIEVEMENT_GROUPS: { key: "friends" | "listening" | "profile"; ids
 export const isAchievement = (id: string): id is AchievementId => (ACHIEVEMENTS as readonly string[]).includes(id);
 export const achievementName = (id: AchievementId) => `achievement.${id}` as MessageKey;
 export const achievementHint = (id: AchievementId) => `achievement.${id}.hint` as MessageKey;
+export const achievementDone = (id: AchievementId) => `achievement.${id}.done` as MessageKey;

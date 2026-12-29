@@ -2688,7 +2688,15 @@ impl PlayerInternal {
 
             PlayerCommand::Stop => self.handle_player_stop(),
 
-            PlayerCommand::SetSession(session) => self.session = session,
+            PlayerCommand::SetSession(session) => {
+                self.session = session;
+                // Luftify: a preload still waits for its key on the old session
+                if let PlayerPreload::Loading { track_id, .. } = &self.preload {
+                    let track_id = track_id.clone();
+                    self.preload = PlayerPreload::None;
+                    self.handle_command_preload(track_id);
+                }
+            }
 
             PlayerCommand::AddEventSender(sender) => self.event_senders.push(sender),
 

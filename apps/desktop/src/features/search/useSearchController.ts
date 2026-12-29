@@ -166,8 +166,9 @@ export function useSearchController() {
       activeQuery.length <= 200 &&
       searchReady &&
       !inputPending,
-    staleTime: 30_000,
-    retry: false,
+    staleTime: 5 * 60_000,
+    retry: 1,
+    retryDelay: 300,
   });
 
   const combined = useMemo(

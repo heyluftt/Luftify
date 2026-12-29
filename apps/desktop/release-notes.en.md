@@ -1,3 +1,11 @@
+# 0.1.56
+
+- Volume is right again after starting
+- Fewer gaps when Spotify drops the connection
+- Achievements show what they were for
+- Search, artists and albums redesigned, load faster
+- Artists show all albums and singles
+
 # 0.1.55
 
 - Double-click a song to play it

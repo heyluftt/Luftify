@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use http::{Method, Request};
-use librespot::core::Session;
+use librespot::core::{Session, error::ErrorKind};
 use tracing::{debug, warn};
 
 mod web_api;
@@ -197,6 +197,18 @@ pub(crate) async fn request_raw(
     accept: &str,
     extra_headers: &[(&str, &str)],
 ) -> Option<Bytes> {
+    request_checked(session, method, url, body, content_type, accept, extra_headers).await.ok()
+}
+
+pub(crate) async fn request_checked(
+    session: &Session,
+    method: &Method,
+    url: &str,
+    body: &[u8],
+    content_type: &str,
+    accept: &str,
+    extra_headers: &[(&str, &str)],
+) -> Result<Bytes, ErrorKind> {
     match tokio::time::timeout(
         REQUEST_TIMEOUT,
         request_inner(
@@ -214,7 +226,7 @@ pub(crate) async fn request_raw(
         Ok(result) => result,
         Err(_) => {
             warn!(adapter = "librespot", url, "session http request timed out");
-            None
+            Err(ErrorKind::DeadlineExceeded)
         }
     }
 }
@@ -227,11 +239,11 @@ async fn request_inner(
     content_type: &str,
     accept: &str,
     extra_headers: &[(&str, &str)],
-) -> Option<Bytes> {
+) -> Result<Bytes, ErrorKind> {
     if web_api_resting(url) {
-        return None;
+        return Err(ErrorKind::ResourceExhausted);
     }
-    let token = session.login5().auth_token().await.ok()?;
+    let token = session.login5().auth_token().await.map_err(|error| error.kind)?;
     let mut builder = Request::builder()
         .method(method)
         .uri(url)
@@ -250,11 +262,11 @@ async fn request_inner(
     {
         builder = builder.header("client-token", value);
     }
-    let request = builder.body(Bytes::copy_from_slice(body)).ok()?;
+    let request = builder.body(Bytes::copy_from_slice(body)).map_err(|_| ErrorKind::InvalidArgument)?;
     match web_api::request_body(session, url, request).await {
         Ok(bytes) => {
             note_web_api(url, false);
-            Some(bytes)
+            Ok(bytes)
         }
         Err(error) => {
             // 404 is an answer (no lyrics, no canvas for this track), not a fault.
@@ -271,7 +283,7 @@ async fn request_inner(
                     "session http request failed"
                 );
             }
-            None
+            Err(error.kind)
         }
     }
 }

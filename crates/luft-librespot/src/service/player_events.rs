@@ -29,7 +29,10 @@ pub(super) fn spawn_player_events(
             let kind = player_event_kind(&event);
             let queued = received_at.elapsed();
             let started = Instant::now();
-            apply_player_event(&shared, &session, event, session_epoch, received_at).await;
+            // may have been swapped under the player
+            let current = shared.session.lock().await.as_ref().map(|active| active.session.clone());
+            let session = current.as_ref().unwrap_or(&session);
+            apply_player_event(&shared, session, event, session_epoch, received_at).await;
             log_slow_player_event(kind, queued, started.elapsed());
         }
     });

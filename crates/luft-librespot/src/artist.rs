@@ -4,18 +4,17 @@ use librespot::{
 };
 use luft_core::{
     ArtistDetails, ArtistDiscographyCategoryStatus, ArtistDiscographyStatus, ArtistRelease,
-    ArtistReleaseType, EntitySummary, MediaItem, ProviderError,
+    ArtistReleaseType, EntitySummary, ProviderError,
 };
-use std::time::Duration;
-use tokio::task::JoinSet;
+use std::{collections::HashMap, time::{Duration, Instant}};
+
+use tracing::info;
 
 use crate::metadata::cover_from_images;
 
 const POPULAR_TRACK_LIMIT: usize = 10;
-const RELEASE_LIMIT: usize = 40;
-const RELEASE_CONCURRENCY: usize = 6;
 const ARTIST_TIMEOUT: Duration = Duration::from_secs(10);
-const RELEASE_TIMEOUT: Duration = Duration::from_secs(6);
+const ARTIST_RETRY_PAUSE: Duration = Duration::from_millis(400);
 
 pub(crate) async fn load_artist_details(
     session: &Session,
@@ -24,38 +23,40 @@ pub(crate) async fn load_artist_details(
     let parsed = SpotifyUri::from_uri(uri).map_err(|error| {
         ProviderError::InvalidRequest(format!("Ungültige Künstler-URI: {error}"))
     })?;
-    let artist = tokio::time::timeout(ARTIST_TIMEOUT, Artist::get(session, &parsed))
-        .await
-        .map_err(|_| ProviderError::Timeout)?
-        .map_err(|error| {
-            ProviderError::Internal(format!(
-                "Künstlerprofil konnte nicht geladen werden: {error}"
-            ))
-        })?;
+    let started = Instant::now();
+    let artist = match fetch_artist(session, &parsed).await {
+        Ok(artist) => artist,
+        Err(_) => {
+            tokio::time::sleep(ARTIST_RETRY_PAUSE).await;
+            fetch_artist(session, &parsed).await?
+        }
+    };
+    let profile_ms = started.elapsed().as_millis();
     let artist_uri = artist.id.to_uri().unwrap_or_else(|_| uri.to_string());
     let image_uri =
         cover_from_images(&artist.portrait_group).or_else(|| cover_from_images(&artist.portraits));
     let popular_uris = popular_track_uris(&artist, &session.country());
-    let mut popular_tracks = hydrate_tracks(session, &popular_uris).await;
-    crate::playcount::apply_artist_play_counts(session, &artist_uri, &mut popular_tracks).await;
-    let albums = hydrate_releases(
-        session,
-        artist.albums_current().cloned().collect(),
-        ArtistReleaseType::Album,
-    )
-    .await;
-    let singles = hydrate_releases(
-        session,
-        artist.singles_current().cloned().collect(),
-        ArtistReleaseType::Single,
-    )
-    .await;
-    let compilations = hydrate_releases(
-        session,
-        artist.compilations_current().cloned().collect(),
-        ArtistReleaseType::Compilation,
-    )
-    .await;
+    let groups = [
+        (uris(artist.albums_current()), ArtistReleaseType::Album),
+        (uris(artist.singles_current()), ArtistReleaseType::Single),
+        (uris(artist.compilations_current()), ArtistReleaseType::Compilation),
+    ];
+    let (popular_tracks, [albums, singles, compilations]) = tokio::join!(
+        crate::metadata_batch::tracks_in_order(session, &popular_uris),
+        load_releases(session, &groups),
+    );
+    info!(
+        adapter = "librespot",
+        phase = "artist-profile",
+        tracks = popular_tracks.len(),
+        albums = albums.0.len(),
+        singles = singles.0.len(),
+        compilations = compilations.0.len(),
+        asked = groups.iter().map(|(uris, _)| uris.len()).sum::<usize>(),
+        profile_ms,
+        elapsed_ms = started.elapsed().as_millis(),
+        "artist profile loaded"
+    );
 
     Ok(ArtistDetails {
         uri: artist_uri,
@@ -63,14 +64,25 @@ pub(crate) async fn load_artist_details(
         image_uri,
         popular_tracks,
         discography_status: Some(ArtistDiscographyStatus {
-            albums: ArtistDiscographyCategoryStatus::Loaded,
-            singles: ArtistDiscographyCategoryStatus::Loaded,
-            compilations: ArtistDiscographyCategoryStatus::Loaded,
+            albums: albums.1,
+            singles: singles.1,
+            compilations: compilations.1,
         }),
-        albums,
-        singles,
-        compilations,
+        albums: albums.0,
+        singles: singles.0,
+        compilations: compilations.0,
     })
+}
+
+async fn fetch_artist(session: &Session, uri: &SpotifyUri) -> Result<Artist, ProviderError> {
+    tokio::time::timeout(ARTIST_TIMEOUT, Artist::get(session, uri))
+        .await
+        .map_err(|_| ProviderError::Timeout)?
+        .map_err(|error| ProviderError::Internal(format!("Künstlerprofil konnte nicht geladen werden: {error}")))
+}
+
+fn uris<'a>(releases: impl Iterator<Item = &'a SpotifyUri>) -> Vec<String> {
+    releases.filter_map(|uri| uri.to_uri().ok()).collect()
 }
 
 /// Name and picture of several artists in one batch, e.g. for the top artists
@@ -104,61 +116,46 @@ fn popular_track_uris(artist: &Artist, country: &str) -> Vec<String> {
         .collect()
 }
 
-/// The top songs in one go instead of one after the other.
-async fn hydrate_tracks(session: &Session, uris: &[String]) -> Vec<MediaItem> {
-    crate::metadata_batch::tracks_in_order(session, uris).await
+type Releases = (Vec<ArtistRelease>, ArtistDiscographyCategoryStatus);
+
+async fn load_releases(session: &Session, groups: &[(Vec<String>, ArtistReleaseType); 3]) -> [Releases; 3] {
+    use librespot::protocol::extension_kind::ExtensionKind;
+    let mut asked: Vec<String> = Vec::new();
+    for uri in groups.iter().flat_map(|(uris, _)| uris) {
+        if !asked.contains(uri) {
+            asked.push(uri.clone());
+        }
+    }
+    let mut found: HashMap<String, Vec<u8>> = crate::metadata_batch::entities(session, ExtensionKind::ALBUM_V4, &asked).await.into_iter().collect();
+    asked.retain(|uri| !found.contains_key(uri));
+    if !asked.is_empty() {
+        found.extend(crate::metadata_batch::entities(session, ExtensionKind::ALBUM_V4, &asked).await);
+    }
+    groups.each_ref().map(|(uris, kind)| {
+        let mut releases: Vec<(usize, ArtistRelease)> = uris
+            .iter()
+            .enumerate()
+            .filter_map(|(index, uri)| Some((index, parse_release(found.get(uri)?, *kind)?)))
+            .collect();
+        let status = release_status(uris.len(), releases.len());
+        sort_releases_newest_first(&mut releases);
+        (releases.into_iter().map(|(_, release)| release).collect(), status)
+    })
 }
 
-async fn hydrate_releases(
-    session: &Session,
-    uris: Vec<SpotifyUri>,
-    fallback_type: ArtistReleaseType,
-) -> Vec<ArtistRelease> {
-    let selected: Vec<SpotifyUri> = uris.into_iter().take(RELEASE_LIMIT).collect();
-    let mut join_set = JoinSet::new();
-    let mut releases = Vec::new();
-    for (index, uri) in selected.into_iter().enumerate() {
-        if join_set.len() >= RELEASE_CONCURRENCY
-            && let Some(release) = join_next_release(&mut join_set).await
-        {
-            releases.push(release);
-        }
-        let session = session.clone();
-        join_set.spawn(async move {
-            load_release(&session, uri, fallback_type)
-                .await
-                .map(|release| (index, release))
-        });
-    }
-    while let Some(release) = join_next_release(&mut join_set).await {
-        releases.push(release);
-    }
-    sort_releases_newest_first(&mut releases);
-    releases.into_iter().map(|(_, release)| release).collect()
-}
-
-async fn join_next_release(
-    join_set: &mut JoinSet<Option<(usize, ArtistRelease)>>,
-) -> Option<(usize, ArtistRelease)> {
-    loop {
-        let result = join_set.join_next().await?;
-        if let Ok(Some(release)) = result {
-            return Some(release);
-        }
-        if join_set.is_empty() {
-            return None;
-        }
+// single gaps are normal (withdrawn or region locked)
+fn release_status(asked: usize, found: usize) -> ArtistDiscographyCategoryStatus {
+    if asked.saturating_sub(found) * 4 > asked {
+        ArtistDiscographyCategoryStatus::Failed
+    } else {
+        ArtistDiscographyCategoryStatus::Loaded
     }
 }
 
-async fn load_release(
-    session: &Session,
-    uri: SpotifyUri,
-    fallback_type: ArtistReleaseType,
-) -> Option<ArtistRelease> {
-    crate::request_budget::background_turn().await;
-    let album = tokio::time::timeout(RELEASE_TIMEOUT, Album::get(session, &uri)).await.ok()?.ok()?;
-    release_from_album(album, fallback_type)
+fn parse_release(bytes: &[u8], fallback_type: ArtistReleaseType) -> Option<ArtistRelease> {
+    use librespot::protocol::metadata::Album as AlbumMessage;
+    use protobuf::Message;
+    release_from_album(Album::try_from(&AlbumMessage::parse_from_bytes(bytes).ok()?).ok()?, fallback_type)
 }
 
 pub(crate) fn release_from_album(album: Album, fallback_type: ArtistReleaseType) -> Option<ArtistRelease> {
@@ -194,7 +191,7 @@ pub(crate) fn release_from_album(album: Album, fallback_type: ArtistReleaseType)
     })
 }
 
-fn album_release_fields(date: &librespot::core::date::Date) -> (Option<String>, Option<u32>) {
+pub(crate) fn album_release_fields(date: &librespot::core::date::Date) -> (Option<String>, Option<u32>) {
     let year = u32::try_from(date.year()).ok().filter(|year| *year >= 1000);
     let Some(year) = year else {
         return (None, None);
@@ -223,7 +220,7 @@ fn release_recency_key(release: &ArtistRelease) -> (u32, u32, u32) {
     (release.year.unwrap_or(0), 0, 0)
 }
 
-fn release_type_from_album(
+pub(crate) fn release_type_from_album(
     album_type: AlbumType,
     fallback: ArtistReleaseType,
 ) -> ArtistReleaseType {
@@ -241,13 +238,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn successful_fetch_marks_empty_categories_as_loaded() {
-        let status = ArtistDiscographyStatus {
-            albums: ArtistDiscographyCategoryStatus::Loaded,
-            singles: ArtistDiscographyCategoryStatus::Loaded,
-            compilations: ArtistDiscographyCategoryStatus::Loaded,
-        };
-        assert_eq!(status.compilations, ArtistDiscographyCategoryStatus::Loaded);
+    fn a_lost_batch_counts_as_failed_but_single_gaps_do_not() {
+        assert_eq!(release_status(0, 0), ArtistDiscographyCategoryStatus::Loaded);
+        assert_eq!(release_status(40, 38), ArtistDiscographyCategoryStatus::Loaded);
+        assert_eq!(release_status(150, 50), ArtistDiscographyCategoryStatus::Failed);
+        assert_eq!(release_status(3, 0), ArtistDiscographyCategoryStatus::Failed);
     }
 
     #[test]

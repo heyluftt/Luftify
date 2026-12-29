@@ -1,152 +1,105 @@
 import { t } from "../../i18n";
-import { DetailHero } from "../../components/entity/DetailHero";
 import { useQuery } from "@tanstack/react-query";
-import { TrackList } from "../../components/TrackList";
+import { TrackColumns } from "../../components/TrackColumns";
 import { desktopApi } from "../../services/desktopApi";
 import { usePlaybackActions, usePlaybackConnected } from "../playback/usePlayback";
 import { usePlaybackEngine } from "../playback/usePlaybackEngine";
 import { playLibraryContext, playLibraryTrack } from "./entityPlayback";
-import { usePlayerStore } from "../../stores/playerStore";
+import { useArtistOverview } from "./catalogExtras";
+import { ArtistAbout } from "./artist/ArtistAbout";
 import { ArtistDiscographyNotice } from "./artist/ArtistDiscographyNotice";
+import { ArtistHero } from "./artist/ArtistHero";
 import { ArtistProfileStatus } from "./artist/ArtistProfileStatus";
-import { ArtistReleaseSection } from "./artist/ArtistReleaseSection";
+import { RelatedArtists } from "./artist/RelatedArtists";
 import {
   artistDiscographyIssues,
-  artistProfileStats,
   artistProfilePartialKind,
   ARTIST_PROFILE_QUERY_VERSION,
   hasArtistContent,
   normalizeArtistDetails,
-  uniqueReleases,
 } from "./artist/artistProfileModel";
+import { ReleaseRows } from "./ReleaseRows";
+import { newestRelease } from "./releaseText";
+import { ShuffleButton } from "./ShuffleButton";
 import type { EntityViewProps } from "./entityTypes";
 
 export function ArtistView({ uri, summary }: EntityViewProps) {
   const connected = usePlaybackConnected();
   const playback = usePlaybackActions();
-  const connectionEpoch = usePlayerStore((store) => store.connectionEpoch);
   const { localReady: librespotReady, engineReady, mockMode } = usePlaybackEngine();
-  const canReadArtist = engineReady;
+  const mode = librespotReady ? "librespot" : "desktop";
 
   const query = useQuery({
-    queryKey: [
-      "artist-profile",
-      ARTIST_PROFILE_QUERY_VERSION,
-      connectionEpoch,
-      librespotReady ? "librespot" : "desktop",
-      uri,
-    ],
+    queryKey: ["artist-profile", ARTIST_PROFILE_QUERY_VERSION, mode, uri],
     queryFn: async () =>
       normalizeArtistDetails(await desktopApi.artist(uri), uri),
-    enabled: canReadArtist,
-    staleTime: 2 * 60_000,
-    gcTime: 30 * 60_000,
-    refetchOnMount: "always",
+    enabled: engineReady,
+    staleTime: 10 * 60_000,
+    gcTime: 60 * 60_000,
     retry: 1,
     retryDelay: 350,
   });
+  const { data: overview, isPending: overviewPending } = useArtistOverview(uri, engineReady);
   const details = query.data;
-  const artistName = details?.name || summary?.name || t("artist.fallbackName");
-  const artistImage = details?.imageUri || summary?.coverUri;
-
-  if (!details) {
-    const statusKind = query.isError
-      ? "error"
-      : canReadArtist
-        ? "loading"
-        : "connecting";
-
-    return (
-      <div className="artist-profile-page">
-        <DetailHero
-          round
-          kind={t("entity.artist")}
-          name={artistName}
-          image={artistImage}
-          subtitle={statusKind === "connecting" || statusKind === "loading" ? t("artist.loadingData") : t("artist.sessionNote")}
-        />
-        <ArtistProfileStatus
-          kind={statusKind}
-          onRetry={() => void query.refetch()}
-        />
-      </div>
-    );
-  }
-
-  const albums = uniqueReleases(details.albums);
-  const singles = uniqueReleases(details.singles);
-  const compilations = uniqueReleases(details.compilations);
-  const discographyIssues = artistDiscographyIssues(details);
-  const partialKind = artistProfilePartialKind(details);
-  const hasAlbums = details.popularTracks.some(
-    (track) => Boolean(track.albumName),
-  );
-  const hasDurations = details.popularTracks.some(
-    (track) => typeof track.durationMs === "number",
-  );
+  const name = details?.name || summary?.name || t("artist.fallbackName");
+  const image = details?.imageUri || summary?.coverUri;
+  const tracks = overview?.popularTracks.length ? overview.popularTracks : details?.popularTracks ?? [];
+  const contextUri = details?.uri || uri;
+  const partialKind = details && tracks.length === 0 ? artistProfilePartialKind(details) : undefined;
+  const retry = () => void query.refetch();
 
   return (
-    <div className="artist-profile-page">
-      <DetailHero
-        round
-        kind={t("entity.artist")}
-        name={artistName}
-        image={artistImage}
-        subtitle={artistProfileStats(details).map((stat) => `${stat.value} ${stat.label}`).join(" · ") || t("artist.sessionNote")}
-        onPlay={
-          connected || mockMode
-            ? () => playLibraryContext(
-                details.uri || uri,
-                details.popularTracks,
-                playback,
-                librespotReady ? "librespot" : "desktop",
-              )
-            : undefined
-        }
+    <div className="artist-page">
+      <ArtistHero
+        name={name}
+        image={image}
+        header={overview?.headerUri}
+        pending={overviewPending}
+        listeners={overview?.monthlyListeners}
+        latest={details && newestRelease(details.albums, details.singles)}
+        onPlay={tracks.length > 0 && (connected || mockMode)
+          ? () => playLibraryContext(contextUri, tracks, playback, mode)
+          : undefined}
+        actions={connected && librespotReady && <ShuffleButton uri={contextUri} name={name} tracks={tracks} />}
       />
 
-      {partialKind && (
-        <ArtistProfileStatus
-          kind={partialKind}
-          onRetry={() => void query.refetch()}
-        />
-      )}
+      {query.isError && !details && <ArtistProfileStatus kind="error" onRetry={retry} />}
+      {partialKind && <ArtistProfileStatus kind={partialKind} onRetry={retry} />}
+      {details && <ArtistDiscographyNotice issues={artistDiscographyIssues(details)} onRetry={retry} />}
 
-      <ArtistDiscographyNotice
-        issues={discographyIssues}
-        onRetry={() => void query.refetch()}
-      />
-
-      {details.popularTracks.length > 0 && (
-        <section className="section-block artist-track-section">
+      {tracks.length > 0 && (
+        <section className="section-block">
           <div className="section-title">
             <h2>{t("artist.popular")}</h2>
           </div>
-
-          <TrackList
-            tracks={details.popularTracks}
-            onPlay={(trackUri) => playLibraryTrack(
-              { uri: trackUri },
-              playback,
-              {
-                uri: details.uri || uri,
-                tracks: details.popularTracks,
-              },
-              librespotReady ? "librespot" : "desktop",
-            )}
-            onQueue={(trackUri) => void desktopApi.addToQueue(trackUri, details.popularTracks.find(track => track.uri === trackUri))}
-            empty={t("artist.popularEmpty")}
-            showAlbum={hasAlbums}
-            showDuration={hasDurations}
+          <TrackColumns
+            tracks={tracks.slice(0, 10)}
+            showAlbum={false}
+            onPlay={(trackUri) => playLibraryTrack({ uri: trackUri }, playback, { uri: contextUri, tracks }, mode)}
+            onQueue={(trackUri) => void desktopApi.addToQueue(trackUri, tracks.find((track) => track.uri === trackUri))}
           />
         </section>
       )}
 
-      <ArtistReleaseSection title={t("artist.albums")} releases={albums} fallbackType="artist.type.album" />
-      <ArtistReleaseSection title={t("artist.singles")} releases={singles} fallbackType="artist.type.single" />
-      <ArtistReleaseSection title={t("artist.compilations")} releases={compilations} fallbackType="artist.type.compilation" />
+      {details ? (
+        <>
+          <ReleaseRows title={t("artist.albums")} releases={details.albums} />
+          <ReleaseRows title={t("artist.singles")} releases={details.singles} years />
+          <ReleaseRows title={t("artist.compilations")} releases={details.compilations} rows={1} />
+        </>
+      ) : !query.isError && (
+        <div className="list-skeleton artist-skeleton" role="status" aria-label={t(engineReady ? "artist.status.loading" : "artist.status.connecting")} />
+      )}
 
-      {!hasArtistContent(details) && (
+      {overview && (
+        <>
+          <ReleaseRows title={t("artist.appearsOn")} releases={overview.appearsOn} rows={1} showArtist count={false} />
+          <ArtistAbout name={name} image={image} overview={overview} />
+          <RelatedArtists artists={overview.relatedArtists} />
+        </>
+      )}
+
+      {details && !hasArtistContent(details) && tracks.length === 0 && (
         <section className="ds-state artist-profile-empty">
           <h2>{t("artist.empty")}</h2>
         </section>

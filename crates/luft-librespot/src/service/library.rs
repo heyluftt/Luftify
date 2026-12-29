@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use chrono::Utc;
 use luft_core::{
-    AlbumDetails, ArtistDetails, ArtistRelease, EntitySummary, MediaItem, Page, PageRequest, PlaylistDetails,
+    AlbumDetails, AlbumExtras, ArtistDetails, ArtistOverview, ArtistRelease, EntitySummary, MediaItem, Page, PageRequest, PlaylistDetails,
     ProviderError, SearchRequest, SearchResult,
 };
 
@@ -40,6 +40,16 @@ impl LibrespotService {
             .map(|active| active.session.clone())
             .ok_or_else(not_ready)?;
         crate::artist::load_artist_details(&session, uri).await
+    }
+
+    pub async fn get_artist_overview(&self, uri: &str) -> Result<ArtistOverview, ProviderError> {
+        self.ensure_ready().await?;
+        crate::overview::artist(&self.session_clone().await?, uri).await
+    }
+
+    pub async fn get_album_extras(&self, uri: &str) -> Result<AlbumExtras, ProviderError> {
+        self.ensure_ready().await?;
+        crate::overview::album(&self.session_clone().await?, uri).await
     }
 
     /// Names and pictures of up to 50 artists in one request.

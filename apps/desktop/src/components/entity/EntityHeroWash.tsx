@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
 /** Share the cover wash with the topbar instead of clipping it inside the scroller. */
-export function EntityHeroWash({ tint }: { tint: CSSProperties | undefined }) {
+export function EntityHeroWash({ tint, strong = false }: { tint: CSSProperties | undefined; strong?: boolean }) {
   const anchor = useRef<HTMLSpanElement>(null);
   const wash = useRef<HTMLSpanElement>(null);
   const [surface, setSurface] = useState<HTMLElement | null>(null);
@@ -24,7 +24,7 @@ export function EntityHeroWash({ tint }: { tint: CSSProperties | undefined }) {
   }, [surface]);
 
   const layer = <span ref={wash}
-    className={`entity-hero-wash${tint ? " is-tinted" : ""}${surface ? " is-shared" : ""}`}
+    className={`entity-hero-wash${tint ? " is-tinted" : ""}${surface ? " is-shared" : ""}${strong ? " is-strong" : ""}`}
     style={tint} aria-hidden="true" />;
   return <><span ref={anchor} hidden aria-hidden="true" />{surface ? createPortal(layer, surface) : layer}</>;
 }

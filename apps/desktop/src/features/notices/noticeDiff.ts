@@ -4,7 +4,7 @@ import type { ListenTogetherStatus } from "../listen-together/listenTogetherType
 import type { ProblemReportSummary } from "../problem-report/problemReportApi";
 import { profileLook } from "../friends/appearance";
 import type { AppNotice, NoticePerson } from "./noticeStore";
-import { achievementName, isAchievement } from "../friends/achievements/achievements";
+import { achievementDone, achievementName, isAchievement } from "../friends/achievements/achievements";
 
 export interface NoticeChanges { push: AppNotice[]; dismiss: string[] }
 
@@ -78,7 +78,7 @@ export function achievementChanges(before: SocialSnapshot, after: SocialSnapshot
   for (const id of after.me.achievements ?? []) {
     if (!known.has(id) && isAchievement(id)) changes.push.push({
       id: `achievement-${id}`, kind: "achievement",
-      title: t(achievementName(id)), text: t("achievements.unlocked"),
+      title: t(achievementName(id)), text: `${t("achievements.unlocked")} · ${t(achievementDone(id))}`,
       action: { label: t("notice.view"), to: "/friends#achievements" },
     });
   }

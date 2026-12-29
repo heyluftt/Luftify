@@ -1,7 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   AlbumDetails,
+  AlbumExtras,
   ArtistDetails,
+  ArtistOverview,
   ArtistRelease,
   EntitySummary,
   MediaItem,
@@ -77,6 +79,8 @@ export const desktopApi = {
   setPlaylistFollowed: (uri: string, followed: boolean) => invoke<void>("set_playlist_followed", { uri, followed }),
   album: (uri: string, request: PageRequest) => invoke<AlbumDetails>("get_album", { uri, request }),
   artist: (uri: string) => invoke<ArtistDetails>("get_artist", { uri }),
+  artistOverview: (uri: string) => invoke<ArtistOverview>("get_artist_overview", { uri }),
+  albumExtras: (uri: string) => invoke<AlbumExtras>("get_album_extras", { uri }),
   /** Pictures of several artists in one request; empty unless the built-in engine plays. */
   artistPortraits: (uris: string[]) => invoke<EntitySummary[]>("artist_portraits", { uris }),
   track: (uri: string) => invoke<MediaItem | null>("get_track", { uri }),

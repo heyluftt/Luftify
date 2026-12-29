@@ -118,9 +118,17 @@ pub(super) fn handle_pending_next_unavailable(
     NextUnavailableDecision::Retry { generation, uri }
 }
 
+fn already_sent_again(snapshot: &PlaybackSnapshot, generation: u64) -> bool {
+    snapshot.expected_player_request_id.is_some()
+        || snapshot.sent_player_loads.iter().any(|load| load.generation == generation)
+}
+
 pub(super) fn spawn_pending_next_retry(shared: Arc<Shared>, generation: u64, uri: String) {
     tokio::spawn(async move {
         tokio::time::sleep(NEXT_RETRY_DELAY).await;
+        if already_sent_again(&*shared.playback.read().await, generation) {
+            return;
+        }
         match send_expected_track_load(&shared, &uri, generation).await {
             Ok(_) => {}
             Err(error) => {

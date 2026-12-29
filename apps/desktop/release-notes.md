@@ -1,3 +1,11 @@
+# 0.1.56
+
+- Lautstärke stimmt nach dem Start wieder
+- Weniger Aussetzer, wenn Spotify die Verbindung trennt
+- Erfolge zeigen, wofür es sie gab
+- Suche, Künstler und Alben neu gestaltet, laden schneller
+- Künstler zeigen alle Alben und Singles
+
 # 0.1.55
 
 - Songs per Doppelklick starten

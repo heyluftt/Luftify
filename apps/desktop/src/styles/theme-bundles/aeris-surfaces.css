@@ -65,7 +65,7 @@
   border-color: var(--accent);
 }
 
-:root[data-theme="luft.aeris"] :is(.primary-button, .play-button, .play-fab, .search-top-play) {
+:root[data-theme="luft.aeris"] :is(.primary-button, .play-button, .play-fab) {
   color: var(--on-accent);
   background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 84%, var(--aeris-shadow)), var(--accent));
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--aeris-white) 20%, transparent), var(--shadow-1);

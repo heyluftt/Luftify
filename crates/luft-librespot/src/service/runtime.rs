@@ -40,7 +40,7 @@ pub(super) async fn suppress_handoff_autoplay(
         if let Some(active) = active.as_ref()
             && shared.playback.read().await.handoff_hold
             && shared.session_epoch.load(Ordering::SeqCst) == session_epoch
-            && let Err(error) = active.spirc.pause()
+            && let Err(error) = active.pause()
         {
             warn!(
                 error = %error,
@@ -71,7 +71,11 @@ pub(super) async fn apply_player_event(
             if shared.session_epoch.load(Ordering::SeqCst) != session_epoch {
                 return;
             }
-            register_player_request(&mut snapshot, play_request_id);
+            let newer = register_player_request(&mut snapshot, play_request_id);
+            drop(snapshot);
+            if newer {
+                handover::own_foreign_load(shared).await;
+            }
             return;
         }
         PlayerEvent::Loading {
@@ -370,6 +374,7 @@ pub(super) async fn apply_player_event(
             track_id,
         } => {
             let uri = spotify_uri_to_string(&track_id);
+            handover::stop_foreign_song(shared).await;
             {
                 let mut snapshot = shared.playback.write().await;
                 if shared.session_epoch.load(Ordering::SeqCst) != session_epoch {
@@ -381,6 +386,7 @@ pub(super) async fn apply_player_event(
                 if snapshot.handoff_hold || snapshot.room_queue_active {
                     room_end::finish_managed_track(&mut snapshot);
                     drop(snapshot);
+                    handover::stop_foreign_song(shared).await;
                     notify_playback(shared).await;
                     return;
                 }
@@ -399,6 +405,8 @@ pub(super) async fn apply_player_event(
                     Some(play_request_id),
                 );
             }
+            // again, the session may have died in between
+            handover::stop_foreign_song(shared).await;
             notify_playback(shared).await;
             return;
         }
@@ -407,6 +415,9 @@ pub(super) async fn apply_player_event(
             track_id,
         } => {
             let uri = spotify_uri_to_string(&track_id);
+            if handover::key_can_wait(shared, &uri).await {
+                return;
+            }
             let mut snapshot = shared.playback.write().await;
             if shared.session_epoch.load(Ordering::SeqCst) != session_epoch {
                 return;
@@ -524,8 +535,8 @@ pub(super) async fn apply_player_event(
                 should_advance
             };
             notify_playback(shared).await;
-            if !should_advance {
-                return;
+            if should_advance {
+                handover::stop_foreign_song(shared).await;
             }
             return;
         }
@@ -1215,9 +1226,9 @@ pub(super) async fn dispatch_expected_track_load(
     }
 
     let session_wait = Instant::now();
-    let session = shared.session.lock().await;
+    let mut session = shared.session.lock().await;
     let session_lock_wait_ms = session_wait.elapsed().as_millis();
-    let active = session.as_ref().ok_or_else(not_ready)?;
+    let active = session.as_mut().ok_or_else(not_ready)?;
     let mut snapshot = shared.playback.write().await;
     if !expected_load_is_current(&snapshot, generation, uri)
         || retry.is_some_and(|watch| !watch.is_pending(shared, &snapshot))
@@ -1234,6 +1245,11 @@ pub(super) async fn dispatch_expected_track_load(
         );
         return Ok(false);
     }
+    if active.link == SpircLink::Lost {
+        info!(adapter = "librespot", phase = "play", track_uri = uri_tail(uri), generation, "load waits for the new session");
+        shared.load_waiting.notify_one();
+        return Ok(true);
+    }
     active.spirc.activate().map_err(spirc_action_rejected)?;
     snapshot.sent_player_loads.push_back(PlayerLoadIntent {
         generation,
@@ -1249,6 +1265,7 @@ pub(super) async fn dispatch_expected_track_load(
             .retain(|sent| sent.generation != generation || !same_item_uri(&sent.uri, uri));
         return Err(spirc_action_rejected(error));
     }
+    active.own();
     info!(
         adapter = "librespot",
         phase = "play",

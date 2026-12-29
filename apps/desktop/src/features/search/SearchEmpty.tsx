@@ -44,7 +44,7 @@ export function SearchEmpty({
 
   return (
     <section
-      className={visiblePicks.length > 0 ? "search-empty has-picks" : "search-empty"}
+      className="search-empty"
       aria-label={t("search.suggestions")}
     >
       {visiblePicks.length > 0 && (
@@ -58,7 +58,7 @@ export function SearchEmpty({
 
           <ul className="search-pick-list">
             {visiblePicks.map((hit) => (
-              <SearchPickRow
+              <SearchPickCard
                 key={hitUri(hit)}
                 hit={hit}
                 onOpen={() => onOpenPick?.(hit)}
@@ -132,7 +132,7 @@ export function SearchEmpty({
   );
 }
 
-function SearchPickRow({
+function SearchPickCard({
   hit,
   onOpen,
   onRemove,
@@ -153,11 +153,11 @@ function SearchPickRow({
     <li className={`search-pick is-${hit.kind}`}>
       <button
         type="button"
-        className="search-pick-main"
+        className="search-pick-open"
         onClick={onOpen}
         aria-label={hit.kind === "tracks" ? t("search.play", { name }) : t("search.open", { name })}
       >
-        <AlbumArt title={name} image={cover} size="small" />
+        <AlbumArt title={name} image={cover} size="feature" />
         <span>
           <strong title={name}>{name}</strong>
           <small title={detail}>{detail}</small>
@@ -170,7 +170,7 @@ function SearchPickRow({
           onClick={onRemove}
           aria-label={t("search.removeHistory", { query: name })}
         >
-          <X size={13} aria-hidden="true" />
+          <X size={14} aria-hidden="true" />
         </button>
       )}
     </li>

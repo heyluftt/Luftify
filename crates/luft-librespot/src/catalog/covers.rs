@@ -4,27 +4,20 @@ use std::{
     time::{Duration, Instant},
 };
 
-use librespot::{
-    core::{Session, SpotifyUri},
-    metadata::{Artist, Metadata},
-};
+use librespot::core::Session;
 use luft_core::EntitySummary;
 use tokio::{sync::mpsc, task::JoinSet};
 use tracing::debug;
 
-use crate::metadata::{cover_from_images, normalize_cover_url};
+use crate::metadata::normalize_cover_url;
 
 const SEARCH_ARTIST_COVER_LIMIT: usize = 12;
-const SEARCH_ARTIST_COVER_CONCURRENCY: usize = 8;
-const SEARCH_ARTIST_COVER_TIMEOUT: Duration = Duration::from_secs(3);
 const SEARCH_SPOTIFY_PLAYLIST_COVER_LIMIT: usize = 12;
-const SEARCH_SPOTIFY_PLAYLIST_COVER_CONCURRENCY: usize = 8;
-const SEARCH_SPOTIFY_PLAYLIST_COVER_TIMEOUT: Duration = Duration::from_secs(3);
 const PLAYLIST_FALLBACK_COVER_LIMIT: usize = 12;
 const PLAYLIST_FALLBACK_COVER_CONCURRENCY: usize = 6;
 const PLAYLIST_FALLBACK_COVER_TIMEOUT: Duration = Duration::from_secs(4);
 // later finds show next time
-const PLAYLIST_FALLBACK_COVER_WAIT: Duration = Duration::from_secs(1);
+const COVER_WAIT: Duration = Duration::from_millis(600);
 const PLAYLIST_FALLBACK_COVER_REST: Duration = Duration::from_secs(5 * 60);
 /// Covers found for search results, per artist or playlist. Typing "pa",
 /// "pau", "paula" finds the same artists; they are looked up once.
@@ -62,17 +55,8 @@ pub(super) async fn hydrate_missing_playlist_covers(
     }
 
     let attempted = candidates.len();
-    let mut found = look_up_playlist_covers(session.clone(), candidates);
-    let mut resolved = 0_usize;
-    let _ = tokio::time::timeout(PLAYLIST_FALLBACK_COVER_WAIT, async {
-        while let Some((index, cover_uri)) = found.recv().await {
-            if let Some(playlist) = playlists.get_mut(index) {
-                playlist.cover_uri = Some(cover_uri);
-                resolved += 1;
-            }
-        }
-    })
-    .await;
+    let mut found = look_up_playlist_covers(session.clone(), candidates, CoverSource::FirstSong);
+    let resolved = take_covers(&mut found, playlists).await;
 
     debug!(
         adapter = "librespot",
@@ -83,9 +67,30 @@ pub(super) async fn hydrate_missing_playlist_covers(
     );
 }
 
+async fn take_covers(found: &mut mpsc::UnboundedReceiver<(usize, String)>, entries: &mut [EntitySummary]) -> usize {
+    let mut resolved = 0;
+    let _ = tokio::time::timeout(COVER_WAIT, async {
+        while let Some((index, cover_uri)) = found.recv().await {
+            if let Some(entry) = entries.get_mut(index) {
+                entry.cover_uri = Some(cover_uri);
+                resolved += 1;
+            }
+        }
+    })
+    .await;
+    resolved
+}
+
+#[derive(Clone, Copy)]
+enum CoverSource {
+    FirstSong,
+    Metadata,
+}
+
 fn look_up_playlist_covers(
     session: Session,
     candidates: Vec<(usize, String)>,
+    source: CoverSource,
 ) -> mpsc::UnboundedReceiver<(usize, String)> {
     let (sender, receiver) = mpsc::unbounded_channel();
     tokio::spawn(async move {
@@ -96,7 +101,7 @@ fn look_up_playlist_covers(
             while lookups.len() < PLAYLIST_FALLBACK_COVER_CONCURRENCY
                 && let Some(candidate) = pending.next()
             {
-                spawn_playlist_cover_lookup(&mut lookups, &session, candidate);
+                spawn_playlist_cover_lookup(&mut lookups, &session, candidate, source);
             }
             let Some(outcome) = lookups.join_next().await else { break };
             if let Ok(Some((index, cover_uri))) = outcome {
@@ -114,14 +119,17 @@ fn spawn_playlist_cover_lookup(
     lookups: &mut JoinSet<Option<(usize, String)>>,
     session: &Session,
     candidate: (usize, String),
+    source: CoverSource,
 ) {
     let session = session.clone();
     lookups.spawn(async move {
         let (index, uri) = candidate;
-        let cover_uri = tokio::time::timeout(
-            PLAYLIST_FALLBACK_COVER_TIMEOUT,
-            crate::playlist::playlist_fallback_cover(&session, &uri),
-        )
+        let cover_uri = tokio::time::timeout(PLAYLIST_FALLBACK_COVER_TIMEOUT, async {
+            match source {
+                CoverSource::FirstSong => crate::playlist::playlist_fallback_cover(&session, &uri).await,
+                CoverSource::Metadata => crate::playlist::playlist_metadata_cover(&session, &uri).await,
+            }
+        })
         .await
         .ok()??;
         Some((index, cover_uri))
@@ -140,28 +148,8 @@ pub(super) async fn hydrate_missing_spotify_playlist_covers(
     }
 
     let attempted = candidates.len();
-    let mut pending = candidates.into_iter();
-    let mut lookups = JoinSet::new();
-    for _ in 0..SEARCH_SPOTIFY_PLAYLIST_COVER_CONCURRENCY {
-        let Some(candidate) = pending.next() else {
-            break;
-        };
-        spawn_spotify_playlist_cover_lookup(&mut lookups, session, candidate);
-    }
-
-    let mut resolved = 0_usize;
-    while let Some(outcome) = lookups.join_next().await {
-        if let Ok(Some((index, cover_uri))) = outcome
-            && let Some(playlist) = playlists.get_mut(index)
-        {
-            remember_cover(&playlist.uri, &cover_uri);
-            playlist.cover_uri = Some(cover_uri);
-            resolved += 1;
-        }
-        if let Some(candidate) = pending.next() {
-            spawn_spotify_playlist_cover_lookup(&mut lookups, session, candidate);
-        }
-    }
+    let mut found = look_up_playlist_covers(session.clone(), candidates, CoverSource::Metadata);
+    let resolved = take_covers(&mut found, playlists).await;
 
     debug!(
         adapter = "librespot",
@@ -224,24 +212,6 @@ fn promote_normalized_playlist_covers(playlists: &mut [EntitySummary]) {
     }
 }
 
-fn spawn_spotify_playlist_cover_lookup(
-    lookups: &mut JoinSet<Option<(usize, String)>>,
-    session: &Session,
-    candidate: (usize, String),
-) {
-    let session = session.clone();
-    lookups.spawn(async move {
-        let (index, uri) = candidate;
-        let cover_uri = tokio::time::timeout(
-            SEARCH_SPOTIFY_PLAYLIST_COVER_TIMEOUT,
-            crate::playlist::playlist_metadata_cover(&session, &uri),
-        )
-        .await
-        .ok()??;
-        Some((index, cover_uri))
-    });
-}
-
 pub(super) async fn hydrate_missing_artist_covers(
     session: &Session,
     artists: &mut [EntitySummary],
@@ -252,57 +222,31 @@ pub(super) async fn hydrate_missing_artist_covers(
         .enumerate()
         .filter(|(_, artist)| artist.cover_uri.is_none() && artist.uri.contains(":artist:"))
         .take(SEARCH_ARTIST_COVER_LIMIT)
-        .map(|(index, artist)| (index, artist.uri.clone()))
-        .collect::<Vec<_>>();
-    let mut pending = candidates.into_iter();
-    let mut lookups = JoinSet::new();
-    for _ in 0..SEARCH_ARTIST_COVER_CONCURRENCY {
-        let Some(candidate) = pending.next() else {
-            break;
-        };
-        spawn_artist_cover_lookup(&mut lookups, session, candidate);
+        .map(|(index, artist)| (artist.uri.clone(), index))
+        .collect::<HashMap<_, _>>();
+    if candidates.is_empty() {
+        return;
     }
-
-    let mut resolved = 0_usize;
-    while let Some(outcome) = lookups.join_next().await {
-        if let Ok(Some((index, cover_uri))) = outcome
-            && let Some(artist) = artists.get_mut(index)
-        {
-            remember_cover(&artist.uri, &cover_uri);
-            artist.cover_uri = Some(cover_uri);
-            resolved += 1;
+    let attempted = candidates.len();
+    let (sender, mut found) = mpsc::unbounded_channel();
+    let session = session.clone();
+    tokio::spawn(async move {
+        let uris = candidates.keys().cloned().collect::<Vec<_>>();
+        for artist in crate::artist::load_artist_portraits(&session, &uris).await {
+            if let (Some(index), Some(cover_uri)) = (candidates.get(&artist.uri), artist.cover_uri) {
+                remember_cover(&artist.uri, &cover_uri);
+                let _ = sender.send((*index, cover_uri));
+            }
         }
-        if let Some(candidate) = pending.next() {
-            spawn_artist_cover_lookup(&mut lookups, session, candidate);
-        }
-    }
+    });
+    let resolved = take_covers(&mut found, artists).await;
     debug!(
         adapter = "librespot",
         phase = "search-artist-covers",
-        artists = artists.len(),
+        attempted,
         resolved,
         "librespot search artist covers hydrated"
     );
-}
-
-fn spawn_artist_cover_lookup(
-    lookups: &mut JoinSet<Option<(usize, String)>>,
-    session: &Session,
-    candidate: (usize, String),
-) {
-    let session = session.clone();
-    lookups.spawn(async move {
-        let (index, uri) = candidate;
-        let parsed = SpotifyUri::from_uri(&uri).ok()?;
-        let artist =
-            tokio::time::timeout(SEARCH_ARTIST_COVER_TIMEOUT, Artist::get(&session, &parsed))
-                .await
-                .ok()?
-                .ok()?;
-        let cover_uri = cover_from_images(&artist.portrait_group)
-            .or_else(|| cover_from_images(&artist.portraits))?;
-        Some((index, cover_uri))
-    });
 }
 
 #[cfg(test)]

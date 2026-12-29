@@ -21,6 +21,7 @@ const MAX_CACHE_BYTES: u64 = 128 * 1024 * 1024;
 const TRIM_EVERY: u32 = 100;
 const ALLOWED_HOSTS: &[&str] = &[
     "i.scdn.co",
+    "i2o.scdn.co",
     "mosaic.scdn.co",
     "image-cdn-ak.spotifycdn.com",
     "image-cdn-fa.spotifycdn.com",
@@ -299,6 +300,7 @@ mod tests {
         assert!(validate_url("https://i.scdn.co:444/image").is_err());
         assert!(validate_url("https://example.com/image").is_err());
         assert!(validate_url("https://i.scdn.co/image").is_ok());
+        assert!(validate_url("https://i2o.scdn.co/image").is_ok());
     }
 
     #[test]

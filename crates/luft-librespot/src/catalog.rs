@@ -378,7 +378,7 @@ fn group<'a>(source: &'a Value, keys: &[&str]) -> Option<&'a Value> {
     None
 }
 
-fn items(value: &Value) -> Vec<&Value> {
+pub(crate) fn items(value: &Value) -> Vec<&Value> {
     if let Some(array) = value
         .get("items")
         .or_else(|| value.get("itemsV2"))
@@ -498,7 +498,7 @@ fn mark_writable_library_playlists(items: &mut [EntitySummary]) {
     }
 }
 
-fn entity_from_value(value: &Value) -> Option<EntitySummary> {
+pub(crate) fn entity_from_value(value: &Value) -> Option<EntitySummary> {
     let record = unwrap_node(value);
     let uri = entity_uri(record)?;
     if uri.contains(":track:") || uri.contains(":episode:") {

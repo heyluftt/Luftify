@@ -8,7 +8,7 @@ import type {
   MediaItem,
 } from "@luft/protocol-types";
 
-export const ARTIST_PROFILE_QUERY_VERSION = 7;
+export const ARTIST_PROFILE_QUERY_VERSION = 8;
 
 export interface ArtistProfileStat {
   label: string;

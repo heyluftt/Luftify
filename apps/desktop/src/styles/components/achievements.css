@@ -29,6 +29,7 @@
 .medal-copy > strong { font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
 .medal:not([data-done]) .medal-copy > strong { color: var(--text-2); }
 .medal-copy > small { color: var(--text-2); font-size: var(--fs-xs); line-height: 1.4; }
+.medal-copy > time { color: var(--text-3); font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; }
 .medal-copy > .medal-reward { color: var(--text-3); }
 .medal[data-done] .medal-reward { color: light-dark(color-mix(in srgb, var(--role-a) 50%, var(--text)), var(--role-a)); }
 /* die belohnung, schon in bewegung */

@@ -186,6 +186,16 @@ fn merge_cached_upcoming(
     live.to_vec()
 }
 
+async fn restores_volume(database: &DatabaseHandle) -> bool {
+    let Ok(database) = database.get().await else {
+        return false;
+    };
+    database
+        .settings()
+        .await
+        .is_ok_and(|settings| settings.audio_control.enabled && settings.audio_control.restore_on_start)
+}
+
 pub(crate) async fn restore_librespot_startup_queue(
     database: &DatabaseHandle,
     librespot: &LibrespotService,
@@ -206,6 +216,9 @@ pub(crate) async fn restore_librespot_startup_queue(
         );
         return;
     };
+    if restores_volume(database).await {
+        librespot.restore_volume(session.playback.volume).await;
+    }
     let Some(track) = session
         .playback
         .current_item

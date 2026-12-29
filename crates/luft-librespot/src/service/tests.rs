@@ -1376,3 +1376,11 @@ fn a_new_session_keeps_the_listeners_volume_and_mute() {
     assert!(!fresh.is_playing);
     assert_eq!((fresh.play_generation, fresh.startup_play_generation, fresh.load_intent_epoch), (5, 5, 10));
 }
+
+#[tokio::test]
+async fn adopting_the_last_song_never_claims_a_volume_the_mixer_does_not_have() {
+    let service = LibrespotService::new(PathBuf::from("adopt-volume-test"));
+    let before = service.shared.playback.read().await.volume;
+    service.adopt_playback(&PlaybackState { volume: 0.59, ..empty_playback_state() }).await;
+    assert_eq!(service.shared.playback.read().await.volume, before);
+}

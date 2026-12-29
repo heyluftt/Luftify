@@ -1,7 +1,5 @@
 use super::*;
 
-use std::future::Future;
-
 const STABLE_SESSION_UPTIME: Duration = Duration::from_secs(30);
 const MAX_AUTOMATIC_RECOVERIES: u64 = 3;
 
@@ -24,12 +22,34 @@ pub(super) struct SessionRecoverySnapshot {
 
 pub(super) fn spawn_spirc_supervisor(
     service: Arc<LibrespotService>,
-    spirc_task: impl Future<Output = ()> + Send + 'static,
+    mut spirc_task: SpircFuture,
+    session: Session,
     session_epoch: u64,
 ) {
     tokio::spawn(async move {
         let started_at = Instant::now();
-        spirc_task.await;
+        let lost = tokio::select! {
+            () = &mut spirc_task => false,
+            () = session.invalidated() => true,
+        };
+        if service.shared.session_epoch.load(Ordering::SeqCst) != session_epoch {
+            if lost {
+                let _ = tokio::time::timeout(Duration::from_secs(10), spirc_task).await;
+                session.dealer().close().await;
+            }
+            return;
+        }
+        if lost {
+            drop(spirc_task);
+            if started_at.elapsed() < STABLE_SESSION_UPTIME || premium_missing(&session) {
+                handover::retire(session, handover::OLD_DEVICE_STAYS);
+            } else {
+                drop(session);
+                if service.hand_over(session_epoch).await {
+                    return;
+                }
+            }
+        }
         service
             .recover_after_spirc_exit(session_epoch, started_at.elapsed())
             .await;
@@ -273,7 +293,7 @@ impl LibrespotService {
         } else {
             recovery.volume
         };
-        self.with_spirc(|spirc| spirc.set_volume(volume_to_connect(output_volume)))
+        self.with_active(|active| active.spirc.set_volume(volume_to_connect(output_volume)))
             .await?;
 
         if !recovery.resume {

@@ -45,9 +45,22 @@ impl LocalVolume {
         self.inner.volume()
     }
 
+    pub(super) fn sync_again(&self) {
+        self.changed.send_replace(());
+    }
+
+    pub(super) fn forget_sync(&self) {
+        let mut state = self.state.lock().unwrap();
+        state.pending |= state.in_flight.take().is_some();
+    }
+
     fn take_sync_target(&self) -> Option<u16> {
         let mut state = self.state.lock().unwrap();
         if !state.pending || state.in_flight.is_some() {
+            return None;
+        }
+        if state.desired == state.reported {
+            state.pending = false;
             return None;
         }
         let target = state.desired;
@@ -100,7 +113,7 @@ pub(super) fn spawn_volume_sync(
             if shared.session_epoch.load(Ordering::SeqCst) != epoch {
                 break;
             }
-            if let Some(target) = mixer.take_sync_target() {
+            {
                 let session = shared.session.lock().await;
                 if shared.session_epoch.load(Ordering::SeqCst) != epoch {
                     break;
@@ -108,7 +121,11 @@ pub(super) fn spawn_volume_sync(
                 let Some(active) = session.as_ref() else {
                     break;
                 };
-                if let Err(error) = active.spirc.set_volume(target) {
+                // an inactive Spirc swallows it
+                if active.link == SpircLink::Owned
+                    && let Some(target) = mixer.take_sync_target()
+                    && let Err(error) = active.spirc.set_volume(target)
+                {
                     warn!(%error, adapter = "librespot", "local volume applied but Connect sync stopped");
                     break;
                 }
@@ -145,6 +162,19 @@ mod tests {
         assert_eq!(mixer.take_sync_target(), None);
         mixer.set_volume(15_000); // Remote changes still work after local delivery.
         assert_eq!(mixer.audible_volume(), 15_000);
+    }
+
+    #[test]
+    fn local_volume_survives_a_lost_session() {
+        let mixer = mixer();
+        mixer.set_volume(10_000);
+        mixer.request(20_000);
+        assert_eq!(mixer.take_sync_target(), Some(20_000));
+        mixer.forget_sync();
+        mixer.set_volume(20_000); // the new Spirc starts with it
+        assert_eq!(mixer.take_sync_target(), None);
+        mixer.set_volume(5_000);
+        assert_eq!(mixer.audible_volume(), 5_000);
     }
 
     #[test]

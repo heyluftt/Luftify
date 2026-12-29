@@ -238,6 +238,8 @@
   box-shadow: inset 0 0 0 2px var(--pp-line);
 }
 
+:root[data-theme="luft.pixelpop"] .search-page .search-field { padding-inline: var(--sp-4); }
+
 :root[data-theme="luft.pixelpop"] :is(input, textarea) {
   caret-color: var(--pp-coral);
 }

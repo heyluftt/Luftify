@@ -6,7 +6,7 @@ import { AvatarFrameArt } from "./profile/AvatarFrameArt";
 import { Star } from "lucide-react";
 import { badgeIcon, useBadgeCatalog } from "./customBadges";
 import type { BadgeDefinition, SocialRole } from "./friendsTypes";
-import { ACHIEVEMENT_INFO, achievementName, type AchievementId } from "./achievements/achievements";
+import { ACHIEVEMENT_INFO, achievementDone, achievementHint, achievementName, type AchievementId } from "./achievements/achievements";
 import { ownedBadges, shownBadges, type OwnedBadge } from "./badgeInventory";
 import { ROLES, mainRole } from "./roles";
 
@@ -30,9 +30,9 @@ export function CustomBadge({ badge, size = "sm" }: { badge: BadgeDefinition; si
 }
 
 /** A badge for a reached achievement. */
-export function QuestBadge({ quest, size = "sm" }: { quest: AchievementId; size?: BadgeSize }) {
+export function QuestBadge({ quest, size = "sm", open = false }: { quest: AchievementId; size?: BadgeSize; open?: boolean }) {
   const { icon: Icon, color } = ACHIEVEMENT_INFO[quest];
-  return <span className="role-badge" data-badge-color={color} data-quest={quest} data-size={size} title={t(achievementName(quest))}>
+  return <span className="role-badge" data-badge-color={color} data-quest={quest} data-size={size} title={`${t(achievementName(quest))} · ${t(open ? achievementHint(quest) : achievementDone(quest))}`}>
     <Icon aria-hidden="true" strokeWidth={2.2} /><span>{t(achievementName(quest))}</span>
   </span>;
 }

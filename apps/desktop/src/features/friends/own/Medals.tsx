@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { appLanguage, t, type MessageKey } from "../../../i18n";
-import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_INFO, achievementHint, achievementName, rewardOf } from "../achievements/achievements";
+import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_INFO, achievementDone, achievementHint, achievementName, rewardOf } from "../achievements/achievements";
 import { MedalCoin } from "../achievements/MedalCoin";
 import { RewardPreview } from "../achievements/RewardPreview";
 import { rewardText } from "../achievements/rewardText";
@@ -32,10 +32,11 @@ export function Medals({ snapshot }: { snapshot: SocialSnapshot }) {
           <MedalCoin id={id} done={done} />
           <span className="medal-copy">
             <strong>{t(achievementName(id))}</strong>
-            <small>{done ? format.format(state!.unlockedAtMs!) : t(achievementHint(id))}</small>
+            <small>{t(done ? achievementDone(id) : achievementHint(id))}</small>
             {!done && goal > 1 && <span className="medal-bar" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={progress}
               aria-label={t(achievementName(id))}><i /><small>{count.format(progress)} / {count.format(goal)}</small></span>}
             {reward && <small className="medal-reward">{rewardText(reward)}</small>}
+            {done && <time dateTime={new Date(state!.unlockedAtMs!).toISOString()}>{format.format(state!.unlockedAtMs!)}</time>}
           </span>
           {reward && <RewardPreview reward={reward} me={snapshot.me} />}
         </li>;
