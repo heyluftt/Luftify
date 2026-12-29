@@ -199,7 +199,7 @@
 .now-card-label > i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
 .now-card[data-live] .now-card-label { color: light-dark(color-mix(in srgb, var(--profile-accent, var(--accent)) 46%, var(--text)), color-mix(in srgb, var(--profile-accent, var(--accent)) 70%, var(--text))); }
 .now-card[data-live] .now-card-label > i { background: var(--profile-accent, var(--accent)); animation: live-dot 2.4s ease-in-out infinite; }
-.now-card-copy > strong { overflow: hidden; font-size: var(--fs-h3); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-tight); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.now-card-copy > strong { overflow: hidden; font-size: var(--fs-h3); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-tight); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; margin-inline: calc(var(--title-bleed) * -1); padding-inline: var(--title-bleed); }
 .now-card[data-idle] .now-card-copy > strong { font-size: var(--fs-md); }
 .now-card[data-idle] .now-card-actions { margin-top: var(--sp-1); }
 .now-card-actions > :is(.primary-button, .secondary-button) { min-height: 34px; padding-inline: var(--sp-3); font-size: var(--fs-sm); }

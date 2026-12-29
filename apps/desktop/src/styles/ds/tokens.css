@@ -72,6 +72,8 @@
   --tracking-tight: -.022em;
   --tracking-title: -.035em;
   --tracking-caps: .08em;
+  /* tight tracking, else the last letter gets cut */
+  --title-bleed: .08em;
 
   /* Space, radius, depth. */
   --sp-1: 4px;

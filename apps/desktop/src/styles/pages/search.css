@@ -664,6 +664,8 @@
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  margin-inline: calc(var(--title-bleed) * -1);
+  padding-inline: var(--title-bleed);
 }
 
 .search-top-copy strong[data-long] {

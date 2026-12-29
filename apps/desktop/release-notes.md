@@ -1,3 +1,9 @@
+# 0.1.57
+
+- Schnellsuche (Strg K) neu: tippen, Enter, läuft
+- Titel werden nicht mehr abgeschnitten
+- Knöpfe in Songlisten sitzen wieder richtig
+
 # 0.1.56
 
 - Lautstärke stimmt nach dem Start wieder

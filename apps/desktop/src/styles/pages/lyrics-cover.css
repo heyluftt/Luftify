@@ -231,6 +231,8 @@
   text-wrap: balance;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
+  margin-inline: calc(var(--title-bleed) * -1);
+  padding-inline: var(--title-bleed);
 }
 
 .lyrics-cover-artists {

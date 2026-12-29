@@ -121,6 +121,8 @@
   letter-spacing: var(--tracking-title);
   text-overflow: ellipsis;
   white-space: nowrap;
+  margin-inline: calc(var(--title-bleed) * -1);
+  padding-inline: var(--title-bleed);
 }
 
 .home-feature-track {

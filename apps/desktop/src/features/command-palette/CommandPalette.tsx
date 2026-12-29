@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle, Search } from "lucide-react";
 import {
   useEffect,
@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
@@ -14,15 +15,21 @@ import { desktopApi } from "../../services/desktopApi";
 import { useUiStore } from "../../stores/uiStore";
 import type { ThemeMode } from "../../themes/theme";
 import { DEFAULT_AUDIO_CONTROL_SETTINGS, useAudioControlSettings } from "../audio-control/audioControl";
+import { artistOverviewQuery } from "../entities/catalogExtras";
 import { usePlaybackConnected } from "../playback/usePlayback";
+import { usePlaybackEngine } from "../playback/usePlaybackEngine";
 import { usePlayerStore } from "../../stores/playerStore";
 import { PALETTE_GROUP_LABEL, buildCommandCatalog, groupPaletteItems, moveSelection } from "./commandPaletteModel";
 import { originalPaletteId, paletteUsageBoost, recentPaletteItems, rememberPaletteRun } from "./paletteHistory";
 import { paletteIntents } from "./paletteIntents";
 import { assemblePaletteItems, parsePaletteQuery } from "./paletteItems";
+import { paletteActions } from "./paletteActions";
+import { moveInGrid, type GridDirection } from "./paletteGrid";
 import { PaletteNowPlaying } from "./PaletteNowPlaying";
 import { PaletteRow } from "./PaletteRow";
-import { mediaCanOpen, mediaCanQueue, type PaletteItem } from "./paletteTypes";
+import { PaletteTile } from "./PaletteTile";
+import { PaletteTopHit } from "./PaletteTopHit";
+import { mediaCanOpen, mediaCanQueue, type PaletteGroup, type PaletteItem } from "./paletteTypes";
 import { parseSpotifyLink } from "../links/spotifyLink";
 import { usePaletteLink } from "./usePaletteLink";
 import { usePaletteMedia } from "./usePaletteMedia";
@@ -30,7 +37,14 @@ import { usePaletteRunner, type PaletteRunMode } from "./usePaletteRunner";
 
 const FOCUSABLE =
   "button:not([disabled]):not([tabindex='-1']), input:not([disabled]), [tabindex]:not([tabindex='-1'])";
-const NAVIGATION_KEYS = new Set(["ArrowDown", "ArrowUp", "Home", "End", "PageDown", "PageUp"]);
+const JUMP_KEYS = new Set(["Home", "End", "PageDown", "PageUp"]);
+const ARROW_KEYS = new Set(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"]);
+const TILE_GROUPS = new Set<PaletteGroup>(["recent", "suggested", "more"]);
+const WIDE_GROUPS = new Set<PaletteGroup>(["top", "link", "intent", "search"]);
+const TOP_GROUPS = new Set<PaletteGroup>(["top", "link"]);
+const SURE_GROUPS = new Set<PaletteGroup>(["intent", "link", "commands", "top"]);
+const WAIT_LIMIT_MS = 5_000;
+const MODE_KEYS: Record<PaletteRunMode, string[]> = { primary: ["↵"], open: ["⇧", "↵"], queue: ["key.ctrl", "↵"] };
 
 export function CommandPalette() {
   const open = useUiStore((store) => store.commandPaletteOpen);
@@ -44,12 +58,16 @@ export function CommandPalette() {
   const dsp = audio.dsp ?? DEFAULT_AUDIO_CONTROL_SETTINGS.dsp;
   const settings = useQuery({ queryKey: ["settings"], queryFn: desktopApi.settings, staleTime: 30_000, enabled: open });
   const run = usePaletteRunner();
+  const queryClient = useQueryClient();
+  const { localReady } = usePlaybackEngine();
   const input = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   /** Follows the row, not the index, once the user picked one: late Spotify results must not move it. */
   const [picked, setPicked] = useState<string | undefined>();
+  /** Enter came before the hit */
+  const [waiting, setWaiting] = useState<PaletteRunMode>();
   const [history, setHistory] = useState(0);
   /** Only keyboard moves scroll the list; hovering must not make it jump. */
   const keyboardMove = useRef(false);
@@ -60,7 +78,8 @@ export function CommandPalette() {
   const typed = useMemo(() => paletteIntents(text, playback, connected), [connected, playback, text]);
   const intents = link ? linked : typed;
   // "laut 40", "1:30" or a pasted link is an action, not something to look up.
-  const media = usePaletteMedia(commandsOnly || intents.length > 0 ? "" : text, open, connected);
+  const media = usePaletteMedia(commandsOnly || intents.length > 0 ? "" : text, open, connected, Boolean(waiting));
+  const searching = media.searching && !media.best;
   const catalog = useMemo(
     () => buildCommandCatalog({
       pathname: location.pathname,
@@ -82,11 +101,17 @@ export function CommandPalette() {
     suggested: media.suggested,
     library: media.library,
     spotify: media.spotify,
+    best: media.best,
+    bestIsOwn: media.bestIsOwn,
+    searching,
+    nowPlaying: Boolean(playback?.currentItem),
     boost: paletteUsageBoost(history),
-  }), [catalog, history, intents, media.library, media.spotify, media.suggested, open, query]);
+  }), [catalog, history, intents, media.best, media.bestIsOwn, media.library, media.spotify, media.suggested, open, playback?.currentItem, query, searching]);
   const groups = useMemo(() => groupPaletteItems(items), [items]);
   const pickedIndex = picked ? items.findIndex((item) => item.id === picked) : -1;
-  const selected = pickedIndex >= 0 ? pickedIndex : 0;
+  // a vague command never runs by itself
+  const first = Math.max(0, items.findIndex((item) => item.group !== "commands-late" && item.group !== "commands-near"));
+  const selected = pickedIndex >= 0 ? pickedIndex : first;
   const active = items[selected];
 
   const startQuery = useUiStore((store) => store.paletteQuery);
@@ -98,6 +123,7 @@ export function CommandPalette() {
 
   useEffect(() => {
     setPicked(undefined);
+    setWaiting(undefined);
     if (results.current) results.current.scrollTop = 0;
   }, [query]);
 
@@ -143,24 +169,66 @@ export function CommandPalette() {
       return;
     }
     // A group's first row brings its heading along.
-    const heading = row.previousElementSibling;
-    if (heading?.tagName === "H2") heading.scrollIntoView?.({ block: "nearest" });
+    const grid = row.closest<HTMLElement>(".command-palette-grid");
+    const first = grid?.firstElementChild as HTMLElement | null;
+    if (first && row.offsetTop === first.offsetTop) grid?.previousElementSibling?.scrollIntoView?.({ block: "nearest" });
     row.scrollIntoView?.({ block: "nearest" });
   }, [open, active, selected, items.length]);
 
+  const ready = !searching || Boolean(active && SURE_GROUPS.has(active.group));
+  const confirm = (mode: PaletteRunMode) => {
+    if (picked || ready) execute(active, mode);
+    else setWaiting(mode);
+  };
+  const runWaiting = useRef<() => void>(() => undefined);
+  runWaiting.current = () => {
+    setWaiting(undefined);
+    execute(active, waiting);
+  };
+  useEffect(() => {
+    if (!waiting) return;
+    if (!open) {
+      setWaiting(undefined);
+      return;
+    }
+    if (ready) {
+      runWaiting.current();
+      return;
+    }
+    const timer = window.setTimeout(() => runWaiting.current(), WAIT_LIMIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [open, ready, waiting]);
+
+  const topArtist = open && active?.group === "top" && active.icon === "artist" && active.action.kind === "media"
+    && active.action.media.kind === "entity" ? active.action.media.entry.uri : undefined;
+  useEffect(() => {
+    if (topArtist && localReady) void queryClient.prefetchQuery({ ...artistOverviewQuery(topArtist), retry: false });
+  }, [localReady, queryClient, topArtist]);
+
   if (typeof document === "undefined") return null;
 
-  const execute = (item: PaletteItem | undefined, how: PaletteRunMode = "primary") => {
+  function execute(item: PaletteItem | undefined, how: PaletteRunMode = "primary") {
     if (!item || item.disabled) return;
     const mode = how === "queue" && !mediaCanQueue(item) ? "primary" : how === "open" && !mediaCanOpen(item) ? "primary" : how;
     rememberPaletteRun({ ...item, id: originalPaletteId(item.id) });
     setHistory((value) => value + 1);
     setOpen(false);
     void run(item, mode).catch(() => undefined);
-  };
+  }
 
   const onInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (NAVIGATION_KEYS.has(event.key)) {
+    if (ARROW_KEYS.has(event.key)) {
+      if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+      const field = event.currentTarget;
+      if (event.key === "ArrowRight" && (field.selectionStart !== query.length || field.selectionEnd !== query.length)) return;
+      const next = moveInGrid(gridBlocks(results.current, groups), selected, event.key as GridDirection);
+      if (next === undefined) return;
+      event.preventDefault();
+      keyboardMove.current = true;
+      setPicked(items[next]?.id);
+      return;
+    }
+    if (JUMP_KEYS.has(event.key)) {
       if ((event.key === "Home" || event.key === "End") && query) return;
       event.preventDefault();
       const next = moveSelection(selected, items.length, event.key as Parameters<typeof moveSelection>[2]);
@@ -170,7 +238,7 @@ export function CommandPalette() {
     }
     if (event.key === "Enter") {
       event.preventDefault();
-      execute(active, event.ctrlKey || event.metaKey ? "queue" : event.shiftKey ? "open" : "primary");
+      confirm(modeOf(event));
       return;
     }
     if (event.key === "Tab" && dialog.current) {
@@ -188,9 +256,9 @@ export function CommandPalette() {
     }
   };
 
-  const searching = !commandsOnly && text.length >= 2 && (media.searching || media.pending) && media.spotify.length === 0;
-  // The loader stands where Spotify's results will appear.
-  const loaderBefore = groups.find((group) => group.group === "commands-late" || group.group === "search")?.group;
+  const modeOf = (event: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): PaletteRunMode =>
+    event.ctrlKey || event.metaKey ? "queue" : event.shiftKey ? "open" : "primary";
+  const loaderBefore = groups.find((group) => group.group !== "commands")?.group;
   return createPortal(
     <div
       className={`command-palette-backdrop${open ? " is-open" : ""}`}
@@ -212,10 +280,10 @@ export function CommandPalette() {
           role="search"
           onSubmit={(event) => {
             event.preventDefault();
-            execute(active);
+            confirm("primary");
           }}
         >
-          {media.searching ? <LoaderCircle size={18} className="is-spinning" aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
+          {waiting ? <LoaderCircle size={24} className="is-spinning" aria-hidden="true" /> : <Search size={24} aria-hidden="true" />}
           <label className="sr-only" htmlFor="command-palette-input" id="command-palette-title">
             {t("command.searchOrRun")}
           </label>
@@ -237,8 +305,6 @@ export function CommandPalette() {
           <kbd>Esc</kbd>
         </form>
 
-        {!text && open && <PaletteNowPlaying />}
-
         <div
           id="command-palette-results"
           ref={results}
@@ -246,20 +312,29 @@ export function CommandPalette() {
           role="listbox"
           aria-label={t("command.commands")}
         >
+          {!text && open && <PaletteNowPlaying />}
           {items.length === 0 && <p className="command-palette-empty">{t("command.empty")}</p>}
           {groups.map((group) => (
             <section key={group.group} className="command-palette-group" aria-label={t(PALETTE_GROUP_LABEL[group.group])}>
-              {searching && group.group === loaderBefore && <SearchingRow />}
-              {group.group !== "search" && <h2>{t(PALETTE_GROUP_LABEL[group.group])}</h2>}
-              {group.items.map((item) => (
-                <PaletteRow
-                  key={item.id}
-                  item={item}
-                  active={item === active}
-                  onHover={() => { if (item !== active) setPicked(item.id); }}
-                  onRun={(event) => execute(item, event.ctrlKey || event.metaKey ? "queue" : event.shiftKey ? "open" : "primary")}
-                />
-              ))}
+              {searching && group.group === loaderBefore && <SearchingCard />}
+              {group.group !== "search" && !TOP_GROUPS.has(group.group) && <h2>{t(PALETTE_GROUP_LABEL[group.group])}</h2>}
+              <div className={`command-palette-grid${TILE_GROUPS.has(group.group) ? (commandsOnly ? "" : " is-tiles") : WIDE_GROUPS.has(group.group) ? " is-wide" : ""}`}>
+                {group.items.map((item) => {
+                  const shared = {
+                    item,
+                    active: item === active,
+                    onHover: () => { if (item !== active) setPicked(item.id); },
+                    onRun: (event: ReactMouseEvent) => {
+                      const mode = modeOf(event);
+                      execute(item, mode === "primary" && item.icon === "artist" ? "open" : mode);
+                    },
+                  };
+                  if (TOP_GROUPS.has(group.group)) return <PaletteTopHit key={item.id} {...shared} onAction={(mode) => execute(item, mode)} />;
+                  return TILE_GROUPS.has(group.group) && !commandsOnly
+                    ? <PaletteTile key={item.id} {...shared} />
+                    : <PaletteRow key={item.id} {...shared} />;
+                })}
+              </div>
             </section>
           ))}
         </div>
@@ -269,8 +344,9 @@ export function CommandPalette() {
             {text ? <><kbd>&gt;</kbd> {t("command.commandsOnly")}</> : t("command.tip")}
           </span>
           <span className="command-palette-keys">
-            <kbd>↑</kbd><kbd>↓</kbd> {t("command.footerChoose")}
-            {mediaCanOpen(active) && <><span aria-hidden="true">·</span><kbd>⇧</kbd><kbd>↵</kbd> {t("command.action.open")}</>}
+            {paletteActions(active).map(({ mode, label }) => (
+              <span key={mode}>{MODE_KEYS[mode].map((key) => <kbd key={key}>{key === "key.ctrl" ? t(key) : key}</kbd>)} {label}</span>
+            ))}
           </span>
         </footer>
       </div>
@@ -279,10 +355,23 @@ export function CommandPalette() {
   );
 }
 
-function SearchingRow() {
+function SearchingCard() {
   return (
-    <p className="command-palette-searching" role="status">
-      <LoaderCircle size={14} className="is-spinning" aria-hidden="true" /> {t("command.searching")}
-    </p>
+    <div className="command-palette-loading" role="status" aria-label={t("command.searching")}>
+      <span className="skeleton" />
+      <span className="skeleton" />
+      <span className="skeleton" />
+      <span className="skeleton" />
+      <span className="skeleton" />
+    </div>
   );
+}
+
+function gridBlocks(list: HTMLElement | null, groups: Array<{ items: PaletteItem[] }>) {
+  const grids = list?.querySelectorAll(".command-palette-grid") ?? [];
+  return groups.map(({ items }, index) => {
+    const grid = grids[index];
+    const columns = grid ? getComputedStyle(grid).gridTemplateColumns.split(" ").length : 1;
+    return { count: items.length, columns };
+  });
 }

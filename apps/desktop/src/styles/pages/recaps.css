@@ -87,6 +87,8 @@
   line-height: 1.04;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  margin-inline: calc(var(--title-bleed) * -1);
+  padding-inline: var(--title-bleed);
 }
 
 .recap-hero-facts { display: flex; flex-wrap: wrap; gap: 0 var(--sp-6); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }

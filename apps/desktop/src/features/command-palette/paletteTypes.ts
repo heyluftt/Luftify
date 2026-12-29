@@ -10,11 +10,14 @@ export type PaletteGroup =
   | "suggested"
   | "playback"
   | "commands"
+  | "top"
   | "library"
-  | "spotify"
+  | "songs"
+  | "more"
   | "navigate"
   | "sound"
   | "appearance"
+  | "commands-near"
   | "commands-late"
   | "search";
 

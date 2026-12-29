@@ -1,3 +1,9 @@
+# 0.1.57
+
+- New quick search (Ctrl K): type, Enter, it plays
+- Titles are no longer cut off
+- Buttons in song lists sit in the right place again
+
 # 0.1.56
 
 - Volume is right again after starting

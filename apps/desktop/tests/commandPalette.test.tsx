@@ -79,6 +79,8 @@ describe("command palette", () => {
 
     expect(screen.getByRole("dialog", { name: /Suchen oder Befehl/ })).toBeVisible();
     expect(screen.getByText("Airborne")).toBeVisible();
+    expect(screen.queryByRole("option", { name: /Pausieren/ })).toBeNull();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "pausieren" } });
     fireEvent.click(screen.getByRole("option", { name: /Pausieren/ }));
 
     expect(send).toHaveBeenCalledWith({ command: "pause" });
@@ -92,13 +94,13 @@ describe("command palette", () => {
     Element.prototype.scrollIntoView = scrollIntoView;
     renderPalette();
 
-    const first = screen.getByRole("option", { name: /Pausieren/ });
+    const first = screen.getByRole("option", { name: /Zufallswiedergabe/ });
     expect(first).toHaveAttribute("aria-selected", "true");
 
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" });
 
     await waitFor(() => {
-      expect(screen.getByRole("option", { name: /Nächster Titel/ })).toHaveAttribute(
+      expect(screen.getByRole("option", { name: /Wiederholen/ })).toHaveAttribute(
         "aria-selected",
         "true",
       );

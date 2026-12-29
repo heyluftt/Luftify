@@ -260,6 +260,8 @@
   text-wrap: balance;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
+  margin-inline: calc(var(--title-bleed) * -1);
+  padding-inline: var(--title-bleed);
 }
 
 .lyrics-track-copy .lyrics-track-artists {

@@ -106,6 +106,8 @@
   line-height: 1.08;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
+  margin-inline: calc(var(--title-bleed) * -1);
+  padding-inline: var(--title-bleed);
 }
 .recap-slide .recap-headline { margin-top: 4px; }
 .recap-intro-title { font-size: clamp(42px, 8cqh, 68px); }

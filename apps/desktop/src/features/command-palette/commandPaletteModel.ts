@@ -14,9 +14,12 @@ export const PALETTE_GROUP_LABEL: Record<PaletteGroup, MessageKey> = {
   suggested: "command.group.suggested",
   playback: "command.playback",
   commands: "command.commands",
+  "commands-near": "command.commands",
   "commands-late": "command.commands",
+  top: "search.topResult",
   library: "command.group.library",
-  spotify: "command.group.spotify",
+  songs: "command.group.songs",
+  more: "command.group.more",
   navigate: "command.navigate",
   sound: "command.group.sound",
   appearance: "command.appearance",
@@ -25,7 +28,7 @@ export const PALETTE_GROUP_LABEL: Record<PaletteGroup, MessageKey> = {
 
 /** Order of the sections; commands of several groups share one while typing. */
 const GROUP_ORDER: PaletteGroup[] = [
-  "link", "intent", "recent", "suggested", "playback", "commands", "library", "spotify", "navigate", "sound", "appearance",
+  "link", "intent", "recent", "suggested", "playback", "commands", "top", "commands-near", "library", "songs", "more", "navigate", "sound", "appearance",
   "commands-late", "search",
 ];
 
@@ -200,6 +203,14 @@ export function matchScore(query: string, item: Pick<PaletteItem, "label" | "sub
   return 0;
 }
 
+/** "nach" is not "Nächster Titel" yet */
+export function namesCommand(query: string, item: PaletteItem): boolean {
+  const words = plain(query).split(" ").filter(Boolean);
+  const label = plain(item.label).split(" ");
+  const loose = item.group === "sound" || item.group === "appearance";
+  return words.every((word) => label.includes(word)) && (!loose || words.length > 1);
+}
+
 /** Punctuation does not count: "theme hell" names "Theme: Hell". */
 function plain(value: string): string {
   return matchKey(value.replace(/[:·,–—()„“”"'!?.-]+/g, " "));
@@ -253,16 +264,12 @@ export function groupPaletteItems(items: PaletteItem[]): Array<{ group: PaletteG
 export function moveSelection(
   current: number,
   length: number,
-  key: "ArrowDown" | "ArrowUp" | "Home" | "End" | "PageDown" | "PageUp",
+  key: "Home" | "End" | "PageDown" | "PageUp",
 ): number {
   if (length <= 0) return 0;
   const last = length - 1;
   const page = Math.min(8, Math.max(1, last));
   switch (key) {
-    case "ArrowDown":
-      return current >= last ? 0 : current + 1;
-    case "ArrowUp":
-      return current <= 0 ? last : current - 1;
     case "Home":
       return 0;
     case "End":

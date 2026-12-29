@@ -287,7 +287,6 @@ export const de = {
   "command.repeatStop": "Wiederholen aus",
   "command.commands": "Befehle",
   "command.empty": "Nichts gefunden.",
-  "command.footerChoose": "wählen",
 
   "settings.loadError": "Einstellungen konnten nicht geladen werden.",
   "settings.loading": "Einstellungen werden geladen …",
@@ -720,7 +719,6 @@ export const en: { [K in keyof typeof de]: string } = {
   "command.repeatStop": "Turn repeat off",
   "command.commands": "Commands",
   "command.empty": "Nothing found.",
-  "command.footerChoose": "to choose",
 
   "settings.loadError": "Couldn't load settings.",
   "settings.loading": "Loading settings …",

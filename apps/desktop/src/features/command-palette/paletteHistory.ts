@@ -43,7 +43,7 @@ export function rememberPaletteRun(item: PaletteItem): void {
 }
 
 /** The latest runs, resolved against the current catalog so labels stay current. */
-export function recentPaletteItems(catalog: PaletteItem[], limit = 5): PaletteItem[] {
+export function recentPaletteItems(catalog: PaletteItem[], limit = 24): PaletteItem[] {
   const byId = new Map(catalog.map((item) => [item.id, item]));
   return read()
     .sort((left, right) => right.at - left.at)

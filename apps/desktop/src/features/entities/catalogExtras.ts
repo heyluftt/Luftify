@@ -1,16 +1,19 @@
 import type { AlbumDetails } from "@luft/protocol-types";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { desktopApi } from "../../services/desktopApi";
 
 const EXTRAS = { staleTime: 30 * 60_000, gcTime: 60 * 60_000, retry: 1, retryDelay: 1_500 };
 
-export function useArtistOverview(uri: string, enabled: boolean) {
-  return useQuery({
+export function artistOverviewQuery(uri: string) {
+  return queryOptions({
     queryKey: ["artist-overview", uri],
     queryFn: () => desktopApi.artistOverview(uri),
-    enabled,
     ...EXTRAS,
   });
+}
+
+export function useArtistOverview(uri: string, enabled: boolean) {
+  return useQuery({ ...artistOverviewQuery(uri), enabled });
 }
 
 export function useAlbumExtras(uri: string, enabled: boolean) {

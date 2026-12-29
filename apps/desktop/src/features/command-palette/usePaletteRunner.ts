@@ -8,6 +8,7 @@ import type { Settings } from "../../types/tauri";
 import { DEFAULT_AUDIO_CONTROL_SETTINGS, applyDspSettings, getRuntimeAudioControlSettings, setAudioPreset } from "../audio-control/audioControl";
 import { EQUALIZER_PRESETS, applyEqualizerPreset } from "../audio-control/equalizerPresets";
 import { SPATIAL_PRESETS, applySpatialPreset } from "../audio-control/spatialPresets";
+import { artistOverviewQuery } from "../entities/catalogExtras";
 import { playLibraryContext, playLibraryTrack } from "../entities/entityPlayback";
 import { albumDestination, contextDestination } from "../entities/mediaDestinations";
 import { copyText, spotifyOpenUrl } from "../entities/spotifyLinks";
@@ -55,6 +56,13 @@ export function usePaletteRunner() {
       return;
     }
     rememberSearchPick({ kind: media.category, entry: media.entry });
+    if (how === "primary" && media.category === "artists" && mode === "librespot") {
+      const overview = await queryClient.fetchQuery({ ...artistOverviewQuery(media.entry.uri), retry: false }).catch(() => undefined);
+      if (overview?.popularTracks.length) {
+        playLibraryContext(media.entry.uri, overview.popularTracks, player, mode);
+        return;
+      }
+    }
     if (how === "open" || media.category === "artists") {
       navigate(searchEntityPath(media.category, media.entry.uri), { state: media.entry });
       return;

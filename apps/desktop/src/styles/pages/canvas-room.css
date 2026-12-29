@@ -163,6 +163,8 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  margin-inline: calc(var(--title-bleed) * -1);
+  padding-inline: var(--title-bleed);
 }
 .canvas-room-copy .artist-links { color: var(--media-muted); font-size: var(--fs-md); }
 .canvas-room-eyebrow { display: flex; align-items: center; gap: var(--sp-2); color: var(--media-muted); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-caps); text-transform: uppercase; }

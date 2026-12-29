@@ -7,11 +7,13 @@ import { playbackCommands } from "../playback/playbackCommands";
 import { SmoothProgressTrack } from "../playback/SmoothProgressTrack";
 import { usePlayback } from "../playback/usePlayback";
 import { usePlaybackClock } from "../playback/usePlaybackClock";
+import { useCoverTint } from "../theme/useCoverTint";
 
 /** What is playing, with the everyday controls one click away. */
 export function PaletteNowPlaying() {
   const { playback, connected, seek } = usePlayback();
   const item = playback?.currentItem;
+  const tint = useCoverTint(item?.coverUri);
   const durationMs = resolvePlaybackDurationMs(playback?.durationMs, item?.durationMs);
   const seekActive = seek.status.phase !== "idle";
   const live = isPlaybackClockLive(playback?.clockReady);
@@ -30,8 +32,8 @@ export function PaletteNowPlaying() {
   const running = playing && connected && !seekActive && live;
   const artists = item.creators.map((creator) => creator.name).join(", ") || t("player.unknownArtist");
   return (
-    <section className="command-palette-now" aria-label={t("command.controls")}>
-      <AlbumArt title={item.title} size="tiny" image={item.coverUri} />
+    <section className="command-palette-now" style={tint} aria-label={t("command.controls")}>
+      <AlbumArt title={item.title} size="large" image={item.coverUri} priority />
       <div className="command-palette-now-copy">
         <strong>{item.title}</strong>
         <small>{artists}</small>
@@ -43,16 +45,16 @@ export function PaletteNowPlaying() {
       </div>
       <div className="command-palette-now-controls">
         <button type="button" tabIndex={-1} disabled={!connected} aria-label={t("player.previous")} title={t("player.previous")} onClick={() => playbackCommands.send({ command: "previous" })}>
-          <SkipBack size={15} fill="currentColor" />
+          <SkipBack size={17} fill="currentColor" />
         </button>
         <button type="button" tabIndex={-1} className="is-main" disabled={!connected} aria-label={playing ? t("command.pause") : t("command.play")} title={playing ? t("command.pause") : t("command.play")} onClick={() => playbackCommands.send({ command: playing ? "pause" : "play" })}>
-          {playing ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
+          {playing ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}
         </button>
         <button type="button" tabIndex={-1} disabled={!connected} aria-label={t("player.next")} title={t("player.next")} onClick={() => playbackCommands.send({ command: "next" })}>
-          <SkipForward size={15} fill="currentColor" />
+          <SkipForward size={17} fill="currentColor" />
         </button>
         <button type="button" tabIndex={-1} className={playback?.isSaved ? "is-liked" : undefined} disabled={!connected} aria-pressed={playback?.isSaved === true} aria-label={playback?.isSaved ? t("player.unlike") : t("player.like")} title={playback?.isSaved ? t("player.unlike") : t("player.like")} onClick={() => playbackCommands.send({ command: "toggleLike" })}>
-          <Heart size={15} fill={playback?.isSaved ? "currentColor" : "none"} />
+          <Heart size={17} fill={playback?.isSaved ? "currentColor" : "none"} />
         </button>
       </div>
     </section>

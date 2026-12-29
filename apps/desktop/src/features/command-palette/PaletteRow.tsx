@@ -7,8 +7,9 @@ import {
 import type { MouseEvent } from "react";
 import { AlbumArt } from "../../components/AlbumArt";
 import { t } from "../../i18n";
+import { formatTime } from "../playback/formatTime";
 import type { PaletteIconName, PaletteItem } from "./paletteTypes";
-import { isMedia, mediaCanQueue } from "./paletteTypes";
+import { isMedia } from "./paletteTypes";
 
 const ICONS: Record<PaletteIconName, LucideIcon> = {
   search: Search, play: Play, pause: Pause, next: SkipForward, previous: SkipBack, heart: Heart,
@@ -27,6 +28,8 @@ export function PaletteRow({ item, active, onHover, onRun }: {
 }) {
   const Icon = ICONS[item.icon];
   const media = isMedia(item);
+  const song = item.group === "songs" && isMedia(item) && item.action.media.kind === "track" ? item.action.media.track : undefined;
+  const detail = song ? song.creators.map((creator) => creator.name).join(", ") : item.subtitle;
   const round = item.icon === "artist" && media;
   return (
     <button
@@ -51,28 +54,12 @@ export function PaletteRow({ item, active, onHover, onRun }: {
       </span>
       <span className="command-palette-row-copy">
         <strong>{item.label}</strong>
-        {item.subtitle && <small>{item.subtitle}</small>}
+        {detail && <small>{detail}</small>}
       </span>
-      <RowHint item={item} active={active} />
+      {song?.durationMs ? <span className="command-palette-row-time">{formatTime(song.durationMs)}</span> : null}
+      {item.hint
+        ? <kbd className="command-palette-row-key">{item.hint}</kbd>
+        : item.active && <span className="command-palette-row-dot" aria-hidden="true" />}
     </button>
   );
-}
-
-function RowHint({ item, active }: { item: PaletteItem; active: boolean }) {
-  if (active && !item.disabled) {
-    const primary = isMedia(item)
-      ? item.action.media.kind === "entity" && item.action.media.category === "artists"
-        ? t("command.action.open")
-        : t("command.action.play")
-      : t("command.action.run");
-    return (
-      <span className="command-palette-row-hint">
-        {mediaCanQueue(item) && <span className="command-palette-row-secondary"><kbd>{t("key.ctrl")}</kbd><kbd>↵</kbd> {t("command.action.queue")}</span>}
-        <span><kbd>↵</kbd> {primary}</span>
-      </span>
-    );
-  }
-  if (item.hint) return <kbd className="command-palette-row-key">{item.hint}</kbd>;
-  if (item.active) return <span className="command-palette-row-dot" aria-hidden="true" />;
-  return null;
 }

@@ -14,10 +14,11 @@ export function useTitleFit(ref: RefObject<HTMLElement | null>, text: string) {
     let lastWidth = -1;
 
     const fit = () => {
-      const available = element.clientWidth;
-      if (available === lastWidth) return;
-      lastWidth = available;
+      if (element.clientWidth === lastWidth) return;
+      lastWidth = element.clientWidth;
       element.style.setProperty("--title-fit", "1");
+      const { paddingLeft, paddingRight } = getComputedStyle(element);
+      const available = lastWidth - (parseFloat(paddingLeft) || 0) - (parseFloat(paddingRight) || 0);
       const widest = widestWordWidth(element, text);
       const scale = widest > available && widest > 0
         ? Math.max(MIN_SCALE, (available / widest) * 0.98)

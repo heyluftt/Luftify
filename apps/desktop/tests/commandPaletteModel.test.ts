@@ -8,6 +8,8 @@ import {
 } from "../src/features/command-palette/commandPaletteModel";
 import { paletteIntents } from "../src/features/command-palette/paletteIntents";
 import { assemblePaletteItems } from "../src/features/command-palette/paletteItems";
+import { artistScore, buildKnownMusic, songScore } from "../src/features/command-palette/knownMusic";
+import { moveInGrid } from "../src/features/command-palette/paletteGrid";
 import type { PaletteItem } from "../src/features/command-palette/paletteTypes";
 
 const playback: PlaybackState = {
@@ -39,7 +41,7 @@ const catalog = (pathname = "/") => buildCommandCatalog({ pathname, connected: t
 
 const song: PaletteItem = {
   id: "tracks:spotify:track:nightcall",
-  group: "spotify",
+  group: "songs",
   label: "Nightcall",
   keywords: [],
   icon: "track",
@@ -80,16 +82,40 @@ describe("command palette model", () => {
   });
 
   it("puts a well-named command first, music before weak matches and search last", () => {
-    const items = assemble("atelier", { spotify: [song] });
+    const items = assemble("theme atelier", { spotify: [song] });
     expect(items[0]?.id).toBe("theme:atelier");
     expect(items.at(-1)?.action.kind).toBe("search");
     expect(items.some((item) => item.id === "theme:redline")).toBe(false);
+
+    expect(assemble("pausieren", { best: song })[0]?.id).toBe("play-toggle");
+    expect(assemble("nach", { best: song })[0]?.id).toBe(song.id);
+    expect(assemble("nach", { best: song }).some((item) => item.id === "next")).toBe(true);
+    expect(assemble("hell", { best: song })[0]?.id).toBe(song.id);
 
     const music = assemble("night", { spotify: [song] });
     const songIndex = music.findIndex((item) => item.id === song.id);
     const weakCommand = music.findIndex((item) => item.group === "commands-late");
     expect(songIndex).toBeGreaterThanOrEqual(0);
     if (weakCommand >= 0) expect(songIndex).toBeLessThan(weakCommand);
+  });
+
+  it("lifts the best hit and waits for Spotify before taking a vague own one", () => {
+    const own: PaletteItem = { ...song, id: "playlists:own", group: "library", label: "Songs for the night" };
+    expect(assemble("songs", { best: own, library: [own], spotify: [song] }).find((item) => item.group === "top")?.id).toBe(own.id);
+    expect(assemble("for ght", { library: [own], searching: true }).some((item) => item.group === "top")).toBe(false);
+    expect(assemble("for ght", { library: [own] }).some((item) => item.group === "top")).toBe(true);
+  });
+
+  it("finds known songs and artists from parts of their names", () => {
+    const track = (title: string, id: string) => ({ ...playback.currentItem!, uri: `spotify:track:${id}`, title, creators: [{ name: "Mira Kron", uri: "spotify:artist:mira" }] });
+    const { songs, artists } = buildKnownMusic([{ tracks: [track("Zimmer 14", "a"), track("Nachtbus", "b"), track("Nachtbus", "b")] }]);
+    expect(songs).toHaveLength(2);
+    expect(songScore("zim", songs[0]!)).toBeGreaterThanOrEqual(65);
+    expect(songScore("zim mir", songs[0]!)).toBeGreaterThanOrEqual(65);
+    expect(songScore("mira", songs[0]!)).toBeLessThan(65);
+    expect(songScore("immer", songs[0]!)).toBe(0);
+    expect(artistScore("mira", { ...artists[0]!, songs: 3 })).toBeGreaterThan(songScore("mira", { title: "miracle", creators: "x" }));
+    expect(artistScore("mira", artists[0]!)).toBeLessThan(65);
   });
 
   it("limits the palette to commands after a leading >", () => {
@@ -110,9 +136,15 @@ describe("command palette model", () => {
 
   it("groups in display order and wraps the selection", () => {
     expect(groupPaletteItems(assemble("")).map((entry) => entry.group)).toEqual(["playback", "navigate"]);
-    expect(moveSelection(0, 10, "ArrowDown")).toBe(1);
-    expect(moveSelection(9, 10, "ArrowDown")).toBe(0);
-    expect(moveSelection(0, 10, "ArrowUp")).toBe(9);
+    // 6 tiles, then 5 rows in two columns
+    const blocks = [{ count: 6, columns: 6 }, { count: 5, columns: 2 }];
+    expect(moveInGrid(blocks, 1, "ArrowRight")).toBe(2);
+    expect(moveInGrid(blocks, 5, "ArrowRight")).toBeUndefined();
+    expect(moveInGrid(blocks, 4, "ArrowDown")).toBe(7);
+    expect(moveInGrid(blocks, 9, "ArrowDown")).toBe(10);
+    expect(moveInGrid(blocks, 10, "ArrowDown")).toBe(0);
+    expect(moveInGrid(blocks, 7, "ArrowUp")).toBe(3);
+    expect(moveInGrid(blocks, 0, "ArrowUp")).toBe(10);
     expect(moveSelection(3, 10, "PageDown")).toBe(9);
     expect(moveSelection(3, 10, "PageUp")).toBe(0);
   });

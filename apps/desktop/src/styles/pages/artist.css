@@ -284,8 +284,32 @@
   margin-inline: calc(var(--sp-3) * -1);
 }
 
+.track-list-dense .track-row > * {
+  grid-row: 1;
+}
+
 .track-list-dense .play-count-cell {
+  grid-column: -3 / -2;
   white-space: nowrap;
+}
+
+.track-list-dense .track-duration-cell {
+  grid-column: -2 / -1;
+}
+
+/* the buttons take the place of the count, or of the duration */
+.track-list-dense .row-actions {
+  grid-column: -2 / -1;
+  justify-self: end;
+}
+
+.track-list-dense.with-play-count .row-actions {
+  grid-column: -3 / -2;
+}
+
+.track-list-dense .track-row:is(:hover, :focus-within) .play-count-cell,
+.track-list-dense:not(.with-play-count) .track-row:is(:hover, :focus-within) .track-duration-cell {
+  visibility: hidden;
 }
 
 /* ---------- Releases ---------- */
