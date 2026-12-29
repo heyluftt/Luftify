@@ -3,6 +3,7 @@ import { Play } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlbumArt } from "../../../components/AlbumArt";
+import { FitTitle } from "../../../components/ui/FitTitle";
 import { t } from "../../../i18n";
 import { compactNumber } from "../../compactNumber";
 import { useCoverTint } from "../../theme/useCoverTint";
@@ -33,7 +34,7 @@ export function ArtistHero({ name, image, header, pending, listeners, latest, on
     <section className="artist-hero">
       <ArtistBackdrop image={picture} portrait={!wide} tint={tint} onError={() => setBroken(true)} />
       <div className="entity-hero-copy artist-hero-copy">
-        <h1 title={name} data-long={name.length > 16 || undefined}>{name}</h1>
+        <FitTitle name={name} longFrom={16} />
         <p className="artist-hero-meta">
           {listeners !== undefined
             ? <><strong>{compactNumber(listeners)}</strong> {t("artist.listeners")}</>

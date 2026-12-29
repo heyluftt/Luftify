@@ -77,8 +77,8 @@
 .recap-hero h2 {
   display: -webkit-box;
   max-width: 100%;
-  margin: var(--sp-2) 0 var(--sp-3);
-  padding-bottom: .08em;
+  margin: var(--sp-2) 0 calc(var(--sp-3) + .08em - var(--title-drop));
+  padding-bottom: var(--title-drop);
   overflow: hidden;
   font-family: var(--font-display);
   font-size: clamp(36px, 4.6vw, 64px);

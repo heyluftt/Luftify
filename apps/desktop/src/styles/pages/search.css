@@ -655,16 +655,18 @@
 .search-top-copy {
   display: grid;
   min-width: 0;
+  flex: 1;
   justify-items: start;
 }
 
 .search-top-copy strong {
   display: -webkit-box;
-  max-width: 100%;
+  justify-self: stretch;
   overflow: hidden;
-  padding-bottom: .08em;
+  padding-bottom: var(--title-drop);
+  margin-bottom: calc(.08em - var(--title-drop));
   font-family: var(--font-display);
-  font-size: clamp(40px, 4.8vw, 74px);
+  font-size: calc(clamp(40px, 4.8vw, 74px) * var(--title-fit, 1));
   font-weight: 800;
   line-height: 1.06;
   letter-spacing: -.045em;
@@ -676,7 +678,7 @@
 }
 
 .search-top-copy strong[data-long] {
-  font-size: clamp(30px, 3.2vw, 48px);
+  font-size: calc(clamp(30px, 3.2vw, 48px) * var(--title-fit, 1));
 }
 
 .search-top-copy p {

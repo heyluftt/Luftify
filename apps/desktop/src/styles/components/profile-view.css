@@ -21,7 +21,7 @@
 .profile-view-id > .friends-avatar-presence { display: grid; padding: var(--sp-2); }
 .profile-view-id > .friends-avatar-presence > i { right: var(--sp-3); bottom: var(--sp-3); width: 16px; height: 16px; border-width: 3px; border-color: var(--raised); }
 .profile-view-copy { display: grid; flex: 1; min-width: 200px; justify-items: start; gap: var(--sp-2); padding-bottom: var(--sp-1); }
-.profile-view-copy > h2 { max-width: 100%; overflow: hidden; font-size: var(--fs-h1); font-weight: var(--fw-bold); letter-spacing: var(--tracking-tight); line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; margin-inline: calc(var(--title-bleed) * -1); padding-inline: var(--title-bleed); }
+.profile-view-copy > h2 { max-width: 100%; overflow: hidden; font-size: var(--fs-h1); font-weight: var(--fw-bold); letter-spacing: var(--tracking-tight); line-height: 1.15; padding-bottom: var(--title-drop); margin-bottom: calc(0em - var(--title-drop)); text-overflow: ellipsis; white-space: nowrap; margin-inline: calc(var(--title-bleed) * -1); padding-inline: var(--title-bleed); }
 .profile-view-copy > p { color: var(--text); font-size: var(--fs-md); line-height: 1.45; overflow-wrap: anywhere; }
 .profile-view-copy > small { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); color: var(--text-2); font-size: var(--fs-xs); }
 .profile-view-copy > small > span + :is(span, code)::before { margin-right: var(--sp-3); color: var(--text-3); content: "·"; }

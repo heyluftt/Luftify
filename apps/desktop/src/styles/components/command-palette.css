@@ -270,7 +270,8 @@
 .command-palette-top-copy strong {
   display: -webkit-box;
   overflow: hidden;
-  padding-bottom: .08em;
+  padding-bottom: var(--title-drop);
+  margin-bottom: calc(.08em - var(--title-drop));
   font-family: var(--font-display);
   font-size: 30px;
   font-weight: 800;

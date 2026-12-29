@@ -6,6 +6,7 @@ import { AlbumArt } from "../../components/AlbumArt";
 import { ArtistLinks } from "../../components/entity/ArtistLinks";
 import { EntityHeroWash } from "../../components/entity/EntityHeroWash";
 import { LoadMore } from "../../components/entity/LoadMore";
+import { FitTitle } from "../../components/ui/FitTitle";
 import { StateView } from "../../components/ui/StateView";
 import { TrackList } from "../../components/TrackList";
 import { t } from "../../i18n";
@@ -94,7 +95,7 @@ export function AlbumView({ uri, summary }: EntityViewProps) {
 
       <div className="album-main">
         <header className="entity-hero-copy album-heading">
-          <h1 title={name} data-long={name.length > 22 || undefined}>{name}</h1>
+          <FitTitle name={name} longFrom={22} />
           <p>
             {artists.length > 0 && <ArtistLinks creators={artists} />}
             <span>{type ? releaseTypeLabel(type) : t("entity.album")}</span>

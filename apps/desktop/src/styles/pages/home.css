@@ -118,6 +118,8 @@
   font-weight: var(--fw-bold);
   /* Room below the baseline: the ellipsis clip would cut g, y and p. */
   line-height: 1.16;
+  padding-bottom: var(--title-drop);
+  margin-bottom: calc(0em - var(--title-drop));
   letter-spacing: var(--tracking-title);
   text-overflow: ellipsis;
   white-space: nowrap;

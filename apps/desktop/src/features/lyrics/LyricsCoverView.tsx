@@ -9,7 +9,7 @@ import type { LyricsVisualSettings } from "../../types/tauri";
 import { albumDestination } from "../entities/mediaDestinations";
 import { LyricsArtworkAmbient } from "./LyricsArtworkAmbient";
 import { SongVideo, useSongVideoUrl } from "./SongVideo";
-import { useTitleFit } from "./useTitleFit";
+import { useTitleFit } from "../../components/ui/useTitleFit";
 
 export interface LyricsCoverViewProps {
   connected: boolean;

@@ -1,3 +1,7 @@
+# 0.1.59
+
+- Artist names no longer cut off or split mid-word
+
 # 0.1.58
 
 - Quick search: typing also works without animations

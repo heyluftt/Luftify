@@ -50,6 +50,8 @@
   font-weight: var(--fw-semibold);
   letter-spacing: var(--tracking-title);
   line-height: 1.15;
+  padding-bottom: var(--title-drop);
+  margin-bottom: calc(0em - var(--title-drop));
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   margin-inline: calc(var(--title-bleed) * -1);

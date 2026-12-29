@@ -1,3 +1,7 @@
+# 0.1.59
+
+- Künstlernamen nicht mehr abgeschnitten oder mitten im Wort umgebrochen
+
 # 0.1.58
 
 - Schnellsuche: Tippen geht auch ohne Animationen

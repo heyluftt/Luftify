@@ -1,6 +1,7 @@
 import { Play } from "lucide-react";
 import type { ReactNode } from "react";
 import { AlbumArt } from "../AlbumArt";
+import { FitTitle } from "../ui/FitTitle";
 import { t } from "../../i18n";
 import { useCoverTint } from "../../features/theme/useCoverTint";
 import { EntityHeroWash } from "./EntityHeroWash";
@@ -46,7 +47,7 @@ export function DetailHero({
         </div>
         <div className="entity-hero-copy">
           <span className="entity-hero-kind">{kind}</span>
-          <h1 title={name}>{name}</h1>
+          <FitTitle name={name} />
           {subtitle && <p className="entity-hero-meta">{subtitle}</p>}
         </div>
       </section>

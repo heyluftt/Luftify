@@ -7,7 +7,7 @@ const MIN_SCALE = 0.55;
  * words ("Weltuntergangsstimmung") otherwise break mid-word. Sets
  * `--title-fit` on the element; CSS multiplies the font size with it.
  */
-export function useTitleFit(ref: RefObject<HTMLElement | null>, text: string) {
+export function useTitleFit(ref: RefObject<HTMLElement | null>, text: string, wholeText = false) {
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
@@ -20,10 +20,14 @@ export function useTitleFit(ref: RefObject<HTMLElement | null>, text: string) {
       const { paddingLeft, paddingRight } = getComputedStyle(element);
       const available = lastWidth - (parseFloat(paddingLeft) || 0) - (parseFloat(paddingRight) || 0);
       const widest = widestWordWidth(element, text);
-      const scale = widest > available && widest > 0
+      let scale = widest > available && widest > 0
         ? Math.max(MIN_SCALE, (available / widest) * 0.98)
         : 1;
       element.style.setProperty("--title-fit", scale.toFixed(3));
+      while (wholeText && scale > MIN_SCALE && cutOff(element)) {
+        scale = Math.max(MIN_SCALE, scale * 0.94);
+        element.style.setProperty("--title-fit", scale.toFixed(3));
+      }
     };
 
     fit();
@@ -32,7 +36,11 @@ export function useTitleFit(ref: RefObject<HTMLElement | null>, text: string) {
     const observer = new ResizeObserver(fit);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [ref, text]);
+  }, [ref, text, wholeText]);
+}
+
+function cutOff(element: HTMLElement): boolean {
+  return element.scrollHeight > element.clientHeight + parseFloat(getComputedStyle(element).fontSize) / 2;
 }
 
 function widestWordWidth(element: HTMLElement, text: string): number {

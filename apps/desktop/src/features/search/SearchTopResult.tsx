@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ListPlus, Play } from "lucide-react";
 import { AlbumArt } from "../../components/AlbumArt";
 import { HeroImage } from "../../components/entity/HeroImage";
+import { FitTitle } from "../../components/ui/FitTitle";
 import { t } from "../../i18n";
 import { useCoverTint } from "../theme/useCoverTint";
 import { useRoomSelectionIntent } from "../listen-together/roomSelectionIntent";
@@ -73,7 +74,7 @@ export function SearchTopCard({ name, detail, image, picture, hideCover = false,
         <div className="search-top-main">
           {!hideCover && <AlbumArt title={name} image={image} size="large" priority />}
           <div className="search-top-copy">
-            <strong title={name} data-long={name.length > 18 || undefined}>{name}</strong>
+            <FitTitle as="strong" name={name} longFrom={18} />
             <p>{detail}</p>
             {onPlay && (
               <button type="button" className="primary-button hero-play" disabled={disabled} aria-label={playLabel} onClick={onPlay}>

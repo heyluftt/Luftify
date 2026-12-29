@@ -10,7 +10,7 @@ import type {
 } from "../../types/tauri";
 import { LyricsArtworkAmbient } from "./LyricsArtworkAmbient";
 import { SongVideo, useSongVideoUrl } from "./SongVideo";
-import { useTitleFit } from "./useTitleFit";
+import { useTitleFit } from "../../components/ui/useTitleFit";
 
 interface LyricsNowPlayingCardProps {
   item: MediaItem | undefined;

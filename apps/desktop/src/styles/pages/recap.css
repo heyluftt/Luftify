@@ -96,7 +96,8 @@
 .recap-headline,
 .recap-intro-title {
   display: -webkit-box;
-  padding-bottom: .1em;
+  padding-bottom: var(--title-drop);
+  margin-bottom: calc(.1em - var(--title-drop));
   overflow: hidden;
   overflow-wrap: anywhere;
   font-family: var(--font-display);
