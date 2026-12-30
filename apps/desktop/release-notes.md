@@ -1,3 +1,8 @@
+# 0.1.60
+
+- Hintergrund bewegt sich auf dem zweiten Monitor weiter, auch beim Spielen
+- Neuer Schalter: Beim Spielen pausieren (Einstellungen, Bewegung)
+
 # 0.1.59
 
 - Künstlernamen nicht mehr abgeschnitten oder mitten im Wort umgebrochen

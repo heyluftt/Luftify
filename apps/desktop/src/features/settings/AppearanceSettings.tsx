@@ -76,13 +76,14 @@ function ModularMusicToggle() {
 const motionChoices: MotionChoice[] = ["system", "full", "subtle", "off"];
 
 function MotionSettings() {
-  const { choice, set } = useMotionChoice();
+  const { choice, set, quietGames, setQuietGames } = useMotionChoice();
   return (
     <SettingsGroup title={t("settings.motion.title")}>
       <div className="settings-list">
         <SelectRow icon={Zap} label={t("settings.motion.label")} value={choice} onChange={set}>
           {motionChoices.map((value) => <option key={value} value={value}>{t(`settings.motion.${value}`)}</option>)}
         </SelectRow>
+        <ToggleRow icon={Gamepad2} label={t("settings.motion.quietGames")} description={t("settings.motion.quietGamesHint")} checked={quietGames} onChange={setQuietGames} />
       </div>
     </SettingsGroup>
   );

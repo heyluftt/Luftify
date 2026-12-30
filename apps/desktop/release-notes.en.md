@@ -1,3 +1,8 @@
+# 0.1.60
+
+- Background keeps moving on the second monitor, also while gaming
+- New switch: Pause while gaming (Settings, Motion)
+
 # 0.1.59
 
 - Artist names no longer cut off or split mid-word

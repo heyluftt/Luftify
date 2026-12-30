@@ -1,17 +1,27 @@
 //! Notices a game (or anything else) filling a screen, so the page can rest.
 use std::time::Duration;
 
+use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
 const EVENT: &str = "window://fullscreen-app";
 const CHECK_EVERY: Duration = Duration::from_secs(2);
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FullscreenApp {
+    None,
+    /// on another screen, Luftify stays in view
+    Elsewhere,
+    Covering,
+}
+
 pub fn spawn(app: AppHandle) {
     std::thread::spawn(move || {
-        let mut last = false;
+        let mut last = FullscreenApp::None;
         loop {
             std::thread::sleep(CHECK_EVERY);
-            let now = fullscreen_app_active();
+            let now = fullscreen_app(&app);
             if now != last {
                 last = now;
                 if let Some(window) = app.get_webview_window("main") {
@@ -23,12 +33,25 @@ pub fn spawn(app: AppHandle) {
 }
 
 #[cfg(not(windows))]
-pub fn fullscreen_app_active() -> bool {
-    false
+pub fn fullscreen_app(_app: &AppHandle) -> FullscreenApp {
+    FullscreenApp::None
 }
 
 #[cfg(windows)]
-pub fn fullscreen_app_active() -> bool {
+pub fn fullscreen_app(app: &AppHandle) -> FullscreenApp {
+    use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONEAREST, MonitorFromWindow};
+    let Some(screen) = filled_screen() else {
+        return FullscreenApp::None;
+    };
+    let own = app
+        .get_webview_window("main")
+        .and_then(|window| window.hwnd().ok())
+        .map(|window| unsafe { MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST) });
+    if own == Some(screen) { FullscreenApp::Covering } else { FullscreenApp::Elsewhere }
+}
+
+#[cfg(windows)]
+fn filled_screen() -> Option<windows::Win32::Graphics::Gdi::HMONITOR> {
     use windows::Win32::Foundation::RECT;
     use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow};
     use windows::Win32::UI::WindowsAndMessaging::{
@@ -38,23 +61,25 @@ pub fn fullscreen_app_active() -> bool {
         let window = GetForegroundWindow();
         // maximised without a taskbar covers the screen too
         if window.is_invalid() || IsZoomed(window).as_bool() {
-            return false;
+            return None;
         }
         let mut process = 0;
         GetWindowThreadProcessId(window, Some(&mut process));
         if process == std::process::id() {
-            return false;
+            return None;
         }
         let mut name = [0u16; 64];
         let length = usize::try_from(GetClassNameW(window, &mut name)).unwrap_or(0);
         if is_shell(&String::from_utf16_lossy(&name[..length])) {
-            return false;
+            return None;
         }
         let mut rect = RECT::default();
         let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
-        GetWindowRect(window, &mut rect).is_ok()
-            && GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &mut info).as_bool()
-            && covers(rect, info.rcMonitor)
+        let screen = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
+        let filled = GetWindowRect(window, &mut rect).is_ok()
+            && GetMonitorInfoW(screen, &mut info).as_bool()
+            && covers(rect, info.rcMonitor);
+        filled.then_some(screen)
     }
 }
 

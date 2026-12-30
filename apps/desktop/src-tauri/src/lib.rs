@@ -281,7 +281,7 @@ pub fn run() {
             commands::session::previous_session,
             commands::session::dismiss_previous_session,
             commands::session::set_window_idle,
-            commands::session::fullscreen_app_active,
+            commands::session::fullscreen_app,
             commands::session::page_alive,
             commands::diagnostics::reveal_diagnostics_report,
             commands::covers::resolve_cover,

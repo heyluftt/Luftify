@@ -16,8 +16,8 @@ pub fn set_window_idle(window: tauri::WebviewWindow, idle: bool) {
 }
 
 #[tauri::command]
-pub fn fullscreen_app_active() -> bool {
-    crate::game_watch::fullscreen_app_active()
+pub fn fullscreen_app(app: tauri::AppHandle) -> crate::game_watch::FullscreenApp {
+    crate::game_watch::fullscreen_app(&app)
 }
 
 #[tauri::command]

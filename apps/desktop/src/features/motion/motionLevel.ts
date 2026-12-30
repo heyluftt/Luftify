@@ -4,7 +4,11 @@ import { create } from "zustand";
 export type MotionChoice = "system" | "full" | "subtle" | "off";
 export type MotionLevel = Exclude<MotionChoice, "system">;
 
+/** a game or video filling a screen, "covering" if its the one Luftify is on */
+export type FullscreenApp = "none" | "elsewhere" | "covering";
+
 const KEY = "luft.motion";
+const QUIET_KEY = "luft.motion.quietGames";
 const CHOICES: readonly MotionChoice[] = ["system", "full", "subtle", "off"];
 
 function stored(): MotionChoice {
@@ -13,6 +17,14 @@ function stored(): MotionChoice {
     return value && CHOICES.includes(value) ? value : "system";
   } catch {
     return "system";
+  }
+}
+
+function storedQuiet(): boolean {
+  try {
+    return localStorage.getItem(QUIET_KEY) === "1";
+  } catch {
+    return false;
   }
 }
 
@@ -28,9 +40,23 @@ function apply(choice: MotionChoice, resting = false) {
   else root.dataset.motion = choice;
 }
 
+interface MotionStore {
+  choice: MotionChoice;
+  quietGames: boolean;
+  game: FullscreenApp;
+  resting: boolean;
+  set: (choice: MotionChoice) => void;
+  setQuietGames: (quiet: boolean) => void;
+  setGame: (game: FullscreenApp) => void;
+}
+
+const rests = (game: FullscreenApp, quiet: boolean) => game === "covering" || (quiet && game === "elsewhere");
+
 /** How much the app moves. A per-device convenience, stored locally. */
-export const useMotionChoice = create<{ choice: MotionChoice; resting: boolean; set: (choice: MotionChoice) => void; rest: (resting: boolean) => void }>((set, get) => ({
+export const useMotionChoice = create<MotionStore>((set, get) => ({
   choice: stored(),
+  quietGames: storedQuiet(),
+  game: "none",
   /** a game fills a screen, see gameRest.ts */
   resting: false,
   set: (choice) => {
@@ -38,10 +64,17 @@ export const useMotionChoice = create<{ choice: MotionChoice; resting: boolean; 
     apply(choice, get().resting);
     set({ choice });
   },
-  rest: (resting) => {
-    if (resting === get().resting) return;
+  setQuietGames: (quietGames) => {
+    try { localStorage.setItem(QUIET_KEY, quietGames ? "1" : "0"); } catch { /* stays for this session */ }
+    const resting = rests(get().game, quietGames);
     apply(get().choice, resting);
-    set({ resting });
+    set({ quietGames, resting });
+  },
+  setGame: (game) => {
+    if (game === get().game) return;
+    const resting = rests(game, get().quietGames);
+    apply(get().choice, resting);
+    set({ game, resting });
   },
 }));
 
