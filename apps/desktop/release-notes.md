@@ -1,3 +1,8 @@
+# 0.1.61
+
+- Neues Logo im Theme Glas
+- Logo beim Start nicht mehr abgeschnitten
+
 # 0.1.60
 
 - Hintergrund bewegt sich auf dem zweiten Monitor weiter, auch beim Spielen

@@ -12,16 +12,6 @@ export function OrganicMarks({ paint }: { paint: BrandPaint }) {
       </g>
       <g className="brand-redline-ember brand-motion"><circle cx="39" cy="19" r="1" fill="var(--brand-secondary)" /></g>
     </g>
-    <g className="brand-mark-variant brand-mark-glass">
-      <circle cx="32" cy="32" r="17" fill={paint("orb")} stroke={paint("rim")} strokeWidth=".8" />
-      <path d="M21 27a12 12 0 0 1 14-8" className="brand-orbit-glint" />
-      <path d="M8 21 27 30" stroke="var(--brand-light)" strokeWidth="1" strokeLinecap="round" opacity=".85" />
-      <g className="brand-glass-fan brand-motion">
-        <path d="M37 32 57 34" stroke="var(--brand-secondary)" strokeWidth="1.3" strokeLinecap="round" />
-        <path d="M37 34 56 40" stroke="var(--accent)" strokeWidth="1.3" strokeLinecap="round" opacity=".85" />
-        <path d="M36 36 53 46" stroke="var(--brand-light)" strokeWidth="1.3" strokeLinecap="round" opacity=".6" />
-      </g>
-    </g>
     <g className="brand-mark-variant brand-mark-rose">
       <OrbitTrack d={ROUND_TRACK} paint={paint} small phase={.35} />
       <g className="brand-rose-bloom brand-motion">

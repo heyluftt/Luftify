@@ -126,7 +126,7 @@ export const fxAvailable = () => context() !== null;
 
 let probe: CanvasRenderingContext2D | null = null;
 const colors = new Map<string, [number, number, number]>();
-export function readColor(css: string): [number, number, number] {
+function readColor(css: string): [number, number, number] {
   const known = colors.get(css);
   if (known) return known;
   probe ??= Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });

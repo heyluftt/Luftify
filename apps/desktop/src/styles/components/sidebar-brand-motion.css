@@ -15,7 +15,7 @@
 .brand-calamus-nib { animation: brand-nib-poise calc(9s * var(--motion-scale, 1)) ease-in-out infinite; }
 .brand-redline-flame { transform-origin: 32px 47px; animation: brand-flame-live calc(4s * var(--motion-scale, 1)) ease-in-out infinite; }
 .brand-redline-ember { animation: brand-ember-rise calc(4s * var(--motion-scale, 1)) ease-out infinite; }
-.brand-glass-fan { animation: brand-glass-fan calc(7s * var(--motion-scale, 1)) ease-in-out infinite alternate; }
+.brand-glass-pane { transform: rotate(-8deg); transform-origin: 35.5px 36px; animation: brand-pane-sway calc(9s * var(--motion-scale, 1)) ease-in-out infinite; }
 .brand-rose-bloom { animation: brand-rose-open calc(10s * var(--motion-scale, 1)) ease-in-out infinite; }
 
 @keyframes brand-track-travel { from { offset-distance: 0%; } to { offset-distance: 100%; } }
@@ -37,4 +37,4 @@
   .sidebar-brand-orbit * { animation: none !important; }
   .brand-track-trail, .brand-redline-ember { display: none; }
 }
-@keyframes brand-glass-fan { from { opacity: .55; } to { opacity: 1; } }
+@keyframes brand-pane-sway { 0%, 100% { transform: rotate(-11deg) translate(-.6px, .6px); } 50% { transform: rotate(-4deg) translate(.8px, -.8px); } }

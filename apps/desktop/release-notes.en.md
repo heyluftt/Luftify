@@ -1,3 +1,8 @@
+# 0.1.61
+
+- New logo in the Glass theme
+- Logo no longer cut off on startup
+
 # 0.1.60
 
 - Background keeps moving on the second monitor, also while gaming
