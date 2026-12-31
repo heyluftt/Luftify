@@ -1,38 +1,83 @@
-/* Abzeichen-Tab im Editor (BadgeInventory.tsx) */
-.badge-inventory { display: grid; gap: var(--sp-5); }
-.badge-inventory > section { display: grid; gap: var(--sp-2); }
-.badge-inventory h4 { display: flex; align-items: baseline; gap: var(--sp-2); color: var(--text-2); font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
-.badge-inventory h4 > small { color: var(--text-3); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; }
-.badge-inventory h4 > .text-button { margin-left: auto; }
+.badge-inventory { --pin-light: var(--profile-accent, var(--accent)); display: grid; gap: var(--sp-5); container: badges / inline-size; }
 
-.badge-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
-.badge-slots > li {
-  position: relative; display: grid; min-height: 72px; place-items: center; padding: var(--sp-2);
-  border-radius: var(--r-md); background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--line);
-  animation: own-profile-emojis-in var(--duration-fast) ease-out;
-}
-.badge-slots > li[data-empty] { background: transparent; box-shadow: none; outline: 1px dashed var(--line-strong); outline-offset: -1px; color: var(--text-3); font-size: var(--fs-2xs); animation: none; }
-.badge-slots > li > .role-badge { transition: transform var(--duration-fast) var(--ease-out); }
-.badge-slots > li:is(:hover, :focus-within) > .role-badge { transform: translateY(-9px); }
-.badge-slot-tools { position: absolute; inset: auto 0 var(--sp-1); display: flex; justify-content: center; gap: var(--sp-1); opacity: 0; transition: opacity var(--duration-fast) ease; }
-.badge-slots > li:is(:hover, :focus-within) > .badge-slot-tools { opacity: 1; }
-.badge-slot-tools > button { display: grid; width: 22px; height: 22px; place-items: center; border-radius: var(--r-full); color: var(--text-2); }
-.badge-slot-tools > button:hover:not(:disabled) { background: var(--fill-3); color: var(--text); }
-.badge-slot-tools > button:disabled { opacity: .3; }
+.badge-top { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--sp-6); }
+.badge-top > section { display: grid; grid-template-rows: auto 1fr; gap: var(--sp-2); min-width: 0; }
+.badge-top header { display: flex; align-items: center; gap: var(--sp-3); min-height: 24px; color: var(--text-2); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.badge-top h3 { color: var(--text); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.badge-list h3 { color: var(--text-2); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+.badge-top header > .text-button { min-height: 0; margin-left: auto; }
+.badge-shelf p[data-refused] { color: light-dark(color-mix(in srgb, var(--warning) 55%, var(--text)), var(--warning)); }
+.badge-shelf p > span { display: inline-block; }
+.badge-shelf p[data-refused] > span { animation: badge-refuse calc(360ms * var(--motion-scale)) ease; }
+@keyframes badge-refuse { 25% { transform: translateX(-5px); } 55% { transform: translateX(4px); } 80% { transform: translateX(-2px); } }
 
-.badge-collection { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
-.badge-collection > li > button {
-  display: inline-flex; align-items: center; gap: var(--sp-1); padding: 4px; border-radius: var(--r-full);
-  color: var(--text-2); transition: background var(--duration-fast) ease, transform var(--duration-fast) var(--ease-spring);
+/* ---------- Ablage, ziehen zum sortieren ---------- */
+.badge-shown {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  min-height: 96px;
+  margin: 0;
+  padding: var(--sp-3) var(--sp-5);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(ellipse 70% 110% at 50% -20%, light-dark(rgb(255 255 255 / 85%), color-mix(in srgb, var(--text) 16%, transparent)), transparent),
+    light-dark(color-mix(in srgb, var(--text) 6%, var(--canvas)), color-mix(in srgb, #000 20%, var(--canvas)));
+  box-shadow: inset 0 1px 0 light-dark(rgb(255 255 255 / 70%), rgb(0 0 0 / 50%)), inset 0 10px 26px -12px light-dark(rgb(20 24 40 / 16%), rgb(0 0 0 / 70%)), inset 0 0 0 1px var(--line);
+  list-style: none;
 }
-.badge-collection > li > button:hover:not(:disabled) { background: var(--fill-2); transform: translateY(-1px); }
-.badge-collection > li > button[aria-pressed="true"] { padding-right: var(--sp-2); background: var(--fill-2); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text); }
-.badge-collection > li > button[aria-pressed="false"] .role-badge { filter: saturate(.5); opacity: .7; }
-.badge-collection > li > button:disabled { cursor: default; }
-.badge-collection > li > button[aria-pressed="false"]:disabled .role-badge { opacity: .4; }
-.badge-collection[data-locked] > li { display: inline-flex; align-items: center; gap: var(--sp-2); padding: 4px var(--sp-2) 4px 4px; border-radius: var(--r-full); outline: 1px dashed var(--line); outline-offset: -1px; }
-.badge-collection[data-locked] .role-badge { filter: grayscale(1); opacity: .5; }
-.badge-collection[data-locked] small { color: var(--text-3); font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; }
-.badge-inventory-empty, .badge-inventory-hint { color: var(--text-3); font-size: var(--fs-xs); }
-@media (max-width: 1000px) { .badge-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (prefers-reduced-motion: reduce) { .badge-slots > li > .role-badge, .badge-collection > li > button { transition: none; } }
+.badge-shown > .badge-free { width: 44px; height: 44px; margin: 0 10px; border-radius: 50%; background: light-dark(rgb(20 24 40 / 5%), rgb(0 0 0 / 22%)); box-shadow: inset 0 2px 5px light-dark(rgb(20 24 40 / 20%), rgb(0 0 0 / 70%)), 0 1px 0 light-dark(rgb(255 255 255 / 80%), rgb(255 255 255 / 8%)); }
+.badge-shown > li { position: relative; display: flex; animation: badge-in calc(260ms * var(--motion-scale)) var(--ease-out) backwards; }
+@keyframes badge-in { from { opacity: 0; scale: .8; } }
+.badge-shown .pin[data-size] { --pin: 64px; }
+.badge-shown [data-grip] { display: grid; min-height: 64px; place-items: center; padding: 0 var(--sp-1); border-radius: var(--r-sm); cursor: grab; touch-action: none; outline: none; }
+.badge-shown [data-grip]:focus-visible { box-shadow: var(--focus-ring); }
+.badge-shown [data-grip] > * { cursor: inherit; }
+.badge-shown > li[data-dragging] { z-index: 2; }
+.badge-shown > li[data-dragging] [data-grip] { cursor: grabbing; }
+.badge-shown > li[data-dragging] [data-grip] > * { filter: drop-shadow(0 8px 10px rgb(0 0 0 / 45%)); scale: 1.08; }
+.badge-shown [data-grip] > * { transition: scale var(--duration-normal) var(--ease-spring); }
+.badge-shown > li[data-dropping] { transition: translate calc(220ms * var(--motion-scale)) var(--ease-out); }
+.badge-drop { position: absolute; top: 0; right: -3px; display: grid; width: 18px; height: 18px; place-items: center; border-radius: 50%; background: var(--text); color: var(--canvas); opacity: 0; scale: .6; transition: opacity var(--duration-fast) ease, scale var(--duration-fast) var(--ease-spring); }
+.badge-shown > li:is(:hover, :has(:focus-visible)):not([data-dragging]) > .badge-drop { opacity: 1; scale: 1; }
+.badge-shown:has([data-dragging]) .badge-drop { visibility: hidden; }
+
+/* ---------- Zeile wie in der freundesliste ---------- */
+.badge-row { position: relative; isolation: isolate; display: flex; align-items: center; align-self: center; gap: var(--sp-3); min-width: 0; height: 58px; padding: 0 var(--sp-4); overflow: hidden; border-radius: var(--r-lg); background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
+.badge-row-back { position: absolute; z-index: -1; inset: 0 auto 0 0; width: 70%; opacity: .45; mask: linear-gradient(90deg, #000, transparent); }
+.badge-row > .profile-name { flex: 0 1 auto; min-width: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); white-space: nowrap; }
+.badge-row > .profile-name:not([data-effect]) { overflow: hidden; text-overflow: ellipsis; }
+.badge-row > .role-badges { flex: none; flex-wrap: nowrap; }
+
+/* ---------- Sammlung ---------- */
+.badge-pills { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.badge-pills button { position: relative; display: block; border-radius: var(--r-full); outline: none; transition: transform var(--duration-fast) var(--ease-interactive); }
+.badge-pills button:active:not(:disabled) { transform: scale(.96); }
+.badge-pills .role-badge { cursor: pointer; }
+.badge-pills button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--profile-accent, var(--accent)); }
+.badge-check { position: absolute; z-index: 1; display: grid; width: 18px; height: 18px; place-items: center; border: 2px solid var(--raised); border-radius: 50%; background: var(--profile-accent, var(--accent)); color: var(--profile-on-accent, var(--on-accent)); opacity: 0; scale: .4; transition: opacity var(--duration-fast) ease, scale var(--duration-normal) var(--ease-spring); }
+.badge-pills .badge-check { top: -8px; right: -5px; }
+[aria-pressed="true"] > .badge-check { opacity: 1; scale: 1; }
+
+.badge-pins { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.badge-pin { position: relative; display: grid; width: 100%; height: 100%; align-content: start; justify-items: center; gap: var(--sp-1); padding: var(--sp-2) 2px; border-radius: var(--r-md); color: var(--text-2); font-size: var(--fs-xs); font-weight: var(--fw-medium); line-height: 1.25; text-align: center; outline: none; transition: background var(--duration-normal) ease, color var(--duration-normal) ease; }
+.badge-pin > .pin { transition: scale var(--duration-slow) var(--ease-spring); }
+button.badge-pin:hover:not(:disabled) > .pin { scale: 1.06; }
+button.badge-pin:active:not(:disabled) > .pin { scale: .96; }
+.badge-pin[aria-pressed="true"] { background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--profile-accent, var(--accent)) 30%, transparent), color-mix(in srgb, var(--profile-accent, var(--accent)) 12%, transparent)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--profile-accent, var(--accent)) 75%, transparent); color: var(--text); }
+.badge-pin > .badge-check { top: 5px; right: 5px; border: 0; }
+.badge-pin[data-locked] { color: var(--text-3); font-variant-numeric: tabular-nums; }
+:is(.badge-pin, .badge-pills button):focus-visible { box-shadow: var(--focus-ring); }
+
+@container badges (max-width: 860px) {
+  .badge-pins { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@container badges (max-width: 720px) {
+  .badge-top { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
+}
+@container badges (max-width: 520px) {
+  .badge-shown { padding-inline: var(--sp-3); }
+  .badge-shown > .badge-free { width: 36px; height: 36px; margin: 0; }
+}

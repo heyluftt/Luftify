@@ -7,6 +7,7 @@ import { friendsApi } from "../friends/friendsApi";
 import type { FriendsStatus, SharedPlaylist } from "../friends/friendsTypes";
 import { RoleAvatar } from "../friends/RoleBadge";
 import { FRIENDS_QUERY_KEY, friendsErrorText, useFriends } from "../friends/useFriends";
+import { useExit } from "../../components/ui/usePresence";
 import { PlaylistDialog } from "./PlaylistDialog";
 
 /**
@@ -19,6 +20,7 @@ export function PlaylistShareDialog({ playlist, own, collaborative, onClose }: {
   collaborative: boolean;
   onClose: () => void;
 }) {
+  const { closing, close } = useExit(onClose);
   const client = useQueryClient();
   const friends = useFriends();
   const snapshot = friends.data?.snapshot;
@@ -47,12 +49,12 @@ export function PlaylistShareDialog({ playlist, own, collaborative, onClose }: {
   const people = snapshot?.friends ?? [];
   const sentTo = people.find((friend) => chosen.has(friend.profile.id))?.profile.displayName ?? "";
 
-  return <PlaylistDialog id="playlist-share-title" title={t("playlists.shareTitle", { name: playlist.name })} onClose={onClose}>
+  return <PlaylistDialog id="playlist-share-title" title={t("playlists.shareTitle", { name: playlist.name })} closing={closing} onClose={close}>
     {send.isSuccess
       ? <div className="playlist-dialog-done" role="status">
         <span aria-hidden="true"><Check size={22} /></span>
         <strong>{chosen.size === 1 ? t("playlists.shareSentOne", { name: sentTo }) : t("playlists.shareSent", { n: chosen.size })}</strong>
-        <button type="button" className="secondary-button" onClick={onClose}>{t("playlists.close")}</button>
+        <button type="button" className="secondary-button" onClick={close}>{t("playlists.close")}</button>
       </div>
       : <>
         {!snapshot ? <p>{t("playlists.friendsOff")}</p>
@@ -71,7 +73,7 @@ export function PlaylistShareDialog({ playlist, own, collaborative, onClose }: {
         </label>}
         {send.isError && <small className="friends-inline-error" role="alert">{friendsErrorText(send.error) ?? t("playlists.failed")}</small>}
         <div className="playlist-dialog-actions">
-          <button type="button" className="secondary-button" disabled={send.isPending} onClick={onClose}>{t("playlists.cancel")}</button>
+          <button type="button" className="secondary-button" disabled={send.isPending} onClick={close}>{t("playlists.cancel")}</button>
           <button type="button" className="primary-button" disabled={send.isPending || chosen.size === 0} onClick={() => send.mutate()}>
             {t("playlists.shareSend")}
           </button>

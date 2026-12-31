@@ -7,6 +7,7 @@ import { useTrackContextMenu } from "../../components/track-actions/useTrackCont
 import { nextRepeatMode } from "../../stores/playerStore";
 import { useUiStore } from "../../stores/uiStore";
 import { usePlayback } from "./usePlayback";
+import { usePresence } from "../../components/ui/usePresence";
 import { AudioQuickSettings } from "../audio-control/AudioQuickSettings";
 import { useAudioControlSettings } from "../audio-control/audioControl";
 import { VolumeSlider } from "../audio-control/VolumeSlider";
@@ -27,7 +28,6 @@ import { useRoomTransport } from "../listen-together/roomTransport";
 import { RoomChip } from "../listen-together/RoomChip";
 import { useRoomSelectionIntent } from "../listen-together/roomSelectionIntent";
 import { setRoomShuffle, useRoomShuffle } from "../listen-together/roomShuffle";
-import { useCoverLanding } from "../motion/useCoverLanding";
 
 export function PlayerBar() {
   const navigate = useNavigate();
@@ -44,6 +44,7 @@ export function PlayerBar() {
   const roomLockedTitle = t("listen.controlLocked");
   const settings = useAudioControlSettings();
   const [audioOpen, setAudioOpen] = useState(false);
+  const audio = usePresence(audioOpen);
   const [progressHover, setProgressHover] = useState(false);
   const audioPopover = useRef<HTMLDivElement>(null);
   const recentOpen = useUiStore((store) => store.recentOpen);
@@ -98,8 +99,6 @@ export function PlayerBar() {
   // Remounts cover, title and artists per song so they animate in; each
   // sibling needs its own key, or React keeps stale copies around.
   const songKey = item?.uri ?? "empty";
-  const coverRef = useRef<HTMLButtonElement>(null);
-  useCoverLanding(coverRef, songKey);
   useEffect(() => {
     if (!import.meta.env.DEV || import.meta.env.MODE === "test") return;
     console.debug("[Luftify]", {
@@ -175,7 +174,6 @@ export function PlayerBar() {
       >
         <button
           key={`cover:${songKey}`}
-          ref={coverRef}
           type="button"
           className="player-cover-link"
           aria-label={t("player.coverLyrics")}
@@ -320,8 +318,9 @@ export function PlayerBar() {
           >
             <AudioLines size={18} />
           </button>
-          {audioOpen && (
+          {audio.mounted && (
             <AudioQuickSettings
+              closing={audio.closing}
               connected={connected}
               muted={playback.isMuted}
               onClose={() => setAudioOpen(false)}

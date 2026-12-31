@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { t } from "../../i18n";
+import { useExit } from "../../components/ui/usePresence";
 import { PlaylistDialog } from "./PlaylistDialog";
 
 const MAX_NAME = 100;
@@ -10,9 +11,10 @@ export function PlaylistNameDialog({ initialName = "", creating, pending, failed
   creating: boolean;
   pending: boolean;
   failed: boolean;
-  onSubmit: (name: string, collaborative: boolean) => void;
+  onSubmit: (name: string, collaborative: boolean, done: () => void) => void;
   onClose: () => void;
 }) {
+  const { closing, close } = useExit(onClose);
   const [name, setName] = useState(initialName);
   const [collaborative, setCollaborative] = useState(false);
   const field = useRef<HTMLInputElement>(null);
@@ -22,8 +24,8 @@ export function PlaylistNameDialog({ initialName = "", creating, pending, failed
     return () => window.clearTimeout(timer);
   }, []);
   const trimmed = name.trim();
-  return <PlaylistDialog id="playlist-name-title" title={t(creating ? "playlists.new" : "playlists.renameTitle")} onClose={onClose}>
-    <form onSubmit={(event) => { event.preventDefault(); if (trimmed && !pending) onSubmit(trimmed, collaborative); }}>
+  return <PlaylistDialog id="playlist-name-title" title={t(creating ? "playlists.new" : "playlists.renameTitle")} closing={closing} onClose={close}>
+    <form onSubmit={(event) => { event.preventDefault(); if (trimmed && !pending) onSubmit(trimmed, collaborative, close); }}>
       <label htmlFor="playlist-name">{t("playlists.name")}</label>
       <input ref={field} id="playlist-name" type="text" value={name} maxLength={MAX_NAME} autoComplete="off"
         placeholder={t("playlists.namePlaceholder")} disabled={pending} onChange={(event) => setName(event.currentTarget.value)} />
@@ -34,7 +36,7 @@ export function PlaylistNameDialog({ initialName = "", creating, pending, failed
       </label>}
       {failed && <small className="friends-inline-error" role="alert">{t("playlists.failed")}</small>}
       <div className="playlist-dialog-actions">
-        <button type="button" className="secondary-button" disabled={pending} onClick={onClose}>{t("playlists.cancel")}</button>
+        <button type="button" className="secondary-button" disabled={pending} onClick={close}>{t("playlists.cancel")}</button>
         <button type="submit" className="primary-button" disabled={pending || !trimmed || (!creating && trimmed === initialName.trim())}>
           {t(creating ? "playlists.create" : "playlists.save")}
         </button>

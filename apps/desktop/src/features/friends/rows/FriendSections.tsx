@@ -13,16 +13,17 @@ import { useRowDrag } from "./useRowDrag";
 const TITLES: Record<FriendSection, MessageKey> = { pinned: "friendsPage.pinned", listening: "friends.listening", online: "friends.online", offline: "friendsPage.offline" };
 const FEW = 4;
 
-export function FriendSections({ snapshot, controls, offline, search, error, reveal, onAdd, onManage, onProfile }: {
+export function FriendSections({ snapshot, controls, offline, search, failed, reveal, onAdd, onManage, onProfile, onOpened }: {
   snapshot: SocialSnapshot;
   controls: FriendsControls;
   offline: boolean;
   search: string;
-  error: string | undefined;
+  failed: { id: string | undefined; text: string | undefined } | undefined;
   reveal: { id: string } | null;
   onAdd: () => void;
   onManage: (profileId: string) => void;
   onProfile: (profileId: string) => void;
+  onOpened: () => void;
 }) {
   const { friends } = snapshot;
   const prefs = useFriendOrder();
@@ -44,6 +45,7 @@ export function FriendSections({ snapshot, controls, offline, search, error, rev
   const drag = useRowDrag(root, { enabled: sortable, onStart: () => setOpen(null), onMove: move });
 
   const show = (id: string) => {
+    onOpened();
     setOpen(id);
     window.setTimeout(() => root.current?.querySelector(`[data-flip="${CSS.escape(id)}"]`)
       ?.scrollIntoView({ block: "nearest", behavior: motionLevel() === "full" ? "smooth" : "auto" }), 420);
@@ -93,7 +95,7 @@ export function FriendSections({ snapshot, controls, offline, search, error, rev
     {rows.map((row) => "friend" in row ? <FriendRow key={row.friend.profile.id} friend={row.friend} me={snapshot.me} group={groupOf(row.friend, offline)} section={row.key} index={index++}
       open={open === row.friend.profile.id} compact={compact && row.key === "offline"} controls={controls} offline={offline}
       dragging={drag.dragging === row.friend.profile.id} sortable={sortable && groups[row.key].length > 1} onPin={() => togglePin(row.friend.profile.id)}
-      error={open === row.friend.profile.id ? error : undefined}
+      error={failed?.id === row.friend.profile.id ? failed.text : undefined}
       onToggle={() => open === row.friend.profile.id ? setOpen(null) : show(row.friend.profile.id)} onManage={() => onManage(row.friend.profile.id)} onProfile={() => onProfile(row.friend.profile.id)} /> : row)}
     {few && !search.trim() && <button type="button" className="friend-add-row" onClick={onAdd}>
       <UserRoundPlus size={18} aria-hidden="true" />{t("friendsPage.add")}

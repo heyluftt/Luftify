@@ -1,7 +1,8 @@
 import { AudioLines, ChevronDown, EyeOff, GripVertical, MessageCircle, Pin, PinOff } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useId, useState, type AnimationEvent, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { AlbumArt } from "../../../components/AlbumArt";
+import { SoftCover } from "../../../components/SoftCover";
 import { t } from "../../../i18n";
 import { accentColor, profileLook } from "../appearance";
 import { ProfileName } from "../profile/ProfileName";
@@ -14,12 +15,14 @@ import { ProfileBanner } from "../ProfileBanner";
 import { RoleAvatar, RoleBadges } from "../RoleBadge";
 import { mainRole } from "../roles";
 import { useFriends } from "../useFriends";
-import { glideCover } from "./coverGlide";
 import { FriendDetail } from "./FriendDetail";
 import type { FriendGroup, FriendSection } from "./friendGroups";
 import { LiveProgress } from "./LiveProgress";
-import { useOwnPresence } from "./ownPresence";
+import { useShownFriend } from "./ownPresence";
 import { trackArtists, trackTitle } from "./NowCard";
+
+// umsortiert startet der browser animationen neu
+const settle = (event: AnimationEvent<HTMLElement>) => { if (event.target === event.currentTarget) event.currentTarget.removeAttribute("data-enter"); };
 
 export function FriendRow({ friend: given, me, group, section, index, open, compact, controls, offline, error, dragging, sortable, onToggle, onManage, onPin, onProfile }: {
   friend: FriendEntry;
@@ -40,26 +43,11 @@ export function FriendRow({ friend: given, me, group, section, index, open, comp
   onProfile: () => void;
 }) {
   const along = alongRelation(useFriends().data, given.profile.id);
-  // wer bei mir mithört, zeigt meinen song: seine eigene meldung kommt später an
-  const mine = useOwnPresence(along === "listener" && !offline);
-  const friend = mine ? { ...given, presence: mine } : given;
+  const friend = useShownFriend(given, offline);
   const { profile, presence } = friend;
   const look = profileLook(profile);
   const [hovered, setHovered] = useState(false);
   const panel = useId();
-  const row = useRef<HTMLElement>(null);
-  const takeoff = useRef<{ art: HTMLElement; rect: DOMRect } | null>(null);
-  useLayoutEffect(() => {
-    const from = takeoff.current;
-    takeoff.current = null;
-    const target = open && from ? row.current?.querySelector<HTMLElement>(".now-card-art") : null;
-    if (from && target) glideCover(from.art, from.rect, target);
-  }, [open]);
-  const toggle = () => {
-    const art = open ? null : row.current?.querySelector<HTMLElement>(".friend-mid-art");
-    takeoff.current = art?.offsetWidth ? { art, rect: art.getBoundingClientRect() } : null;
-    onToggle();
-  };
   const small = compact && !open;
   const track = offline ? null : presence.track;
   const last = offline ? undefined : friend.recent?.[0]?.track;
@@ -70,15 +58,15 @@ export function FriendRow({ friend: given, me, group, section, index, open, comp
 
   const tint = look.banner ? undefined : (track ?? last)?.coverUri;
 
-  return <article ref={row} className="friend-row" data-flip={profile.id} data-group={group} data-section={section} data-open={open || undefined} data-compact={small || undefined}
+  return <article className="friend-row" data-enter="" onAnimationEnd={settle} data-flip={profile.id} data-group={group} data-section={section} data-open={open || undefined} data-compact={small || undefined}
     data-dragging={dragging ? "" : undefined}
     data-role={mainRole(profile.roles)} data-accent={look.accent}
     style={{ "--n": Math.min(index, 14), ...accentColor(look.color) } as CSSProperties}
     onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
     {look.banner ? <ProfileBanner profile={profile} className="friend-row-banner" effects={open || (hovered && Boolean(look.bannerMedia))} />
-      : <span className="friend-row-banner" data-tint="" aria-hidden="true">{tint && <AlbumArt key={tint} title="" image={tint} size="tiny" />}</span>}
+      : <span className="friend-row-banner" data-tint="" aria-hidden="true">{tint && <SoftCover key={tint} image={tint} />}</span>}
     <div className="friend-row-head">
-      <button type="button" className="friend-row-toggle" aria-expanded={open} aria-controls={panel} onClick={toggle}>
+      <button type="button" className="friend-row-toggle" aria-expanded={open} aria-controls={panel} onClick={onToggle}>
         <span className="friend-who">
           <span className="friends-avatar-presence" data-activity={activityOf(friend, offline)}>
             <RoleAvatar name={profile.displayName} uri={profile.avatarUri} roles={profile.roles} size={small ? "sm" : "md"}
@@ -96,7 +84,7 @@ export function FriendRow({ friend: given, me, group, section, index, open, comp
           </span>
         </span>
         {track ? <span className="friend-mid">
-          <span className="friend-mid-art" key={track.uri} data-playing={presence.isPlaying || undefined}>
+          <span className="friend-mid-art" key={track.uri} data-enter="" onAnimationEnd={settle} data-playing={presence.isPlaying || undefined}>
             <AlbumArt title="" image={track.coverUri} size="small" />
             {presence.isPlaying && <span className="friends-now-playing" aria-hidden="true"><i /><i /><i /></span>}
           </span>

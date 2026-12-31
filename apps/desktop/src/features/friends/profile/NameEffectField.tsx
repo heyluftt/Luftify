@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { t } from "../../../i18n";
 import { NAME_EFFECT_REWARDS, achievementName } from "../achievements/achievements";
 import { PROFILE_NAME_EFFECTS, accentColor, nameEffectLabel, profileLook } from "../appearance";
@@ -5,7 +6,7 @@ import type { ProfileStyle, SocialProfile } from "../friendsTypes";
 import { LookChoice, navigateChoices } from "./LookChoice";
 import { ProfileName } from "./ProfileName";
 
-export function NameEffectField({ profile, style, disabled, onPick }: {
+export const NameEffectField = memo(function NameEffectField({ profile, style, disabled, onPick }: {
   profile: SocialProfile;
   style: ProfileStyle;
   disabled: boolean;
@@ -24,4 +25,4 @@ export function NameEffectField({ profile, style, disabled, onPick }: {
       </LookChoice>;
     })}
   </div>;
-}
+});

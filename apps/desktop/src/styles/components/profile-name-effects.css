@@ -1,6 +1,7 @@
 /* gezeichnet in features/fx/names, der echte text liegt durchsichtig darunter */
 .profile-name[data-effect] { position: relative; display: inline-block; max-width: 100%; vertical-align: bottom; }
-.profile-name[data-drawn] { color: transparent; }
+.profile-name:has(> canvas[data-ready]) { color: transparent; }
+.friend-who-name > .profile-name[data-effect] { min-width: 0; }
 .profile-name > canvas { position: absolute; max-width: none; pointer-events: none; }
 /* platz für schein und flammen, auch wo der name gekürzt wird */
 .profile-name[data-effect], :is(h2, strong):has(> .profile-name[data-effect]) { overflow: clip; overflow-clip-margin: 1.5em; }

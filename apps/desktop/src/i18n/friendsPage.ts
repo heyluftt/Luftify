@@ -39,13 +39,8 @@ export const friendsPageDe = {
   "friendsPage.minutes": "{n} Min.",
   "friendsPage.noRecent": "Noch keine Songs.",
   "friendsPage.onProfile": "Auf deinem Profil",
-  "friendsPage.collection": "Sammlung",
-  "friendsPage.toEarn": "Noch offen",
-  "friendsPage.slotEmpty": "Frei",
-  "friendsPage.badgeBack": "{name} nach hinten",
-  "friendsPage.badgeHint": "Antippen zum Zeigen oder Verstecken. Die ersten zwei stehen auch in der Freundesliste.",
   "friendsPage.presets": "Vorlagen",
-  "friendsPage.trophyRow": "Erfolge als Reihe im Profil",
+  "friendsPage.trophyRow": "Erfolge im Profil zeigen",
 };
 
 export const friendsPageEn: Record<keyof typeof friendsPageDe, string> = {
@@ -89,11 +84,6 @@ export const friendsPageEn: Record<keyof typeof friendsPageDe, string> = {
   "friendsPage.minutes": "{n} min",
   "friendsPage.noRecent": "No songs yet.",
   "friendsPage.onProfile": "On your profile",
-  "friendsPage.collection": "Collection",
-  "friendsPage.toEarn": "Still to earn",
-  "friendsPage.slotEmpty": "Empty",
-  "friendsPage.badgeBack": "Move {name} back",
-  "friendsPage.badgeHint": "Tap to show or hide. The first two also appear in the friends list.",
   "friendsPage.presets": "Presets",
-  "friendsPage.trophyRow": "Achievements as a row in the profile",
+  "friendsPage.trophyRow": "Show achievements in the profile",
 };

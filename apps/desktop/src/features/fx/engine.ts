@@ -25,7 +25,11 @@ export interface FxScene {
   sim?: () => FxSim;
   // weiche, teure szenen: weniger pixel, weniger bilder
   maxScale?: number;
+  /** Finer than the screen, for small sharp shapes. */
+  minScale?: number;
   fps?: number;
+  /** Steps played before the first picture. */
+  warm?: number;
 }
 
 export interface FxOptions {
@@ -51,6 +55,9 @@ interface Instance extends FxOptions {
   width: number; height: number; scale: number;
   color: [number, number, number];
   visible: boolean;
+  /** Lies in the app itself, not in a dialog. */
+  behind: boolean;
+  movedAt: number;
   tinted: string | undefined;
   drawnAt: number; time: number; frames: number;
   image: TexImageSource | null;
@@ -63,6 +70,7 @@ const BUILDS_AT_ONCE = 4;
 const UNIFORMS = ["uRes", "uExtent", "uT", "uPx", "uDark", "uSeed", "uAcc", "uParams", "uMouse", "uData", "uTex"];
 
 const instances = new Set<Instance>();
+const warming = new Set<string>();
 const SHEET = 1024;
 let sheet: OffscreenCanvas | undefined;
 let gl: WebGL2RenderingContext | null | undefined;
@@ -71,6 +79,9 @@ let parallel: { COMPLETION_STATUS_KHR: number } | null = null;
 let building = 0;
 let running = 0;
 let dark = true;
+let timer = 0;
+let held = 0;
+let ratio = 0;
 let resize: ResizeObserver | undefined;
 let sight: IntersectionObserver | undefined;
 
@@ -82,7 +93,7 @@ function context() {
   canvas.addEventListener("webglcontextrestored", () => {
     parallel = gl?.getExtension("KHR_parallel_shader_compile") ?? null;
     programs = new Map();
-    for (const item of instances) { item.image = null; item.imageTexture = null; }
+    for (const item of instances) { item.image = null; item.imageTexture = null; item.drawnAt = -1; }
     gl?.bindVertexArray(gl.createVertexArray());
   });
   gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" });
@@ -92,34 +103,38 @@ function context() {
 }
 
 // null solange noch übersetzt wird
-function compile(api: WebGL2RenderingContext, scene: FxScene): Program | null {
-  const known = programs.get(scene.paint);
-  if (known === undefined) {
-    if (building >= BUILDS_AT_ONCE) return null;
-    building++;
-    const program = api.createProgram();
-    for (const [type, source] of [[api.VERTEX_SHADER, VERTEX],
-      [api.FRAGMENT_SHADER, `${FRAGMENT_HEAD}${scene.paint}\nvoid main(){ o = clamp(paint(vPos), 0., 1.); o.rgb = min(o.rgb, vec3(o.a)); }`]] as const) {
-      const shader = api.createShader(type)!;
-      api.shaderSource(shader, source);
-      api.compileShader(shader);
-      api.attachShader(program, shader);
-      api.deleteShader(shader);
+function compile(api: WebGL2RenderingContext, paint: string): Program | null {
+  const known = programs.get(paint);
+  if (known !== undefined) return known?.at ? known : null;
+  if (building >= BUILDS_AT_ONCE) return null;
+  building++;
+  const program = api.createProgram();
+  for (const [type, source] of [[api.VERTEX_SHADER, VERTEX],
+    [api.FRAGMENT_SHADER, `${FRAGMENT_HEAD}${paint}\nvoid main(){ o = clamp(paint(vPos), 0., 1.); o.rgb = min(o.rgb, vec3(o.a)); }`]] as const) {
+    const shader = api.createShader(type)!;
+    api.shaderSource(shader, source);
+    api.compileShader(shader);
+    api.attachShader(program, shader);
+    api.deleteShader(shader);
+  }
+  api.linkProgram(program);
+  programs.set(paint, { program, at: null });
+  return null;
+}
+
+// auch wenn die fläche inzwischen weg ist, sonst bleibt der platz belegt
+function finishBuilds(api: WebGL2RenderingContext) {
+  if (!building) return;
+  for (const [paint, made] of programs) {
+    if (!made || made.at || (parallel && !api.getProgramParameter(made.program, parallel.COMPLETION_STATUS_KHR))) continue;
+    building--;
+    if (api.getProgramParameter(made.program, api.LINK_STATUS)) {
+      made.at = Object.fromEntries(UNIFORMS.map((name) => [name, api.getUniformLocation(made.program, name)]));
+      continue;
     }
-    api.linkProgram(program);
-    programs.set(scene.paint, { program, at: null });
-    return null;
+    if (!api.isContextLost()) console.error("fx", api.getAttachedShaders(made.program)?.map((shader) => api.getShaderInfoLog(shader)).join(""));
+    programs.set(paint, null);
   }
-  if (!known || known.at) return known;
-  if (parallel && !api.getProgramParameter(known.program, parallel.COMPLETION_STATUS_KHR)) return null;
-  building--;
-  if (!api.getProgramParameter(known.program, api.LINK_STATUS)) {
-    if (!api.isContextLost()) console.error("fx", api.getAttachedShaders(known.program)?.map((shader) => api.getShaderInfoLog(shader)).join(""));
-    programs.set(scene.paint, null);
-    return null;
-  }
-  known.at = Object.fromEntries(UNIFORMS.map((name) => [name, api.getUniformLocation(known.program, name)]));
-  return known;
 }
 
 export const fxAvailable = () => context() !== null;
@@ -142,15 +157,16 @@ function readColor(css: string): [number, number, number] {
 }
 
 function measure(item: Instance) {
-  const scale = Math.min(item.maxScale ?? 2, item.scene.maxScale ?? 2, window.devicePixelRatio || 1);
+  const scale = Math.min(item.maxScale ?? 2, item.scene.maxScale ?? 2, Math.max(item.scene.minScale ?? 0, window.devicePixelRatio || 1));
   const width = Math.round(item.canvas.clientWidth * scale);
   const height = Math.round(item.canvas.clientHeight * scale);
   if (width === item.width && height === item.height) return;
-  item.width = item.canvas.width = width;
-  item.height = item.canvas.height = height;
+  item.width = width;
+  item.height = height;
   item.scale = scale;
   item.input.aspect = height ? width / height : 1;
   item.drawnAt = -1;
+  wake();
 }
 
 interface Placed { item: Instance; x: number; y: number }
@@ -161,14 +177,16 @@ function drawAll(api: WebGL2RenderingContext, due: Instance[]) {
   let placed: Placed[] = [];
   let x = 0, y = 0, row = 0;
   const flush = () => {
-    if (!placed.length || !sheet) return;
-    const picture = sheet.transferToImageBitmap();
+    const picture = placed.length ? sheet!.transferToImageBitmap() : null;
     for (const { item, x: left, y: top } of placed) {
+      // erst hier, vorher wäre sie bis zum nächsten bild leer
+      if (item.canvas.width !== item.width) item.canvas.width = item.width;
+      if (item.canvas.height !== item.height) item.canvas.height = item.height;
       item.out.clearRect(0, 0, item.width, item.height);
-      item.out.drawImage(picture, left, top, item.width, item.height, 0, 0, item.width, item.height);
+      item.out.drawImage(picture!, left, top, item.width, item.height, 0, 0, item.width, item.height);
       if (!item.canvas.dataset.ready) item.canvas.dataset.ready = "true";
     }
-    picture.close();
+    picture?.close();
     placed = [];
     x = y = row = 0;
   };
@@ -181,7 +199,8 @@ function drawAll(api: WebGL2RenderingContext, due: Instance[]) {
     }
     if (x + width > sheet!.width) { x = 0; y += row; row = 0; }
     if (y + height > sheet!.height) flush();
-    if (draw(api, item, x, sheet!.height - y - height)) placed.push({ item, x, y });
+    if (!draw(api, item, x, sheet!.height - y - height)) continue;
+    placed.push({ item, x, y });
     x += width;
     row = Math.max(row, height);
   }
@@ -190,7 +209,7 @@ function drawAll(api: WebGL2RenderingContext, due: Instance[]) {
 
 function draw(api: WebGL2RenderingContext, item: Instance, left: number, bottom: number): boolean {
   const { width, height, scene } = item;
-  const made = compile(api, scene);
+  const made = compile(api, scene.paint);
   if (!made?.at) { item.drawnAt = -1; return false; }
   if (item.frames++ % 24 === 0) item.color = readColor(getComputedStyle(item.canvas).color);
   const { at } = made;
@@ -243,75 +262,134 @@ function advance(item: Instance, seconds: number) {
   item.input.vy *= Math.exp(-seconds * 9);
 }
 
+/** Has a costly shader ready before its canvas shows up. */
+export function warmFx(paint: string): void {
+  if (!context()) return;
+  warming.add(paint);
+  wake();
+}
+
+/** While a dialog covers the app, only what lies above it moves. */
+export function holdFx(): () => void {
+  held++;
+  return () => { held--; wake(); };
+}
+
 const idle = () => document.hidden || document.documentElement.hasAttribute("data-window-idle");
+
+const NOTHING_DUE = 100;
+
+function wake() {
+  window.clearTimeout(timer);
+  timer = 0;
+  if (!running) running = requestAnimationFrame(loop);
+}
+
+function rest(ms: number) {
+  if (!instances.size && !warming.size && !building) return;
+  if (ms <= 6) running = requestAnimationFrame(loop);
+  else timer = window.setTimeout(wake, ms - 5);
+}
 
 function loop(now: number) {
   running = 0;
   const api = context();
-  if (!api || api.isContextLost()) { if (instances.size) running = requestAnimationFrame(loop); return; }
-  const still = prefersLessMotion();
+  if (!api || api.isContextLost()) return rest(NOTHING_DUE);
+  finishBuilds(api);
+  if (window.devicePixelRatio !== ratio) {
+    ratio = window.devicePixelRatio;
+    for (const item of instances) measure(item);
+  }
+  const less = prefersLessMotion();
   const due: Instance[] = [];
+  let next = building ? 0 : NOTHING_DUE;
   if (!idle()) for (const item of instances) {
-    if (!item.visible || !item.width || !item.height) continue;
+    if (!item.visible || !item.width || !item.height || (held && item.behind) || programs.get(item.scene.paint) === null) continue;
     const tint = item.tint?.();
     if (tint !== item.tinted) { item.tinted = tint; item.frames = 0; item.drawnAt = -1; }
     const first = item.drawnAt < 0;
-    if ((still || item.still?.()) && !first && !(item.texture && !item.image)) continue;
+    const still = less || item.still?.();
+    if (still && !first && !(item.texture && !item.image)) continue;
+    const every = 1000 / Math.min(item.fps ?? 60, item.scene.fps ?? 60) - 4;
     if (first) {
-      if (!item.time) for (let index = 0; index < 90; index++) advance(item, .03);
+      if (!item.time) for (let index = still ? 90 : item.scene.warm ?? 90; index > 0; index--) advance(item, .03);
     } else {
-      const gap = (now - item.drawnAt) / 1000;
-      if (gap < 1 / Math.min(item.fps ?? 60, item.scene.fps ?? 60) - .004) continue;
-      advance(item, Math.min(.05, gap));
+      const gap = now - item.drawnAt;
+      if (gap < every) { next = Math.min(next, every - gap); continue; }
+      advance(item, Math.min(.05, gap / 1000));
     }
     item.drawnAt = now;
     due.push(item);
+    next = Math.min(next, every);
   }
   if (due.length) drawAll(api, due);
-  if (instances.size) running = requestAnimationFrame(loop);
+  if (due.some((item) => item.drawnAt < 0)) next = 0;
+  // sichtbares geht vor
+  if (!building) for (const paint of warming) { warming.delete(paint); compile(api, paint); next = 0; break; }
+  if (!running) { window.clearTimeout(timer); rest(next); }
 }
 
 function readTheme() {
   const next = getComputedStyle(document.documentElement).colorScheme !== "light";
-  if (next !== dark) { dark = next; for (const item of instances) item.drawnAt = -1; }
+  if (next !== dark) { dark = next; for (const item of instances) item.drawnAt = -1; wake(); }
+}
+
+function point(event: PointerEvent) {
+  for (const item of instances) {
+    if (!item.pointer || !item.visible || !item.width || (held && item.behind)) continue;
+    const box = item.canvas.getBoundingClientRect();
+    const { input } = item;
+    const unit = item.scene.extent / (box.height / 2);
+    const x = (event.clientX - box.left - box.width / 2) * unit;
+    const y = -(event.clientY - box.top - box.height / 2) * unit;
+    const over = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+    const seconds = Math.max(.004, (event.timeStamp - item.movedAt) / 1000);
+    if (over && input.over && seconds < .2 && event.type === "pointermove") {
+      input.vx = Math.max(-12, Math.min(12, (x - input.x) / seconds));
+      input.vy = Math.max(-12, Math.min(12, (y - input.y) / seconds));
+    }
+    item.movedAt = event.timeStamp;
+    Object.assign(input, { x, y, over, down: over && event.buttons > 0 });
+  }
+}
+
+const letGo = () => { for (const { input } of instances) input.over = input.down = false; };
+
+let watching = false;
+function watch() {
+  if (watching) return;
+  watching = true;
+  for (const name of ["pointermove", "pointerdown", "pointerup"] as const) window.addEventListener(name, point, { passive: true, capture: true });
+  window.addEventListener("pointercancel", letGo, true);
+  document.documentElement.addEventListener("pointerleave", letGo);
+  resize = new ResizeObserver((entries) => { for (const { target } of entries) for (const one of instances) if (one.canvas === target) measure(one); });
+  sight = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) for (const one of instances) if (one.canvas === target) one.visible = isIntersecting;
+    wake();
+  }, { rootMargin: "40px" });
 }
 
 export function attachFx(canvas: HTMLCanvasElement, options: FxOptions): (() => void) | undefined {
   if (!context()) return undefined;
   const out = canvas.getContext("2d");
   if (!out) return undefined;
+  watch();
   const item: Instance = { ...options, canvas, out, sim: options.scene.sim?.(), width: 0, height: 0, scale: 1, color: [.5, .5, .5], visible: true,
+    behind: Boolean(canvas.closest(".app-frame")), movedAt: 0,
     tinted: options.tint?.(), drawnAt: -1, time: 0, frames: 0, image: null, imageTexture: null, input: { x: 99, y: 99, vx: 0, vy: 0, over: false, down: false, aspect: 1 } };
-  resize ??= new ResizeObserver((entries) => { for (const { target } of entries) for (const one of instances) if (one.canvas === target) measure(one); });
-  sight ??= new IntersectionObserver((entries) => { for (const { target, isIntersecting } of entries) for (const one of instances) if (one.canvas === target) one.visible = isIntersecting; }, { rootMargin: "40px" });
+  const redraw = () => { item.drawnAt = -1; wake(); };
   instances.add(item);
   measure(item);
-  resize.observe(canvas);
-  sight.observe(canvas);
+  resize?.observe(canvas);
+  sight?.observe(canvas);
+  canvas.addEventListener("contextrestored", redraw);
   readTheme();
-  let movedAt = 0;
-  const move = (event: PointerEvent) => {
-    const box = canvas.getBoundingClientRect();
-    const { input } = item;
-    const unit = options.scene.extent / (box.height / 2);
-    const x = (event.clientX - box.left - box.width / 2) * unit;
-    const y = -(event.clientY - box.top - box.height / 2) * unit;
-    const over = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
-    const seconds = Math.max(.004, (event.timeStamp - movedAt) / 1000);
-    if (over && input.over && seconds < .2) {
-      input.vx = Math.max(-12, Math.min(12, (x - input.x) / seconds));
-      input.vy = Math.max(-12, Math.min(12, (y - input.y) / seconds));
-    }
-    movedAt = event.timeStamp;
-    Object.assign(input, { x, y, over, down: over && event.buttons > 0 });
-  };
-  if (options.pointer) window.addEventListener("pointermove", move, { passive: true });
-  if (!running) running = requestAnimationFrame(loop);
+  wake();
   return () => {
     instances.delete(item);
     resize?.unobserve(canvas);
     sight?.unobserve(canvas);
-    window.removeEventListener("pointermove", move);
+    canvas.removeEventListener("contextrestored", redraw);
     if (item.imageTexture) gl?.deleteTexture(item.imageTexture);
   };
 }

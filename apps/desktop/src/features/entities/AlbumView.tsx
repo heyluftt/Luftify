@@ -1,7 +1,7 @@
 import type { ArtistRelease } from "@luft/protocol-types";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Play } from "lucide-react";
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import { AlbumArt } from "../../components/AlbumArt";
 import { ArtistLinks } from "../../components/entity/ArtistLinks";
 import { EntityHeroWash } from "../../components/entity/EntityHeroWash";
@@ -14,7 +14,6 @@ import { desktopApi } from "../../services/desktopApi";
 import { formatListeningTime } from "../analytics/analyticsFormatting";
 import { formatTrackCount } from "../library/libraryPresentation";
 import { AddToRoomButton } from "../listen-together/AddToRoomButton";
-import { useCoverArrival } from "../motion/coverOpen";
 import { nextPageOffset } from "../pagination";
 import { usePlaybackActions } from "../playback/usePlayback";
 import { usePlaybackEngine } from "../playback/usePlaybackEngine";
@@ -28,8 +27,6 @@ import { releaseDateText, releaseTypeLabel } from "./releaseText";
 import { ShuffleButton } from "./ShuffleButton";
 
 export function AlbumView({ uri, summary }: EntityViewProps) {
-  const cover = useRef<HTMLDivElement>(null);
-  useCoverArrival(cover);
   const { playContext, playUri } = usePlaybackActions();
   const { localReady: librespotReady, engineReady } = usePlaybackEngine();
   const query = useInfiniteQuery({
@@ -72,7 +69,7 @@ export function AlbumView({ uri, summary }: EntityViewProps) {
       <EntityHeroWash tint={tint} strong />
       <div className="album-side">
         <div className="album-side-inner">
-          <div ref={cover} className="album-cover">
+          <div className="album-cover">
             <AlbumArt title={name} size="feature" image={image} priority />
           </div>
           {details && tracks.length > 0 && (

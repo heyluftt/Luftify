@@ -1,6 +1,8 @@
+import { MAX_INPUT_BYTES } from "../friends/media/prepareMedia";
+
 /** The still profile picture: 96 px, from the chosen part or the middle. */
 export async function profileImage(file: File, crop?: { x: number; y: number; width: number; height: number }): Promise<string> {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 8 * 1024 * 1024) throw new Error("image");
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > MAX_INPUT_BYTES) throw new Error("image");
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();

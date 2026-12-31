@@ -19,7 +19,6 @@
 }
 
 :root[data-theme="luft.pixelpop"] :is(.ds-backdrop, .close-confirm-backdrop) {
-  background: var(--overlay);
   backdrop-filter: none;
 }
 

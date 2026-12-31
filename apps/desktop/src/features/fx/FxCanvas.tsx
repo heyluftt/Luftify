@@ -1,10 +1,10 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { attachFx, type FxOptions } from "./engine";
 
 export function FxCanvas({ className, style, scene, seed, fps, pointer, maxScale, params, texture, still = false, tint = "" }: Omit<FxOptions, "still" | "tint"> & { still?: boolean; tint?: string; className?: string; style?: CSSProperties }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const live = useRef({ params, texture, still, tint });
-  live.current = { params, texture, still, tint };
+  useLayoutEffect(() => { live.current = { params, texture, still, tint }; });
   const textured = Boolean(texture);
   useEffect(() => {
     if (!canvas.current) return;

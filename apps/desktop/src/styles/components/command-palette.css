@@ -605,8 +605,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .command-palette,
-  .command-palette.is-open {
+  :root:not([data-motion]) .command-palette,
+  :root:not([data-motion]) .command-palette.is-open {
     transform: none;
   }
 }

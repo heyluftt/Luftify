@@ -68,6 +68,8 @@ export class LyricsScrollMotion {
   private frameId: number | null = null;
   private lastFrameAt: number | null = null;
   private target = 0;
+  // scrollTop rounds to whole pixels
+  private position = 0;
   private velocity = 0;
 
   constructor(private readonly reader: HTMLElement) {}
@@ -78,7 +80,8 @@ export class LyricsScrollMotion {
       this.reader.scrollHeight - this.reader.clientHeight,
     );
     const nextTarget = clamp(requestedTarget, 0, maximum);
-    const nextDirection = Math.sign(nextTarget - this.reader.scrollTop);
+    if (this.frameId === null) this.position = this.reader.scrollTop;
+    const nextDirection = Math.sign(nextTarget - this.position);
 
     if (
       nextDirection !== 0 &&
@@ -96,7 +99,7 @@ export class LyricsScrollMotion {
     }
 
     if (
-      Math.abs(this.target - this.reader.scrollTop) <= SETTLED_DISTANCE &&
+      Math.abs(this.target - this.position) <= SETTLED_DISTANCE &&
       Math.abs(this.velocity) <= SETTLED_VELOCITY
     ) {
       this.reader.scrollTop = this.target;
@@ -143,17 +146,18 @@ export class LyricsScrollMotion {
 
     const next = advanceLyricsSpring(
       {
-        position: this.reader.scrollTop,
+        position: this.position,
         velocity: this.velocity,
       },
       this.target,
       deltaSeconds,
     );
 
-    this.reader.scrollTop = next.position;
+    this.position = next.position;
+    this.reader.scrollTop = this.position;
     this.velocity = next.velocity;
 
-    const remaining = this.target - this.reader.scrollTop;
+    const remaining = this.target - this.position;
     if (
       Math.abs(remaining) <= SETTLED_DISTANCE &&
       Math.abs(this.velocity) <= SETTLED_VELOCITY

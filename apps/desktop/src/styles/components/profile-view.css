@@ -1,41 +1,63 @@
 .profile-view {
-  position: relative; display: grid; width: min(880px, 100%); max-height: 100%; align-content: start; overflow-x: hidden; overflow-y: auto;
-  border-radius: var(--r-xl); background: var(--raised); box-shadow: var(--shadow-2), inset 0 0 0 1px var(--line);
-  animation: profile-view-in calc(380ms * var(--motion-scale)) var(--ease-out) backwards;
+  position: relative; display: grid; width: min(920px, 100%); max-height: 100%; min-height: 0; overflow: hidden; border-radius: var(--r-xl); background: var(--raised);
+  box-shadow: var(--shadow-2); contain: layout paint;
+  animation: profile-view-in calc(300ms * var(--motion-scale)) var(--ease-out) backwards;
 }
-@keyframes profile-view-in { from { opacity: 0; transform: translateY(16px) scale(.98); } }
+.profile-view::after { position: absolute; z-index: 3; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--line); content: ""; pointer-events: none; }
 .profile-view:focus-visible { outline: none; }
-.profile-view-top { position: relative; height: 176px; }
-.profile-view-banner { position: absolute; inset: 0; overflow: hidden; }
+.profile-view-scroll { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
+@keyframes profile-view-in { from { opacity: 0; transform: translateY(14px) scale(.985); } }
+
+.profile-view-top { position: relative; height: 212px; }
+/* light themes: dark ink needs paper under the name */
+.profile-view-top::after { position: absolute; inset: 0; background: linear-gradient(transparent 38%, light-dark(color-mix(in srgb, var(--raised) 88%, transparent), transparent) 66%, light-dark(var(--raised), transparent)); content: ""; }
+.profile-view-banner { position: absolute; inset: 0; overflow: hidden; -webkit-mask: linear-gradient(#000 46%, transparent); mask: linear-gradient(#000 46%, transparent); }
 .profile-view-banner[data-tint] {
   background:
     radial-gradient(90% 140% at 15% 0%, color-mix(in srgb, var(--profile-accent, var(--role-a, var(--accent))) 34%, transparent), transparent 70%),
     radial-gradient(80% 140% at 90% 10%, color-mix(in srgb, var(--profile-accent, var(--role-c, var(--accent))) 20%, transparent), transparent 70%),
     var(--fill-2);
 }
-.profile-view-banner[data-tint] > .album-art { width: 100%; height: 100%; opacity: .5; filter: blur(40px) saturate(1.5); transform: scale(1.4); }
-.profile-view-top::after { position: absolute; inset: 50% -1px -1px; background: linear-gradient(transparent, var(--raised)); content: ""; pointer-events: none; }
-.profile-view-close { position: absolute; z-index: 2; top: var(--sp-3); right: var(--sp-3); background: color-mix(in srgb, var(--canvas) 55%, transparent); backdrop-filter: blur(12px); }
+.profile-view-close { position: absolute; z-index: 4; top: var(--sp-3); right: var(--sp-3); background: color-mix(in srgb, var(--canvas) 72%, transparent); }
 
-.profile-view-id { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-4) var(--sp-5); margin-top: -64px; padding: 0 var(--sp-6); }
+.profile-view-id { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-4) var(--sp-5); margin-top: -76px; padding: 0 var(--sp-6); }
 .profile-view-id > .friends-avatar-presence { display: grid; padding: var(--sp-2); }
+.profile-view-id .role-avatar { background: var(--raised); }
 .profile-view-id > .friends-avatar-presence > i { right: var(--sp-3); bottom: var(--sp-3); width: 16px; height: 16px; border-width: 3px; border-color: var(--raised); }
-.profile-view-copy { display: grid; flex: 1; min-width: 200px; justify-items: start; gap: var(--sp-2); padding-bottom: var(--sp-1); }
+.profile-view-copy { display: grid; flex: 1; min-width: 200px; justify-items: start; gap: var(--sp-2); padding-block: var(--sp-2) var(--sp-1); }
+.profile-view-copy > h2:not(:has(> .profile-name[data-effect])) { white-space: normal; overflow-wrap: anywhere; }
 .profile-view-copy > h2 { max-width: 100%; overflow: hidden; font-size: var(--fs-h1); font-weight: var(--fw-bold); letter-spacing: var(--tracking-tight); line-height: 1.15; padding-bottom: var(--title-drop); margin-bottom: calc(0em - var(--title-drop)); text-overflow: ellipsis; white-space: nowrap; margin-inline: calc(var(--title-bleed) * -1); padding-inline: var(--title-bleed); }
 .profile-view-copy > p { color: var(--text); font-size: var(--fs-md); line-height: 1.45; overflow-wrap: anywhere; }
 .profile-view-copy > small { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); color: var(--text-2); font-size: var(--fs-xs); }
 .profile-view-copy > small > span + :is(span, code)::before { margin-right: var(--sp-3); color: var(--text-3); content: "·"; }
 .profile-view-copy > small > code { font-family: var(--font-mono); user-select: text; }
-.profile-view-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-bottom: var(--sp-1); }
-.profile-view-actions > .primary-button { background: var(--profile-accent, var(--accent)); color: var(--profile-on-accent, var(--on-accent)); }
+.profile-view-id > .friends-inline-error { flex-basis: 100%; margin: 0; }
+.profile-view-actions { align-self: flex-end; display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-bottom: var(--sp-1); }
+.profile-view-id > .listening-numbers { flex-basis: 100%; gap: var(--sp-2) var(--sp-8); padding: 0 var(--sp-2); }
+.profile-view-id > .listening-numbers > div { display: flex; min-width: 0; align-items: baseline; gap: 6px; padding: 0; background: none; }
+.profile-view-id > .listening-numbers dt { font-size: var(--fs-sm); }
 
-.profile-view-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: var(--sp-6); padding: var(--sp-6); }
-.profile-view-main, .profile-view-side { display: grid; min-width: 0; gap: var(--sp-5); }
-.profile-view-main > *, .profile-view-side > * { animation: friend-rise calc(420ms * var(--motion-scale)) var(--ease-out) backwards; animation-delay: calc(120ms * var(--motion-scale)); }
-.profile-view-side > * { animation-delay: calc(200ms * var(--motion-scale)); }
-.profile-view-side > .profile-song { width: 100%; }
-.profile-view-side > .listening-numbers > div { flex: 1; min-width: 80px; padding-inline: var(--sp-3); }
-@media (max-width: 760px) {
-  .profile-view-body { grid-template-columns: minmax(0, 1fr); }
+.profile-view-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4) var(--sp-5); padding: var(--sp-5) var(--sp-6) var(--sp-6); }
+.profile-view-body > .profile-song { width: 100%; }
+.profile-view-body > * { animation: profile-view-rise calc(440ms * var(--motion-scale)) var(--ease-out) backwards; }
+.profile-view-body > :nth-child(1) { animation-delay: calc(90ms * var(--motion-scale)); }
+.profile-view-body > :nth-child(2) { animation-delay: calc(135ms * var(--motion-scale)); }
+.profile-view-body > :nth-child(3) { animation-delay: calc(180ms * var(--motion-scale)); }
+.profile-view-body > :nth-child(n + 4) { animation-delay: calc(225ms * var(--motion-scale)); }
+@keyframes profile-view-rise { from { opacity: 0; transform: translateY(18px); } }
+.profile-view-body > .recent-tracks { grid-column: 1 / -1; }
+
+@media (min-width: 761px) {
+  .profile-view-body { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+  .profile-view-body:not([data-trophies]) > :is(.now-card, .now-card-empty):not(:has(+ .profile-song)) { grid-column: 1 / -1; }
+  .profile-view-body:not([data-trophies]) > .profile-song { align-self: center; }
+  .profile-view-body[data-trophies] > .profile-trophies { grid-row: 1 / span 2; grid-column: 2; grid-template-rows: auto 1fr; }
+  .profile-view-body[data-trophies]:not(:has(> .profile-song)) > .profile-trophies { grid-row: 1; }
+  .profile-view-body[data-trophies] > .profile-song { grid-column: 1; }
+  .profile-view .profile-tray { height: auto; min-height: 150px; }
+  .profile-view .recent-tracks > ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--sp-4); }
 }
-@media (prefers-reduced-motion: reduce) { .profile-view, .profile-view-body * { animation: none; } }
+
+/* the app behind a dialog stands still */
+:root[data-covered] .app-frame :not([data-closing], [data-leaving], [data-closing] *, [data-leaving] *), :root[data-covered] .app-frame :not([data-closing], [data-leaving], [data-closing] *, [data-leaving] *)::before, :root[data-covered] .app-frame :not([data-closing], [data-leaving], [data-closing] *, [data-leaving] *)::after { animation-play-state: paused !important; }
+:root[data-covered] .app-frame .live-progress > b { transition: none; }

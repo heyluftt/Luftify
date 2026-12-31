@@ -1,40 +1,71 @@
 /* No timers or frame loops. Hidden theme variants do not render animations. */
-.brand-track-satellite {
-  animation: brand-track-travel var(--brand-lap) linear infinite;
-  animation-delay: var(--brand-phase);
+:is(.brand-track-satellite, .brand-track-piece) {
+  animation: var(--brand-lap) steps(6) var(--brand-phase) infinite;
 }
-.brand-track-trail {
-  animation: brand-track-light var(--brand-lap) linear infinite;
-  animation-delay: var(--brand-phase);
-}
-.brand-motion { transform-box: view-box; transform-origin: 32px 32px; }
-.brand-light-iris { animation: brand-iris-turn calc(40s * var(--motion-scale, 1)) linear infinite; }
-.brand-atelier-needle { animation: brand-needle-settle calc(12s * var(--motion-scale, 1)) ease-in-out infinite; }
-.brand-polaris-star { animation: brand-star-breathe calc(6s * var(--motion-scale, 1)) ease-in-out infinite; }
-.brand-prisma-crystal { animation: brand-crystal-tilt calc(14s * var(--motion-scale, 1)) ease-in-out infinite; }
-.brand-calamus-nib { animation: brand-nib-poise calc(9s * var(--motion-scale, 1)) ease-in-out infinite; }
-.brand-redline-flame { transform-origin: 32px 47px; animation: brand-flame-live calc(4s * var(--motion-scale, 1)) ease-in-out infinite; }
-.brand-redline-ember { animation: brand-ember-rise calc(4s * var(--motion-scale, 1)) ease-out infinite; }
-.brand-glass-pane { transform: rotate(-8deg); transform-origin: 35.5px 36px; animation: brand-pane-sway calc(9s * var(--motion-scale, 1)) ease-in-out infinite; }
-.brand-rose-bloom { animation: brand-rose-open calc(10s * var(--motion-scale, 1)) ease-in-out infinite; }
+.brand-track-satellite { animation-name: var(--brand-ride); }
+.brand-track-piece { animation-name: var(--brand-trail); }
+.brand-light-iris { animation: brand-iris-turn calc(40s * var(--loop-scale, 1)) steps(600) infinite; }
+.brand-atelier-needle { animation: brand-needle-settle calc(12s * var(--loop-scale, 1)) steps(20) infinite; }
+.brand-polaris-star { animation: brand-star-breathe calc(6s * var(--loop-scale, 1)) steps(10) infinite; }
+.brand-prisma-crystal { animation: brand-crystal-tilt calc(14s * var(--loop-scale, 1)) steps(20) infinite; }
+.brand-calamus-nib { animation: brand-nib-poise calc(9s * var(--loop-scale, 1)) steps(14) infinite; }
+.brand-redline-flame { transform-origin: 50% 73.44%; animation: brand-flame-live calc(4s * var(--loop-scale, 1)) ease-in-out infinite; }
+.brand-redline-ember { animation: brand-ember-rise calc(4s * var(--loop-scale, 1)) ease-out infinite; }
+.brand-glass-pane { transform: rotate(-8deg); transform-origin: 55.47% 56.25%; animation: brand-pane-sway calc(9s * var(--loop-scale, 1)) steps(14) infinite; }
+.brand-rose-bloom { animation: brand-rose-open calc(10s * var(--loop-scale, 1)) steps(15) infinite; }
 
-@keyframes brand-track-travel { from { offset-distance: 0%; } to { offset-distance: 100%; } }
-/* The eight-unit highlight ends exactly where the satellite is. */
-@keyframes brand-track-light { from { stroke-dashoffset: 8; } to { stroke-dashoffset: -92; } }
+/* stops in between fake the ease, real easing redraws at display rate */
 @keyframes brand-iris-turn { to { transform: rotate(360deg); } }
-@keyframes brand-needle-settle { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(8deg); } }
-@keyframes brand-star-breathe { 0%, 100% { opacity: .72; transform: scale(.95); } 50% { opacity: 1; transform: scale(1.03); } }
-@keyframes brand-crystal-tilt { 0%, 100% { transform: rotate(-3deg) translateY(1px); } 50% { transform: rotate(3deg) translateY(-1px); } }
-@keyframes brand-nib-poise { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(4deg); } }
+@keyframes brand-needle-settle {
+  0%, 100% { transform: rotate(-12deg); }
+  12.5%, 87.5% { transform: rotate(-9.42deg); }
+  25%, 75% { transform: rotate(-2deg); }
+  37.5%, 62.5% { transform: rotate(5.42deg); }
+  50% { transform: rotate(8deg); }
+}
+@keyframes brand-star-breathe {
+  0%, 100% { opacity: .72; transform: scale(.95); }
+  12.5%, 87.5% { opacity: .76; transform: scale(.96); }
+  25%, 75% { opacity: .86; transform: scale(.99); }
+  37.5%, 62.5% { opacity: .96; transform: scale(1.02); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+@keyframes brand-crystal-tilt {
+  0%, 100% { transform: rotate(-3deg) translateY(1.56cqw); }
+  12.5%, 87.5% { transform: rotate(-2.23deg) translateY(1.16cqw); }
+  25%, 75% { transform: rotate(0deg) translateY(0cqw); }
+  37.5%, 62.5% { transform: rotate(2.23deg) translateY(-1.16cqw); }
+  50% { transform: rotate(3deg) translateY(-1.56cqw); }
+}
+@keyframes brand-nib-poise {
+  0%, 100% { transform: rotate(-5deg); }
+  12.5%, 87.5% { transform: rotate(-3.84deg); }
+  25%, 75% { transform: rotate(-.5deg); }
+  37.5%, 62.5% { transform: rotate(2.84deg); }
+  50% { transform: rotate(4deg); }
+}
 @keyframes brand-flame-live { 0%, 100% { transform: scale(.97, 1); } 35% { transform: skewX(-3deg) scale(1.02, .96); } 70% { transform: skewX(2deg) scale(.96, 1.04); } }
-@keyframes brand-ember-rise { 0% { opacity: 0; transform: translate(0, 6px); } 25% { opacity: .8; } 100% { opacity: 0; transform: translate(-3px, -7px); } }
-@keyframes brand-rose-open { 0%, 100% { transform: rotate(-5deg) scale(.93); } 50% { transform: rotate(5deg) scale(1.03); } }
+@keyframes brand-ember-rise { 0% { opacity: 0; transform: translate(0, 9.38cqw); } 25% { opacity: .8; } 100% { opacity: 0; transform: translate(-4.69cqw, -10.94cqw); } }
+@keyframes brand-rose-open {
+  0%, 100% { transform: rotate(-5deg) scale(.93); }
+  12.5%, 87.5% { transform: rotate(-3.71deg) scale(.94); }
+  25%, 75% { transform: rotate(0deg) scale(.98); }
+  37.5%, 62.5% { transform: rotate(3.71deg) scale(1.02); }
+  50% { transform: rotate(5deg) scale(1.03); }
+}
 
 :root[data-window-idle] .sidebar-brand-orbit *,
 .sidebar-brand-orbit[data-paused] * { animation-play-state: paused !important; }
 
+:root[data-motion="off"] :is(.brand-track-trail, .brand-redline-ember) { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .sidebar-brand-orbit * { animation: none !important; }
-  .brand-track-trail, .brand-redline-ember { display: none; }
+  :root:not([data-motion]) .sidebar-brand-orbit * { animation: none !important; }
+  :root:not([data-motion]) :is(.brand-track-trail, .brand-redline-ember) { display: none; }
 }
-@keyframes brand-pane-sway { 0%, 100% { transform: rotate(-11deg) translate(-.6px, .6px); } 50% { transform: rotate(-4deg) translate(.8px, -.8px); } }
+@keyframes brand-pane-sway {
+  0%, 100% { transform: rotate(-11deg) translate(-.94cqw, .94cqw); }
+  12.5%, 87.5% { transform: rotate(-10.1deg) translate(-.66cqw, .66cqw); }
+  25%, 75% { transform: rotate(-7.5deg) translate(.16cqw, -.16cqw); }
+  37.5%, 62.5% { transform: rotate(-4.9deg) translate(.97cqw, -.97cqw); }
+  50% { transform: rotate(-4deg) translate(1.25cqw, -1.25cqw); }
+}

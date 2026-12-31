@@ -157,12 +157,12 @@
 }
 .listen-along-chip[data-phase="paused"] { color: var(--text-3); }
 .listen-along-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.listen-along-chip > svg { flex: 0 0 auto; animation: listen-along-beat 1.6s ease-in-out infinite; }
+.listen-along-chip > svg { flex: 0 0 auto; animation: listen-along-beat 1.6s steps(16) infinite; }
 .listen-along-chip[data-phase="paused"] > svg { animation: none; }
 .listen-along-chip > button { display: grid; flex: 0 0 auto; width: 16px; height: 16px; place-items: center; border-radius: var(--r-full); color: var(--text-3); }
 .listen-along-chip > button:hover:where(:not(:disabled)) { background: var(--fill-2); color: var(--text); }
 @keyframes listen-along-beat { 50% { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { .listen-along-chip > svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion]) .listen-along-chip > svg { animation: none; } }
 
 .player-like-button {
   margin-left: var(--sp-1);
@@ -369,10 +369,14 @@
   padding: 0 var(--sp-4);
 }
 
+/* not display: none, that would replay the new song animation */
 .playerbar.is-collapsed > .track-identity,
 .playerbar.is-collapsed > .transport,
 .playerbar.is-collapsed > .player-extras {
-  display: none;
+  position: absolute;
+  bottom: 0;
+  visibility: hidden;
+  opacity: 0;
 }
 
 .playerbar-collapsed-summary {

@@ -106,7 +106,5 @@
 }
 
 :root[data-theme="luft.aeris"] .brand-aeris-sails {
-  transform-box: view-box;
-  transform-origin: center;
-  animation: aeris-sail-turn 28s linear infinite;
+  animation: aeris-sail-turn calc(28s * var(--loop-scale, 1)) steps(560) infinite;
 }

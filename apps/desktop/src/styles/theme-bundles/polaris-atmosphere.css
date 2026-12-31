@@ -46,7 +46,7 @@
     radial-gradient(ellipse 80% 52% at 42% 52%, rgb(156 144 232 / 8%), transparent 76%);
   transform: rotate(-22deg);
   transform-origin: 60% 50%;
-  animation: polaris-band calc(90s * var(--motion-scale, 1)) ease-in-out infinite alternate;
+  animation: polaris-band calc(90s * var(--loop-scale, 1)) ease-in-out infinite alternate;
 }
 
 /* The dark dust lane that splits the band, like the real one. */
@@ -75,7 +75,7 @@
   inset: 0;
   transform-origin: var(--polaris-pole-x) var(--polaris-pole-y);
   will-change: transform;
-  animation: polaris-turn calc(2400s * var(--motion-scale, 1)) linear infinite;
+  animation: polaris-turn calc(2400s * var(--loop-scale, 1)) linear infinite;
 }
 
 .polaris-stars {
@@ -96,11 +96,11 @@
 }
 
 .polaris-stars-twinkle-a {
-  animation: polaris-twinkle calc(5.2s * var(--motion-scale, 1)) ease-in-out infinite;
+  animation: polaris-twinkle calc(5.2s * var(--loop-scale, 1)) ease-in-out infinite;
 }
 
 .polaris-stars-twinkle-b {
-  animation: polaris-twinkle calc(7.4s * var(--motion-scale, 1)) ease-in-out -2.6s infinite;
+  animation: polaris-twinkle calc(7.4s * var(--loop-scale, 1)) ease-in-out -2.6s infinite;
 }
 
 /* The north star: a bright point with a soft halo and diffraction spikes. */
@@ -116,7 +116,7 @@
     linear-gradient(90deg, transparent 49.6%, rgb(255 255 255 / 55%) 50%, transparent 50.4%),
     linear-gradient(0deg, transparent 49.6%, rgb(255 255 255 / 45%) 50%, transparent 50.4%);
   mask-image: radial-gradient(circle, #000 0 12%, rgb(0 0 0 / 55%) 28%, transparent 60%);
-  animation: polaris-north calc(8s * var(--motion-scale, 1)) ease-in-out infinite;
+  animation: polaris-north calc(8s * var(--loop-scale, 1)) ease-in-out infinite;
 }
 
 /* ---------- Meteors: rare, short, one at a time ---------- */
@@ -155,7 +155,7 @@
 .polaris-meteor-a {
   top: 10%;
   left: 62%;
-  animation: polaris-meteor calc(47s * var(--motion-scale, 1)) cubic-bezier(.3, .6, .4, 1) 9s infinite;
+  animation: polaris-meteor calc(47s * var(--loop-scale, 1)) cubic-bezier(.3, .6, .4, 1) 9s infinite;
 }
 
 .polaris-meteor-b {
@@ -164,7 +164,7 @@
   --meteor-angle: 145deg;
   top: 6%;
   left: 38%;
-  animation: polaris-meteor calc(71s * var(--motion-scale, 1)) cubic-bezier(.3, .6, .4, 1) 31s infinite;
+  animation: polaris-meteor calc(71s * var(--loop-scale, 1)) cubic-bezier(.3, .6, .4, 1) 31s infinite;
 }
 
 /* ---------- Horizon ridge ---------- */
@@ -211,12 +211,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .polaris-sky,
-  .polaris-sky i {
+  :root:not([data-motion]) .polaris-sky,
+  :root:not([data-motion]) .polaris-sky i {
     animation: none;
   }
 
-  .polaris-meteor {
+  :root:not([data-motion]) .polaris-meteor {
     display: none;
   }
 }

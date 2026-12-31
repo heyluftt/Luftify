@@ -1,7 +1,7 @@
 import { AlbumArt } from "../../components/AlbumArt";
 import { t } from "../../i18n";
 import { isAchievement, rewardOf } from "../friends/achievements/achievements";
-import { MedalCoin } from "../friends/achievements/MedalCoin";
+import { Pin } from "../friends/achievements/Pin";
 import { RewardPreview } from "../friends/achievements/RewardPreview";
 import { rewardText } from "../friends/achievements/rewardText";
 import { RoleAvatar } from "../friends/RoleBadge";
@@ -17,7 +17,7 @@ const wonBy = (notice: AppNotice) => {
 export function NoticeFace({ notice, fresh = false }: { notice: AppNotice; fresh?: boolean }) {
   const Icon = NOTICE_ICONS[notice.kind];
   const won = wonBy(notice);
-  if (won) return <span className="notice-face" data-coin="" aria-hidden="true"><MedalCoin id={won} done won={fresh} /></span>;
+  if (won) return <span className="notice-face" data-coin="" aria-hidden="true"><Pin id={won} won={fresh} /></span>;
   const { person } = notice;
   return <span className="notice-face" data-symbol={person ? undefined : ""} aria-hidden="true">
     {person ? <><RoleAvatar name={person.name} uri={person.avatarUri} roles={person.roles} frame={person.frame} accent={person.accent} color={person.color} /><i><Icon size={11} /></i></>

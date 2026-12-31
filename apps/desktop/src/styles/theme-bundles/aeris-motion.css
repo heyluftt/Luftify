@@ -34,5 +34,5 @@
 .aeris-scene[data-paused] *::after { animation-play-state: paused !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .aeris-scene *, :root[data-theme="luft.aeris"] .brand-aeris-sails { animation: none !important; }
+  :root:not([data-motion]) .aeris-scene * { animation: none !important; }
 }

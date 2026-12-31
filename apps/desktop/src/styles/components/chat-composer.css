@@ -52,6 +52,6 @@
   .chat-emoji-grid { grid-template-columns: repeat(6, 36px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .chat-composer, .chat-send { transition: none; }
-  .chat-compose-target, .chat-emoji-pop { animation: none; }
+  :root:not([data-motion]) .chat-composer, :root:not([data-motion]) .chat-send { transition: none; }
+  :root:not([data-motion]) .chat-compose-target, :root:not([data-motion]) .chat-emoji-pop { animation: none; }
 }

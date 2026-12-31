@@ -1,4 +1,5 @@
-import { ACHIEVEMENTS, type AchievementId } from "./achievements/achievements";
+import { isAchievement, type AchievementId } from "./achievements/achievements";
+import { pinLook, pinsOf } from "./achievements/families";
 import type { BadgeDefinition } from "./friendsTypes";
 import { knownRoles } from "./roles";
 
@@ -10,7 +11,7 @@ export type OwnedBadge =
   | { key: string; kind: "badge"; badge: BadgeDefinition }
   | { key: string; kind: "quest"; quest: AchievementId };
 
-/** Everything a profile owns: its roles in rank order, Luft's badges, then reached achievements. */
+/** Everything a profile owns: its roles in rank order, Luft's badges, then one pin per achievement family. */
 export function ownedBadges(profile: {
   roles?: readonly string[] | undefined;
   badges?: readonly string[] | undefined;
@@ -22,12 +23,21 @@ export function ownedBadges(profile: {
       const badge = catalog.find((entry) => entry.id === id);
       return badge ? [{ key: `badge:${id}`, kind: "badge" as const, badge }] : [];
     }),
-    ...ACHIEVEMENTS.filter((id) => profile.achievements?.includes(id)).map((quest) => ({ key: `quest:${quest}`, kind: "quest" as const, quest })),
+    ...pinsOf(profile.achievements).map((quest) => ({ key: `quest:${quest}`, kind: "quest" as const, quest })),
   ];
 }
 
-/** What is shown, in order: the chosen ones still owned, or all without a choice. */
+const familyOf = (key: string) => {
+  const id = key.startsWith("quest:") ? key.slice(6) : "";
+  return isAchievement(id) ? pinLook(id).family : undefined;
+};
+
+/** What is shown, in order: the chosen ones still owned, or all without a choice. A chosen pin moves up with its family. */
 export function shownBadges(owned: OwnedBadge[], shown: readonly string[] | null | undefined): OwnedBadge[] {
   if (!shown) return owned;
-  return shown.flatMap((key) => owned.filter((badge) => badge.key === key));
+  const found = shown.flatMap((key) => {
+    const family = familyOf(key);
+    return owned.filter((badge) => family ? badge.kind === "quest" && pinLook(badge.quest).family === family : badge.key === key);
+  });
+  return [...new Set(found)];
 }

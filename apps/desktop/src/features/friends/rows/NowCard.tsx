@@ -1,5 +1,6 @@
 import { ListPlus, Play } from "lucide-react";
 import { AlbumArt } from "../../../components/AlbumArt";
+import { SoftCover } from "../../../components/SoftCover";
 import { t } from "../../../i18n";
 import { desktopApi } from "../../../services/desktopApi";
 import type { SharedTrack } from "../../listen-together/listenTogetherTypes";
@@ -21,8 +22,8 @@ export function NowCard({ friend, controls, offline, own = false }: { friend: Fr
   if (!shown) return <p className="now-card-empty">{t("friendsPage.nothingShared")}</p>;
   const title = trackTitle(shown);
   return <section className="now-card" data-live={(track && presence.isPlaying) || undefined} data-idle={!track || undefined} aria-label={title}>
-    {shown.coverUri && <span className="now-card-glow" aria-hidden="true"><AlbumArt title="" image={shown.coverUri} size="small" /></span>}
-    <span className="now-card-art" key={shown.uri}><AlbumArt title={title} image={shown.coverUri} size="large" priority /></span>
+    {shown.coverUri && <SoftCover key={shown.coverUri} image={shown.coverUri} className="now-card-glow" />}
+    <span className="now-card-art" key={shown.uri} data-enter="" onAnimationEnd={(event) => event.currentTarget.removeAttribute("data-enter")}><AlbumArt title={title} image={shown.coverUri} size="large" priority /></span>
     <div className="now-card-copy">
       <span className="now-card-label"><i aria-hidden="true" />
         {track ? t(presence.isPlaying ? "friends.listening" : "friendsPage.paused") : t("friendsPage.lastPlayedAgo", { ago: playedAgo(last!.playedAtMs) })}

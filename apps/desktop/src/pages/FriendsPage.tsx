@@ -3,13 +3,15 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { t } from "../i18n";
 import { Fold } from "../features/friends/Fold";
+import { warmTray } from "../features/fx/pins/pinTray";
 import { FriendsActivation } from "../features/friends/FriendsActivation";
-import type { SocialSnapshot } from "../features/friends/friendsTypes";
+import type { FriendsOperation, SocialSnapshot } from "../features/friends/friendsTypes";
 import { AddFriend } from "../features/friends/inbox/AddFriend";
 import { NewsBar } from "../features/friends/inbox/NewsBar";
 import { OwnBar, type OwnPanel } from "../features/friends/own/OwnBar";
 import { groupOf } from "../features/friends/rows/friendGroups";
-import { ProfileView } from "../features/friends/profile/ProfileView";
+import { ProfileViewHost } from "../features/friends/profile/ProfileViewHost";
+import { viewProfile } from "../features/friends/profile/viewedProfile";
 import { FriendSections } from "../features/friends/rows/FriendSections";
 import { friendsErrorText, useFriends, useFriendsControls } from "../features/friends/useFriends";
 import { serverHost } from "../features/listen-together/listenTexts";
@@ -27,6 +29,11 @@ function countsText(snapshot: SocialSnapshot, offline: boolean): string {
   return parts.join(" · ");
 }
 
+function aboutFriend(operation: FriendsOperation | undefined) {
+  const about = operation?.type === "action" ? operation.action : operation;
+  return about && "profileId" in about ? about.profileId : undefined;
+}
+
 export function FriendsPage() {
   const query = useFriends();
   const { controls, mutation } = useFriendsControls();
@@ -37,8 +44,11 @@ export function FriendsPage() {
   const [search, setSearch] = useState("");
   const [focus, setFocus] = useState<{ id: string } | null>(null);
   const [reveal, setReveal] = useState<{ id: string } | null>(null);
-  const [viewing, setViewing] = useState<string | null>(null);
   // links from notices
+  useEffect(() => {
+    const timer = window.setTimeout(warmTray, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
   useEffect(() => {
     if (location.hash === "#luft") setPanel("luft");
     else if (location.hash === "#achievements") setPanel("medals");
@@ -51,9 +61,7 @@ export function FriendsPage() {
   const error = mutation.isError ? friendsErrorText(mutation.error) : friendsErrorText(status?.error) ?? (query.isError ? t("friends.error.unavailable") : undefined);
   const toTop = () => document.querySelector(".friends-page")?.scrollIntoView({ block: "start" });
   const openPanel = (next: OwnPanel | null) => { mutation.reset(); setFocus(null); setPanel(next); };
-  const viewed = !snapshot || !viewing ? null : viewing === snapshot.me.id
-    ? { profile: snapshot.me, presence: { online: !offline, track: null, isPlaying: false }, recent: snapshot.recent ?? [], stats: snapshot.stats ?? null }
-    : snapshot.friends.find((friend) => friend.profile.id === viewing) ?? null;
+  const failed = mutation.isError ? { id: aboutFriend(mutation.variables), text: friendsErrorText(mutation.error) } : undefined;
 
   return <div className="page friends-page">
     <div className="friends-wrap">
@@ -62,7 +70,7 @@ export function FriendsPage() {
           <h1>{t("friends.title")}</h1>
           {status && snapshot && <p title={serverHost(status.serverUrl)}>{countsText(snapshot, offline)}</p>}
         </div>
-        {snapshot && snapshot.friends.length >= SEARCH_FROM && <label className="friends-find"><Search size={15} aria-hidden="true" />
+        {snapshot && (snapshot.friends.length >= SEARCH_FROM || search) && <label className="friends-find"><Search size={15} aria-hidden="true" />
           <input type="search" value={search} maxLength={32} placeholder={t("friends.filterName")} aria-label={t("friends.filterName")}
             onChange={(event) => setSearch(event.currentTarget.value)} />
         </label>}
@@ -76,20 +84,21 @@ export function FriendsPage() {
       </header>
       {error && <p className="friends-feedback" role="alert">{error}</p>}
       {mutation.isSuccess && mutation.variables?.type === "invite" && <p className="friends-feedback" data-success="true" role="status">{t("friends.inviteSent")}</p>}
+      {snapshot && <ProfileViewHost snapshot={snapshot} offline={offline} />}
       {query.isPending && <p className="friends-muted" role="status">{t("friends.loading")}</p>}
       {status && !snapshot && <FriendsActivation status={status} controls={controls} />}
       {status && snapshot && <>
         <OwnBar snapshot={snapshot} controls={controls} offline={offline} panel={panel} onPanel={openPanel} focus={focus}
-          onOpenFriend={(id) => { setPanel(null); setSearch(""); setReveal({ id }); }} onProfile={() => setViewing(snapshot.me.id)} />
+          onOpenFriend={(id) => { setPanel(null); setSearch(""); setReveal({ id }); }} onProfile={() => viewProfile(snapshot.me.id)} />
         <Fold open={adding} id="add-friend">
           <AddFriend snapshot={snapshot} controls={controls} disabled={offline} onClose={() => setAdding(false)} />
         </Fold>
         <NewsBar snapshot={snapshot} controls={controls} disabled={offline} open={news} onToggle={setNews} />
         <FriendSections snapshot={snapshot} controls={controls} offline={offline} search={search} reveal={reveal}
-          error={mutation.isError ? friendsErrorText(mutation.error) : undefined}
+          failed={failed}
           onAdd={() => { setAdding(true); toTop(); }}
-          onManage={(id) => { openPanel("luft"); setFocus({ id }); toTop(); }} onProfile={setViewing} />
-        {viewed && <ProfileView entry={viewed} own={viewing === snapshot.me.id} sharing={snapshot.options.shareListening && snapshot.options.presenceMode !== "invisible"} controls={controls} offline={offline} onClose={() => setViewing(null)} />}
+          onManage={(id) => { openPanel("luft"); setFocus({ id }); toTop(); }} onProfile={viewProfile}
+          onOpened={() => { if (!mutation.isPending) mutation.reset(); }} />
       </>}
     </div>
   </div>;

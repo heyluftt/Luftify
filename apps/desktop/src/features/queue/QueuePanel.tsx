@@ -2,7 +2,6 @@ import { X } from "lucide-react";
 import {
   useEffect,
   useRef,
-  useState,
 } from "react";
 import { createPortal } from "react-dom";
 
@@ -16,11 +15,10 @@ import { QueueCurrentItem } from "./QueueCurrentItem";
 import { QueueFeedback } from "./QueueFeedback";
 import { QueueUpcoming } from "./QueueUpcoming";
 import { useQueueController } from "./useQueueController";
-import { prefersLessMotion } from "../motion/motionLevel";
+import { useSidePanel } from "./useSidePanel";
 
 const FOCUSABLE =
   "button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex='-1'])";
-const PANEL_EXIT_MS = 180;
 
 export function QueuePanel() {
   const room = useListenRoomState((state) => state.status);
@@ -30,30 +28,11 @@ export function QueuePanel() {
   const setOpen = useUiStore((store) => store.setQueueOpen);
   const closeButton = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
-  const [mounted, setMounted] = useState(open);
+  const { mounted, swapped, frame } = useSidePanel(open, useUiStore((store) => store.recentOpen));
 
   const controller = useQueueController(open && !inRoom && !localSelection, 2_500);
   const { connected, canRead, queue } = controller;
   const currentItem = queue.data?.currentItem;
-
-  useEffect(() => {
-    if (open) {
-      setMounted(true);
-      return;
-    }
-
-    if (!mounted) {
-      return;
-    }
-
-    const reducedMotion = prefersLessMotion();
-    const timeout = window.setTimeout(
-      () => setMounted(false),
-      reducedMotion ? 0 : PANEL_EXIT_MS,
-    );
-
-    return () => window.clearTimeout(timeout);
-  }, [mounted, open]);
 
   useEffect(() => {
     if (!open) {
@@ -61,7 +40,7 @@ export function QueuePanel() {
     }
 
     const previouslyFocused =
-      document.activeElement instanceof HTMLElement
+      !swapped && document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
     const previousBodyOverflow =
@@ -119,13 +98,11 @@ export function QueuePanel() {
           : document.querySelector<HTMLElement>('.playerbar [aria-controls="queue-panel"]'))?.focus(),
       );
     };
-  }, [open, setOpen]);
+  }, [open, setOpen, swapped]);
 
   if (!mounted || typeof document === "undefined") {
     return null;
   }
-
-  const motionClass = open ? "is-open" : "is-closing";
 
   const content = inRoom && room ? <SharedQueuePanel key={room.roomId} status={room} compact /> : localSelection ? (
     <LocalQueueContent selection={localSelection} compact />
@@ -155,7 +132,8 @@ export function QueuePanel() {
 
   return createPortal(
     <div
-      className={`queue-panel-backdrop ${motionClass}`}
+      {...frame}
+      className="queue-panel-backdrop"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
@@ -166,7 +144,7 @@ export function QueuePanel() {
       <aside
         id="queue-panel"
         ref={panel}
-        className={`queue-panel ${motionClass}`}
+        className="queue-panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby="queue-panel-title"

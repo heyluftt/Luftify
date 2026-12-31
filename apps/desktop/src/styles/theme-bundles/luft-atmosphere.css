@@ -107,19 +107,17 @@
 :root[data-theme="luft.violet"] .app-frame:is([data-theme-art="none"], [data-theme-art="lyrics"]) .violet-night { opacity: 0.55; }
 :root[data-theme="luft.violet"] .app-frame:is([data-theme-art="none"], [data-theme-art="lyrics"]) .violet-pearl { display: none; }
 
-@media (prefers-reduced-motion: no-preference) {
-  .violet-night { animation: violet-enter 1.6s var(--ease-out); }
-  .violet-moon { animation: violet-breathe calc(16s * var(--motion-scale, 1)) ease-in-out infinite; }
-  .violet-ribbon-a { animation: violet-drift-a calc(46s * var(--motion-scale, 1)) ease-in-out infinite alternate; }
-  .violet-ribbon-b { animation: violet-drift-b calc(58s * var(--motion-scale, 1)) ease-in-out infinite alternate; }
-  .violet-ribbon-c { animation: violet-drift-c calc(39s * var(--motion-scale, 1)) ease-in-out infinite alternate; }
-  .violet-stars-twinkle-a { animation: violet-twinkle calc(7s * var(--motion-scale, 1)) ease-in-out infinite; }
-  .violet-stars-twinkle-b { animation: violet-twinkle calc(9.5s * var(--motion-scale, 1)) ease-in-out -4s infinite; }
-  .violet-pearl { animation: violet-rise calc(var(--rise) * var(--motion-scale, 1)) linear var(--delay) infinite; }
-}
+.violet-night { animation: violet-enter 1.6s var(--ease-out); }
+.violet-moon { animation: violet-breathe calc(16s * var(--loop-scale, 1)) ease-in-out infinite; }
+.violet-ribbon-a { animation: violet-drift-a calc(46s * var(--loop-scale, 1)) ease-in-out infinite alternate; }
+.violet-ribbon-b { animation: violet-drift-b calc(58s * var(--loop-scale, 1)) ease-in-out infinite alternate; }
+.violet-ribbon-c { animation: violet-drift-c calc(39s * var(--loop-scale, 1)) ease-in-out infinite alternate; }
+.violet-stars-twinkle-a { animation: violet-twinkle calc(7s * var(--loop-scale, 1)) ease-in-out infinite; }
+.violet-stars-twinkle-b { animation: violet-twinkle calc(9.5s * var(--loop-scale, 1)) ease-in-out -4s infinite; }
+.violet-pearl { animation: violet-rise calc(var(--rise) * var(--loop-scale, 1)) linear var(--delay) infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .violet-pearl { display: none; }
+  :root:not([data-motion]) .violet-pearl { display: none; }
 }
 
 @keyframes violet-enter { from { opacity: 0; } }

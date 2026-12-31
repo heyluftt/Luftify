@@ -1,7 +1,6 @@
 /*
- * Role badges and avatar rings. Each role has its own colours (--role-a/-b);
- * text and fills are mixed with the theme's tokens, so badges read on dark
- * and light themes alike. Every animation moves transform or opacity only,
+ * Role badges and avatar rings. Each role has its own colours (--role-a/-b)
+ * and its own material. Every animation moves transform or opacity only,
  * runs on a long, calm cycle and stops with reduced motion (ds/base.css).
  */
 
@@ -12,17 +11,14 @@
 [data-role="tester"] { --role-a: #b39bff; --role-b: #7f8cff; --role-c: #d4c6ff; }
 
 /* ---------- Badge ---------- */
-.role-badges {
-  display: inline-flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  vertical-align: middle;
-}
+.role-badges { display: inline-flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 4px; vertical-align: middle; }
 
+/* emaille mit gefasstem rand, gleich auf jedem theme */
 .role-badge {
-  --role-ink: color-mix(in srgb, var(--role-a) 72%, var(--text));
+  --enamel: oklch(from var(--role-a) var(--enamel-l, .45) calc(c * 1.05) h);
+  --enamel-top: oklch(from var(--role-a) calc(var(--enamel-l, .45) + .13) calc(c * 1.05) h);
+  --rim: linear-gradient(170deg, color-mix(in srgb, var(--role-a) 80%, #fff), color-mix(in srgb, var(--role-a) 55%, #1a1f29) 50%, color-mix(in srgb, var(--role-a) 85%, #fff));
+  --role-ink: color-mix(in srgb, var(--role-a) 12%, #fff);
   position: relative;
   display: inline-flex;
   height: 20px;
@@ -32,13 +28,10 @@
   padding: 0 8px 0 6px;
   overflow: hidden;
   isolation: isolate;
-  /* A gradient edge around a softly lit fill. */
   border: 1px solid transparent;
   border-radius: var(--r-full);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--role-a) 22%, var(--canvas)), color-mix(in srgb, var(--role-a) 10%, var(--canvas))) padding-box,
-    linear-gradient(135deg, color-mix(in srgb, var(--role-a) 70%, transparent), color-mix(in srgb, var(--role-b, var(--role-a)) 30%, transparent) 55%, color-mix(in srgb, var(--role-a) 55%, transparent)) border-box;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), 0 2px 10px -6px color-mix(in srgb, var(--role-a) 80%, transparent);
+  background: linear-gradient(180deg, var(--enamel-top), var(--enamel) 58%) padding-box, var(--rim) border-box;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), inset 0 -2px 4px -1px rgb(0 0 0 / 35%), 0 1px 3px rgb(0 0 0 / 28%);
   color: var(--role-ink);
   font-size: 11px;
   font-weight: var(--fw-semibold);
@@ -46,73 +39,58 @@
   line-height: 1;
   white-space: nowrap;
   cursor: default;
-  transition: transform var(--duration-normal) var(--ease-spring), box-shadow var(--duration-normal) ease;
+  transition: transform var(--duration-normal) var(--ease-spring);
 }
-
-.role-badge:hover {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 4px 16px -6px color-mix(in srgb, var(--role-a) 90%, transparent);
-  transform: translateY(-1px);
-}
-
-.role-badge > svg {
-  width: 12px;
-  height: 12px;
-  flex: 0 0 auto;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--role-a) 70%, transparent));
-}
+.role-badge:hover { transform: translateY(-1px); }
+.role-badge > svg { width: 12px; height: 12px; flex: 0 0 auto; }
+.role-badge[data-badge-color] > svg { color: oklch(from var(--role-a) .9 calc(c * .8) h); transition: transform var(--duration-normal) var(--ease-spring); }
+.role-badge[data-badge-color]:hover > svg { transform: scale(1.18) rotate(-8deg); }
 .role-badge[data-icon-only] { width: 20px; padding: 0; justify-content: center; }
-
 .role-badge[data-size="md"] { height: 24px; gap: 5px; padding: 0 10px 0 8px; font-size: var(--fs-xs); }
 .role-badge[data-size="md"] > svg { width: 14px; height: 14px; }
 .role-badge[data-size="lg"] { height: 30px; gap: 6px; padding: 0 13px 0 10px; font-size: var(--fs-sm); }
 .role-badge[data-size="lg"] > svg { width: 16px; height: 16px; }
+.role-badge-more { color: var(--text-2); font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; }
 
-.role-badge-more {
-  color: var(--text-2);
-  font-size: var(--fs-2xs);
-  font-variant-numeric: tabular-nums;
-}
+/* neben pillen sitzen die pins auf derselben linie */
+.quest-badge { display: inline-grid; flex: none; place-items: center; vertical-align: middle; }
+.me-id .quest-badge > .pin { --pin: 34px; margin-block: -5px; }
 
-/* A sheen passing through: Luft often, Crew in gold now and then. */
 .role-badge:is([data-role="luft"], [data-role="crew"])::after {
   position: absolute;
   z-index: -1;
   inset: 0 auto 0 0;
   width: 60%;
-  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 36%), transparent);
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 75%), transparent);
   content: "";
   transform: translateX(-120%);
-  animation: role-sheen 5.2s ease-in-out infinite;
+  animation: role-sheen calc(6s * var(--loop-scale, 1)) ease-in-out infinite;
 }
-.role-badge[data-role="crew"]::after { background: linear-gradient(100deg, transparent, color-mix(in srgb, #fff3c4 60%, transparent), transparent); animation-duration: 7s; }
 
-/* Luft: iridescent fill and edge, a glint that sparkles at the end. */
+/* Luft: perlmutt */
 .role-badge[data-role="luft"] {
+  --role-ink: #2c2358;
+  --rim: linear-gradient(100deg, #fff, #b8a5ee 30%, #f6b8dc 55%, #9fd8f8 80%, #fff);
   background:
-    linear-gradient(100deg,
-      color-mix(in srgb, var(--role-a) 26%, var(--canvas)),
-      color-mix(in srgb, var(--role-b) 26%, var(--canvas)) 55%,
-      color-mix(in srgb, var(--role-c) 24%, var(--canvas))) padding-box,
-    linear-gradient(100deg, var(--role-a), var(--role-b), var(--role-c), var(--role-a)) border-box;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 0 16px -4px color-mix(in srgb, var(--role-b) 70%, transparent);
-  color: color-mix(in srgb, var(--role-b) 40%, var(--text));
+    linear-gradient(180deg, rgb(255 255 255 / 75%), transparent 45%) padding-box,
+    linear-gradient(104deg, #bfe7ff, #cdbdff 34%, #ffc3e4 62%, #d3f1ff 88%) padding-box,
+    var(--rim) border-box;
+  box-shadow: inset 0 -3px 5px -2px rgb(108 78 190 / 45%), 0 1px 3px rgb(0 0 0 / 28%), 0 0 14px -4px rgb(195 166 255 / 80%);
 }
-.role-badge[data-role="luft"] > svg { animation: role-drift 5.2s ease-in-out infinite; }
-.role-badge[data-role="luft"]::before {
-  position: absolute;
-  top: 2px;
-  right: 3px;
-  width: 5px;
-  height: 5px;
-  background: #fff;
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-  content: "";
-  opacity: 0;
-  animation: role-glint 5.2s ease-in-out infinite;
-}
+.role-badge[data-role="luft"] > svg { animation: role-drift calc(5.2s * var(--loop-scale, 1)) ease-in-out infinite; }
 
-/* Dev: a terminal: monospace label, green glow, a blinking caret. */
-.role-badge[data-role="dev"] { font-family: var(--font-mono); letter-spacing: 0; }
+/* Dev: schwarzes glas mit grünem phosphor */
+.role-badge[data-role="dev"] {
+  --role-ink: #5dffc0;
+  background:
+    repeating-linear-gradient(180deg, rgb(62 224 168 / 9%) 0 1px, transparent 1px 3px) padding-box,
+    radial-gradient(ellipse at 40% 50%, #0c3b2c, #04110d 75%) padding-box,
+    linear-gradient(180deg, #55606a, #1c2329 45%, #39434b) border-box;
+  box-shadow: inset 0 1px 5px rgb(0 0 0 / 80%), 0 1px 3px rgb(0 0 0 / 28%);
+  font-family: var(--font-mono);
+  letter-spacing: 0;
+  text-shadow: 0 0 7px rgb(62 224 168 / 75%);
+}
 .role-badge[data-role="dev"] > span::after {
   display: inline-block;
   width: .5em;
@@ -121,49 +99,57 @@
   background: currentColor;
   content: "";
   vertical-align: -1px;
-  animation: role-caret 1.2s steps(1) infinite;
+  animation: role-caret calc(1.2s * var(--loop-scale, 1)) steps(1) infinite;
 }
 
-/* Heart: a heartbeat, twice, then rest, with a warm glow on the beat. */
-.role-badge[data-role="heart"] > svg {
-  fill: currentColor;
-  animation: role-beat 2.6s ease-in-out infinite;
-}
-
-/* Crew: a gold edge, the star lights up now and then. */
-.role-badge[data-role="crew"] {
+/* Herz: roter lack */
+.role-badge[data-role="heart"] {
+  --role-ink: #fff;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--role-a) 24%, var(--canvas)), color-mix(in srgb, var(--role-b) 12%, var(--canvas))) padding-box,
-    linear-gradient(135deg, #ffe39a, #ff9f43 50%, #ffe39a) border-box;
+    radial-gradient(120% 70% at 50% -8%, rgb(255 255 255 / 62%), rgb(255 255 255 / 6%) 70%, transparent 72%) padding-box,
+    linear-gradient(180deg, #e8385f, #a80f38) padding-box,
+    linear-gradient(180deg, #ff9db4, #7d0a2a) border-box;
+  box-shadow: inset 0 -3px 5px -2px rgb(255 122 150 / 55%), 0 1px 3px rgb(0 0 0 / 28%);
+  text-shadow: 0 1px 1px rgb(90 0 25 / 60%);
 }
-.role-badge[data-role="crew"] > svg {
-  fill: color-mix(in srgb, currentColor 35%, transparent);
-  animation: role-twinkle 4.6s ease-in-out infinite;
-}
+.role-badge[data-role="heart"] > svg { fill: currentColor; animation: role-beat calc(2.6s * var(--loop-scale, 1)) ease-in-out infinite; }
 
-/* Tester: the flask tips a little and two bubbles rise. */
-.role-badge[data-role="tester"] > svg {
-  transform-origin: 50% 90%;
-  animation: role-wobble 4s ease-in-out infinite;
+/* Crew: gebürstetes gold, gravur */
+.role-badge[data-role="crew"] {
+  --role-ink: #3c2502;
+  background:
+    repeating-linear-gradient(180deg, rgb(255 255 255 / 13%) 0 1px, rgb(110 62 0 / 8%) 1px 2px, transparent 2px 3px) padding-box,
+    linear-gradient(100deg, #e2ae44, #ffeeb0 30%, #e0a83f 58%, #f7d984 80%, #cf9530) padding-box,
+    linear-gradient(180deg, #fff4c9, #8f5d12) border-box;
+  box-shadow: inset 0 -2px 3px -1px rgb(110 62 0 / 45%), 0 1px 3px rgb(0 0 0 / 28%);
+  text-shadow: 0 1px 0 rgb(255 246 208 / 65%);
 }
-.role-badge[data-role="tester"]::before,
-.role-badge[data-role="tester"]::after {
+.role-badge[data-role="crew"] > svg { fill: currentColor; animation: role-twinkle calc(4.6s * var(--loop-scale, 1)) ease-in-out infinite; }
+
+/* Tester: reagenzglas, halb voll */
+.role-badge[data-role="tester"] {
+  --role-ink: #fff;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 34%) 1px, rgb(255 255 255 / 5%) 5px, transparent 7px) padding-box,
+    linear-gradient(177deg, #35305a 24%, #d8ccff 27%, #8466f5 33%, #4b30bd) padding-box,
+    linear-gradient(180deg, #d9d2f5, #6f63a8 60%, #b6a5ff) border-box;
+  text-shadow: 0 1px 2px rgb(20 8 70 / 80%);
+}
+.role-badge[data-role="tester"] > svg { transform-origin: 50% 90%; animation: role-wobble calc(4s * var(--loop-scale, 1)) ease-in-out infinite; }
+.role-badge[data-role="tester"]::before, .role-badge[data-role="tester"]::after {
   position: absolute;
-  bottom: 4px;
-  left: 9px;
+  z-index: -1;
+  right: 16%;
+  bottom: 2px;
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--role-a) 60%, #fff);
+  background: #e6dcff;
   content: "";
   opacity: 0;
-  animation: role-bubble 4s ease-in infinite;
+  animation: role-bubble calc(4s * var(--loop-scale, 1)) ease-in infinite;
 }
-.role-badge[data-role="tester"]::after { left: 12px; width: 2px; height: 2px; animation-delay: -1.6s; }
-.role-badge[data-role="tester"][data-size="md"]::before { left: 11px; }
-.role-badge[data-role="tester"][data-size="md"]::after { left: 14px; }
-.role-badge[data-role="tester"][data-size="lg"]::before { left: 14px; }
-.role-badge[data-role="tester"][data-size="lg"]::after { left: 18px; }
+.role-badge[data-role="tester"]::after { right: 38%; width: 2px; height: 2px; animation-delay: -1.6s; }
 
 /* ---------- Avatar ring ---------- */
 .role-avatar {
@@ -197,7 +183,7 @@
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
 }
 
-.role-avatar[data-role="luft"]::before { animation: role-spin 9s linear infinite; }
+.role-avatar[data-role="luft"]::before { animation: role-spin calc(9s * var(--loop-scale, 1)) linear infinite; }
 
 /* The profile's own frames: profile-frames.css. */
 
@@ -209,10 +195,10 @@
   border-radius: 50%;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--role-b) 38%, transparent), transparent);
   content: "";
-  animation: role-halo 5s ease-in-out infinite;
+  animation: role-halo calc(5s * var(--loop-scale, 1)) ease-in-out infinite;
 }
 
-.role-avatar[data-role="heart"]::before { animation: role-pulse 2.6s ease-in-out infinite; }
+.role-avatar[data-role="heart"]::before { animation: role-pulse calc(2.6s * var(--loop-scale, 1)) ease-in-out infinite; }
 
 /* ---------- Custom friend code ---------- */
 .role-code {
@@ -226,7 +212,7 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: role-code 8s ease-in-out infinite;
+  animation: role-code calc(8s * var(--loop-scale, 1)) steps(80) infinite;
 }
 
 @keyframes role-sheen {
@@ -237,12 +223,6 @@
 @keyframes role-drift {
   0%, 100% { transform: translateX(0); }
   50% { transform: translateX(1.5px); }
-}
-
-@keyframes role-glint {
-  0%, 62%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); }
-  72% { opacity: 1; transform: scale(1.2) rotate(45deg); }
-  84% { opacity: 0; transform: scale(.4) rotate(90deg); }
 }
 
 @keyframes role-bubble {
@@ -302,11 +282,8 @@
 [data-badge-color="sky"] { --role-a: #7cc8ff; }
 [data-badge-color="violet"] { --role-a: #b39bff; }
 [data-badge-color="rose"] { --role-a: #ff7aa8; }
-[data-badge-color="amber"] { --role-a: #ffc15c; }
+[data-badge-color="amber"] { --role-a: #ff9f38; --enamel-l: .58; }
 [data-badge-color="mint"] { --role-a: #4fe0b0; }
 [data-badge-color="coral"] { --role-a: #ff8a65; }
-[data-badge-color="gold"] { --role-a: #ffd166; }
+[data-badge-color="gold"] { --role-a: #ffc845; --enamel-l: .64; }
 [data-badge-color="slate"] { --role-a: #9aa7bd; }
-
-.role-badge[data-badge-color] > svg { transition: transform var(--duration-normal) var(--ease-spring); }
-.role-badge[data-badge-color]:hover > svg { transform: scale(1.18) rotate(-8deg); }

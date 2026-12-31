@@ -973,21 +973,21 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lyrics-stage,
-  .lyrics-now,
-  .lyrics-lines button,
-  .lyrics-lines button::before,
-  .lyrics-view-controls,
-  .lyrics-view-option,
-  .lyrics-details-toggle,
-  .lyrics-fullscreen-toggle {
+  :root:not([data-motion]) .lyrics-stage,
+  :root:not([data-motion]) .lyrics-now,
+  :root:not([data-motion]) .lyrics-lines button,
+  :root:not([data-motion]) .lyrics-lines button::before,
+  :root:not([data-motion]) .lyrics-view-controls,
+  :root:not([data-motion]) .lyrics-view-option,
+  :root:not([data-motion]) .lyrics-details-toggle,
+  :root:not([data-motion]) .lyrics-fullscreen-toggle {
     animation: none;
     transition: none;
   }
 
-  .lyrics-cover-content,
-  .lyrics-cover-artwork,
-  .lyrics-cover-copy {
+  :root:not([data-motion]) .lyrics-cover-content,
+  :root:not([data-motion]) .lyrics-cover-artwork,
+  :root:not([data-motion]) .lyrics-cover-copy {
     animation: none;
   }
 }

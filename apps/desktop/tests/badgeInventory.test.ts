@@ -19,4 +19,10 @@ describe("badge inventory", () => {
     const withQuests = ownedBadges({ roles: ["dev"], achievements: ["along", "dragon", "first_friend"] }, catalog);
     expect(withQuests.map((badge) => badge.key)).toEqual(["role:dev", "quest:first_friend", "quest:along"]);
   });
+
+  it("has one pin per achievement family and moves a chosen one up", () => {
+    const withPins = ownedBadges({ roles: [], achievements: ["listen_1", "listen_10", "along"] }, catalog);
+    expect(withPins.map((badge) => badge.key)).toEqual(["quest:listen_10", "quest:along"]);
+    expect(shownBadges(withPins, ["quest:listen_1", "quest:listen_10"]).map((badge) => badge.key)).toEqual(["quest:listen_10"]);
+  });
 });

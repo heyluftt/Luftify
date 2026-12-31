@@ -63,7 +63,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .recap-chart-bars > span {
+  :root:not([data-motion]) .recap-chart-bars > span {
     animation: none;
     transform: scaleY(var(--bar));
   }

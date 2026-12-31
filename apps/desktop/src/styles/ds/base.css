@@ -273,17 +273,6 @@ input:-webkit-autofill:focus {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
-  }
-}
-
 /* Minimised or in the tray: decorative motion rests (see windowActivity.ts). */
 :root[data-window-idle] *,
 :root[data-window-idle] *::before,

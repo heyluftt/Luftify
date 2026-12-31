@@ -13,7 +13,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
  * zoom with the slider or the mouse wheel, arrow keys move in steps. Warns
  * when the chosen part has fewer pixels than the frame will show.
  */
-export function MediaCropper({ file, aspect, round, targetWidth, onCancel, onConfirm, onError }: {
+export function MediaCropper({ file, aspect, round, targetWidth, disabled, onCancel, onConfirm, onError }: {
   file: File;
   /** Width over height of the frame. */
   aspect: number;
@@ -21,6 +21,7 @@ export function MediaCropper({ file, aspect, round, targetWidth, onCancel, onCon
   round?: boolean;
   /** Pixels across that the result has; less looks soft. */
   targetWidth: number;
+  disabled?: boolean;
   onCancel: () => void;
   onConfirm: (crop: Crop) => void;
   onError?: () => void;
@@ -69,6 +70,16 @@ export function MediaCropper({ file, aspect, round, targetWidth, onCancel, onCon
     setZoom(next);
     settle(center, next);
   };
+  const wheel = useRef<(delta: number) => void>(() => undefined);
+  wheel.current = (delta) => zoomTo(zoom - delta * 0.0015);
+  // onWheel is passive, the page would scroll along
+  useEffect(() => {
+    const element = stage.current;
+    const turn = (event: WheelEvent) => { event.preventDefault(); wheel.current(event.deltaY); };
+    element?.addEventListener("wheel", turn, { passive: false });
+    return () => element?.removeEventListener("wheel", turn);
+  }, []);
+  const measured = (width: number, height: number) => { if (width && height) setSize({ width, height }); else onError?.(); };
   const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = event.shiftKey ? 40 : 10;
     const moves: Record<string, [number, number]> = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
@@ -88,7 +99,6 @@ export function MediaCropper({ file, aspect, round, targetWidth, onCancel, onCon
   return <div className="media-cropper">
     <div ref={stage} className="media-cropper-stage" data-round={round || undefined} style={{ aspectRatio: `${aspect}` }}
       role="application" tabIndex={0} aria-label={t("profileLook.cropMove")} onKeyDown={onKey}
-      onWheel={(event) => zoomTo(zoom - event.deltaY * 0.0015)}
       onPointerDown={(event: PointerEvent<HTMLDivElement>) => { event.currentTarget.setPointerCapture(event.pointerId); drag.current = { x: event.clientX, y: event.clientY }; }}
       onPointerMove={(event) => {
         if (!drag.current) return;
@@ -98,10 +108,10 @@ export function MediaCropper({ file, aspect, round, targetWidth, onCancel, onCon
       onPointerUp={() => { drag.current = null; }}
       onPointerCancel={() => { drag.current = null; }}>
       {url && (video
-        ? <video src={url} muted loop autoPlay playsInline style={media} aria-hidden="true"
-          onLoadedMetadata={(event) => setSize({ width: event.currentTarget.videoWidth, height: event.currentTarget.videoHeight })} />
+        ? <video src={url} muted loop autoPlay playsInline style={media} aria-hidden="true" onError={onError}
+          onLoadedMetadata={(event) => measured(event.currentTarget.videoWidth, event.currentTarget.videoHeight)} />
         : <img src={url} alt="" draggable={false} style={media} onError={onError}
-          onLoad={(event) => setSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })} />)}
+          onLoad={(event) => measured(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)} />)}
     </div>
     <div className="media-cropper-zoom">
       <ZoomIn size={15} aria-hidden="true" />
@@ -111,7 +121,7 @@ export function MediaCropper({ file, aspect, round, targetWidth, onCancel, onCon
     {soft && <small className="media-cropper-soft">{t("profileLook.cropSoft")}</small>}
     <div className="media-cropper-actions">
       <button type="button" className="secondary-button" onClick={onCancel}><X size={15} aria-hidden="true" />{t("friends.cancel")}</button>
-      <button type="button" className="primary-button" disabled={!crop} onClick={() => crop && onConfirm(crop)}>
+      <button type="button" className="primary-button" disabled={!crop || disabled} onClick={() => crop && onConfirm(crop)}>
         <Check size={15} aria-hidden="true" />{t("profileLook.cropApply")}
       </button>
     </div>

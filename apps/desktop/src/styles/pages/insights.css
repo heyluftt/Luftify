@@ -159,7 +159,7 @@
 @keyframes insights-rise { from { transform: scaleY(0); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .insights-column, .insights-places li, .insights-bars i { animation: none; }
+  :root:not([data-motion]) .insights-column, :root:not([data-motion]) .insights-places li, :root:not([data-motion]) .insights-bars i { animation: none; }
 }
 
 @container insights (min-width: 1300px) {

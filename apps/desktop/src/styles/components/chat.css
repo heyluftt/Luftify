@@ -92,6 +92,6 @@
   .chat-layout[data-selected="true"] .chat-conversations, .chat-layout[data-selected="false"] .chat-unselected { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .chat-conversation, .chat-around-friend, .chat-search { transition: none; }
-  .chat-conversation-copy i { animation: none; }
+  :root:not([data-motion]) .chat-conversation, :root:not([data-motion]) .chat-around-friend, :root:not([data-motion]) .chat-search { transition: none; }
+  :root:not([data-motion]) .chat-conversation-copy i { animation: none; }
 }

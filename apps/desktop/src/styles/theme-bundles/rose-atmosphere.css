@@ -35,7 +35,7 @@
     radial-gradient(ellipse 70% 58% at 78% 12%, rgb(var(--rose-wine-rgb) / 26%), transparent 68%);
   filter: blur(8px);
   opacity: 0.9;
-  animation: rose-lamp-breathe calc(13s * var(--motion-scale, 1)) ease-in-out infinite;
+  animation: rose-lamp-breathe calc(13s * var(--loop-scale, 1)) ease-in-out infinite;
 }
 
 .rose-silk {
@@ -46,7 +46,7 @@
     linear-gradient(32deg, transparent 38%, rgb(var(--rose-champagne-rgb) / 6%) 51%, transparent 64%);
   filter: blur(34px);
   opacity: 0.85;
-  animation: rose-silk-drift calc(48s * var(--motion-scale, 1)) ease-in-out infinite alternate;
+  animation: rose-silk-drift calc(48s * var(--loop-scale, 1)) ease-in-out infinite alternate;
 }
 
 .rose-grain {
@@ -70,7 +70,7 @@
     radial-gradient(circle at 34% 30%, #fffafb, rgb(var(--rose-pearl-rgb) / 70%) 38%, transparent 72%);
   opacity: 0.42;
   filter: blur(0.35px);
-  animation: rose-mote-drift calc(32s * var(--motion-scale, 1)) ease-in-out infinite;
+  animation: rose-mote-drift calc(32s * var(--loop-scale, 1)) ease-in-out infinite;
 }
 
 .rose-mote-a { top: 14%; left: 18%; animation-delay: -2s; --rose-mote-scale: 0.7; }
@@ -102,22 +102,17 @@
   opacity: 0.48;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .rose-chamber {
-    animation: rose-chamber-enter 1.4s ease-out;
-  }
+.rose-chamber {
+  animation: rose-chamber-enter 1.4s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rose-lamp,
-  .rose-silk,
-  .rose-mote,
-  .rose-chamber {
+  :root:not([data-motion]) :is(.rose-lamp, .rose-silk, .rose-mote, .rose-chamber) {
     animation: none;
   }
-  .rose-lamp { opacity: 0.88; }
-  .rose-silk { opacity: 0.7; }
-  .rose-mote { opacity: 0.34; transform: scale(var(--rose-mote-scale, 1)); }
+  :root:not([data-motion]) .rose-lamp { opacity: 0.88; }
+  :root:not([data-motion]) .rose-silk { opacity: 0.7; }
+  :root:not([data-motion]) .rose-mote { opacity: 0.34; transform: scale(var(--rose-mote-scale, 1)); }
 }
 
 @media (max-width: 1120px) {

@@ -1,6 +1,7 @@
 import { Check, ChevronDown } from "lucide-react";
 import { Children, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { usePresence } from "../../components/ui/usePresence";
 import "../../styles/components/settings-select.css";
 
 export function SettingsSelect({ label, value, onChange, children, compact = false, disabled = false, inline = false }: {
@@ -18,6 +19,7 @@ export function SettingsSelect({ label, value, onChange, children, compact = fal
       && child.type === "option" ? [child.props] : []);
   const selected = options.findIndex((option) => option.value === value);
   const [open, setOpen] = useState(false);
+  const { mounted, closing, exit } = usePresence(open);
   const [active, setActive] = useState(0);
   const [position, setPosition] = useState({ left: 0, top: 0, width: 0, maxHeight: 280 });
   const trigger = useRef<HTMLButtonElement>(null);
@@ -120,7 +122,7 @@ export function SettingsSelect({ label, value, onChange, children, compact = fal
       }}>
       <span>{options[selected]?.children ?? value}</span><ChevronDown size={16} aria-hidden="true" />
     </button>
-    {open && createPortal(<div ref={menu} id={id} role="listbox" aria-label={label}
+    {mounted && createPortal(<div {...exit} aria-hidden={closing || undefined} ref={menu} id={id} role="listbox" aria-label={label}
       className={`settings-select-menu${compact ? " is-compact" : ""}`} style={position}
       onPointerDown={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.preventDefault()}>

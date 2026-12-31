@@ -120,14 +120,19 @@
   scale: .96;
 }
 
+/* keeps the hover where the card stood before the lift */
+.ds-tile:hover::before,
+.mix-card:hover::before {
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 6px;
+  content: "";
+}
+
 /* Room above a scrolling shelf, so a lifted card is not cut off. */
 .ds-shelf {
   margin-top: -8px;
   padding-top: 8px;
-}
-
-.ds-tile-art .album-art {
-  transition: box-shadow calc(380ms * var(--motion-scale)) var(--ease-bounce);
 }
 
 .ds-tile:hover .ds-tile-art .album-art {
@@ -153,7 +158,12 @@
   transform: scale(1.1) !important;
 }
 
-.ds-row-tile,
+.ds-row-tile {
+  transition:
+    scale calc(200ms * var(--motion-scale)) var(--ease-bounce),
+    background-color calc(200ms * var(--motion-scale)) ease;
+}
+
 .mix-card {
   transition:
     translate calc(320ms * var(--motion-scale)) var(--ease-bounce),
@@ -161,7 +171,6 @@
     background-color calc(200ms * var(--motion-scale)) ease;
 }
 
-.ds-row-tile:hover,
 .mix-card:hover {
   translate: 0 -2px;
 }
@@ -240,25 +249,91 @@
 }
 
 /* ---------- Panels, menus, dialogs ---------- */
-.queue-panel:not(.is-closing) {
+/* Transitions, so reopening mid-exit just turns around. */
+.queue-panel {
   transform-origin: 100% 100%;
-  animation: lively-panel-in calc(480ms * var(--motion-scale)) var(--ease-bounce) both;
-}
-
-.ds-dialog,
-.close-confirm {
-  animation: lively-dialog-in calc(440ms * var(--motion-scale)) var(--ease-bounce) both;
+  transition: opacity calc(480ms * var(--motion-scale)) var(--ease-bounce), transform calc(480ms * var(--motion-scale)) var(--ease-bounce);
 }
 
 .track-actions-menu,
 .settings-select-menu {
   transform-origin: top center;
-  animation: lively-menu-in calc(320ms * var(--motion-scale)) var(--ease-pop) both;
+  animation: none;
+  transition: opacity calc(320ms * var(--motion-scale)) var(--ease-pop), transform calc(320ms * var(--motion-scale)) var(--ease-pop);
 }
 
 .audio-quick-settings {
   transform-origin: 100% 100%;
-  animation: lively-panel-in calc(420ms * var(--motion-scale)) var(--ease-bounce) both;
+  transition: opacity calc(420ms * var(--motion-scale)) var(--ease-bounce), transform calc(420ms * var(--motion-scale)) var(--ease-bounce);
+}
+
+.close-confirm-backdrop {
+  animation: none;
+  transition: background-color var(--duration-normal) ease;
+}
+
+.close-confirm {
+  animation: none;
+  transition: opacity var(--duration-normal) ease, transform calc(440ms * var(--motion-scale)) var(--ease-bounce);
+}
+
+@starting-style {
+  .queue-panel,
+  .audio-quick-settings {
+    opacity: 0;
+    transform: translateY(24px) scale(.9);
+  }
+
+  .track-actions-menu,
+  .settings-select-menu {
+    opacity: 0;
+    transform: translateY(-6px) scale(.92);
+  }
+
+  .close-confirm-backdrop {
+    background-color: transparent;
+  }
+
+  .close-confirm {
+    opacity: 0;
+    transform: translateY(14px) scale(.88);
+  }
+}
+
+.ds-dialog {
+  animation: lively-dialog-in calc(440ms * var(--motion-scale)) var(--ease-bounce) both;
+}
+
+/* Exits (usePresence.ts) */
+/* opacity here would switch off the glass blur inside */
+:is(.queue-panel-backdrop, .close-confirm-backdrop)[data-closing] {
+  background-color: transparent;
+  pointer-events: none;
+  transition: background-color var(--duration-fast) var(--ease-exit);
+}
+
+:is(.track-actions-menu, .settings-select-menu, .audio-quick-settings)[data-closing],
+.queue-panel-backdrop[data-closing] .queue-panel,
+.close-confirm-backdrop[data-closing] .close-confirm {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-exit), transform var(--duration-fast) var(--ease-exit);
+}
+
+:is(.track-actions-menu, .settings-select-menu)[data-closing] {
+  transform: translateY(-4px) scale(.97);
+}
+
+.audio-quick-settings[data-closing] {
+  transform: translateY(12px) scale(.96);
+}
+
+.queue-panel-backdrop[data-closing] .queue-panel {
+  transform: translateX(24px);
+}
+
+.close-confirm-backdrop[data-closing] .close-confirm {
+  transform: translateY(8px) scale(.97);
 }
 
 .command-palette {
@@ -271,42 +346,11 @@
   transform: translate3d(0, 18px, 0) scale(.94);
 }
 
-@keyframes lively-panel-in {
-  from {
-    opacity: 0;
-    transform: translateY(24px) scale(.9);
-  }
-}
-
 @keyframes lively-dialog-in {
   from {
     opacity: 0;
     transform: translateY(14px) scale(.88);
   }
-}
-
-@keyframes lively-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(.92);
-  }
-}
-
-/* ---------- Signature: cover flight (features/motion/coverFlight.ts) ---------- */
-.cover-flight {
-  position: fixed;
-  z-index: 9000;
-  pointer-events: none;
-}
-
-.cover-flight-art {
-  margin: 0;
-  transform-origin: 0 0;
-  box-shadow: var(--shadow-2);
-}
-
-.player-cover-link .album-art[data-landing] {
-  animation: none;
 }
 
 /* Liking pops the heart. */

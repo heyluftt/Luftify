@@ -1,4 +1,4 @@
-import { AlbumArt } from "../../components/AlbumArt";
+import { SoftCover } from "../../components/SoftCover";
 import type { SocialProfile } from "./friendsTypes";
 import { accentColor, profileLook } from "./appearance";
 import { BannerEffect } from "./effects/BannerEffect";
@@ -18,7 +18,7 @@ export function ProfileBanner({ profile, className, effects = true }: {
   const tint = look.color ?? look.accent ?? "";
   return <div className={className ? `profile-banner ${className}` : "profile-banner"} data-banner={look.banner} data-accent={look.accent}
     style={accentColor(look.color)} aria-hidden="true">
-    {look.cover && <><AlbumArt title="" image={look.cover} size="small" /><CoverArtwork cover={look.cover} still={!effects} /></>}
+    {look.cover && <><SoftCover key={look.cover} image={look.cover} /><CoverArtwork cover={look.cover} still={!effects} /></>}
     {look.bannerMedia && <MotionMedia id={look.bannerMedia} playing={effects} className="profile-banner-media" />}
     <BannerArtwork banner={look.banner} still={!effects} tint={tint} />
     {effects && look.effect && <BannerEffect effect={look.effect} tint={tint} />}

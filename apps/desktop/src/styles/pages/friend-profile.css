@@ -15,6 +15,19 @@
   animation: friend-profile-fade var(--duration-normal) var(--ease-out);
 }
 
+/* not opacity or transform, the entrance may still hold those */
+.friend-profile-layer[data-closing] {
+  filter: opacity(0);
+  pointer-events: none;
+  transition: filter var(--duration-fast) var(--ease-exit);
+}
+
+.friend-profile-layer[data-closing] > section {
+  scale: .98;
+  translate: 0 8px;
+  transition: scale var(--duration-fast) var(--ease-exit), translate var(--duration-fast) var(--ease-exit);
+}
+
 /* Without a chosen background: the role colours, or the cover being heard. */
 .friend-profile-glow {
   position: absolute;

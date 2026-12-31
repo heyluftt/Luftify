@@ -1,5 +1,5 @@
 import { Check, Copy, Eye, EyeOff, Headphones, MessageCircle, ShieldBan, UserRound, UserRoundMinus, Wind, Pin, PinOff } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { t } from "../../../i18n";
 import { profileLook } from "../appearance";
@@ -25,6 +25,11 @@ export function FriendDetail({ friend, me, controls, offline, error, pinned, onP
   const [confirm, setConfirm] = useState<"removeFriend" | "block" | null>(null);
   const [invited, setInvited] = useState(false);
   const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied && !invited) return;
+    const timer = window.setTimeout(() => { setCopied(false); setInvited(false); }, copied ? 1800 : 4000);
+    return () => window.clearTimeout(timer);
+  }, [copied, invited]);
   const navigate = useNavigate();
   const { profile } = friend;
   const look = profileLook(profile);
@@ -37,7 +42,7 @@ export function FriendDetail({ friend, me, controls, offline, error, pinned, onP
 
   const menu: ProfileMenuItem[] = [
     { icon: pinned ? PinOff : Pin, label: t(pinned ? "friendsPage.unpin" : "friendsPage.pin"), onSelect: onPin },
-    { icon: copied ? Check : Copy, label: t(copied ? "friends.copied" : "friends.copyCode"), onSelect: () => {
+    { key: "code", keepOpen: true, icon: copied ? Check : Copy, label: t(copied ? "friends.copied" : "friends.copyCode"), onSelect: () => {
       void navigator.clipboard.writeText(profile.friendCode).then(() => setCopied(true), () => setCopied(false));
     } },
     ...(managesRoles(me) ? [{ icon: Wind, label: t("badges.manageFor", { name: profile.displayName }), onSelect: onManage }] : []),
@@ -47,7 +52,9 @@ export function FriendDetail({ friend, me, controls, offline, error, pinned, onP
     { icon: ShieldBan, label: t("friends.block"), danger: true, disabled: busy, onSelect: () => setConfirm("block") },
   ];
 
-  return <div className="friend-detail">
+  return <div className="friend-detail" data-enter="" onAnimationEnd={(event) => {
+    if ((event.target as HTMLElement).classList.contains("friend-detail-foot")) event.currentTarget.removeAttribute("data-enter");
+  }}>
     {(!quiet || side) && <div className="friend-detail-cols" data-single={quiet || !side || undefined}>
       {!quiet && <NowCard friend={friend} controls={controls} offline={offline} />}
       {side && <div className="friend-detail-side">

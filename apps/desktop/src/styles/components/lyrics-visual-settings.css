@@ -514,19 +514,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lyrics-visual-preview[data-enabled="true"] .lyrics-visual-preview-aura {
+  :root:not([data-motion]) .lyrics-visual-preview[data-enabled="true"] .lyrics-visual-preview-aura {
     animation: none;
     opacity: var(--preview-max-opacity);
     transform: scale(var(--preview-scale-min));
   }
 
-  .lyrics-visual-preview[data-enabled="true"] .lyrics-visual-preview-ring {
+  :root:not([data-motion]) .lyrics-visual-preview[data-enabled="true"] .lyrics-visual-preview-ring {
     animation: none;
     opacity: var(--preview-ring-opacity);
     transform: none;
   }
 
-  .lyrics-visual-preview[data-enabled="true"][data-mode="waves"] .lyrics-visual-preview-ring {
+  :root:not([data-motion]) .lyrics-visual-preview[data-enabled="true"][data-mode="waves"] .lyrics-visual-preview-ring {
     inset: auto;
   }
 }

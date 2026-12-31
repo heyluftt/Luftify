@@ -9,12 +9,14 @@ import {
 
 import { queueMoveChangesOrder } from "./queueReorder";
 import { dragTarget, placementFor } from "./queueDragGeometry";
+import { edgeSpeed, startEdgeScroll } from "./queueEdgeScroll";
 
 interface ActivePointerDrag {
   pointerId: number;
   sourceIndex: number;
   startX: number;
   startY: number;
+  pointerY: number;
   started: boolean;
   scrollContainer?: HTMLElement;
   startScrollTop: number;
@@ -63,6 +65,7 @@ export function useQueueDragReorder({
   const stateRef = useRef<QueueDragState | undefined>(undefined);
   const activeDrag = useRef<ActivePointerDrag | undefined>(undefined);
   const dropTimer = useRef<number | undefined>(undefined);
+  const stopScroll = useRef<() => void>(() => undefined);
 
   const setState = useCallback((next: QueueDragState | undefined) => {
     stateRef.current = next;
@@ -70,6 +73,7 @@ export function useQueueDragReorder({
   }, []);
 
   const reset = useCallback(() => {
+    stopScroll.current();
     window.clearTimeout(dropTimer.current);
     activeDrag.current?.row?.style.removeProperty(DRAG_OFFSET);
     activeDrag.current = undefined;
@@ -108,6 +112,7 @@ export function useQueueDragReorder({
         sourceIndex: index,
         startX: event.clientX,
         startY: event.clientY,
+        pointerY: event.clientY,
         started: false,
         ...(scrollContainer ? { scrollContainer } : {}),
         startScrollTop: scrollContainer?.scrollTop ?? 0,
@@ -116,6 +121,31 @@ export function useQueueDragReorder({
     },
     [enabled, reset],
   );
+
+  const follow = useRef<(active: ActivePointerDrag) => void>(() => undefined);
+  follow.current = (active) => {
+    const offset = dragOffset(active);
+    if (!Number.isFinite(offset)) return;
+    active.row?.style.setProperty(DRAG_OFFSET, `${offset}px`);
+
+    const targetIndex = dragTarget(active.sourceIndex, offset, active.pitch, count);
+    const current = stateRef.current;
+    if (current?.targetIndex !== targetIndex || current.phase !== "dragging") {
+      setState({ sourceIndex: active.sourceIndex, targetIndex, pitch: active.pitch, phase: "dragging" });
+    }
+  };
+  const pull = useRef<(active: ActivePointerDrag, container: HTMLElement) => number>(() => 0);
+  pull.current = (active, container) => {
+    // the song started playing meanwhile, its row is gone
+    if (!active.row?.isConnected) {
+      reset();
+      return 0;
+    }
+    const speed = edgeSpeed(container, active.pointerY);
+    // the dragged row stretches the list, without a stop it scrolls forever
+    const pastEnd = dragOffset(active) > (count - 1 - active.sourceIndex) * active.pitch;
+    return speed > 0 && pastEnd ? 0 : speed;
+  };
 
   const onPointerMove = useCallback(
     (event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -131,23 +161,22 @@ export function useQueueDragReorder({
         if (row) active.row = row;
         active.pitch = rowPitch(row, active.sourceIndex);
         document.body.classList.add("queue-reorder-active");
+        const container = active.scrollContainer;
+        if (container) {
+          stopScroll.current();
+          stopScroll.current = startEdgeScroll(
+            container,
+            () => pull.current(active, container),
+            () => follow.current(active),
+          );
+        }
       }
 
       event.preventDefault();
-      autoScroll(active.scrollContainer, event.clientY);
-
-      const scrolled = (active.scrollContainer?.scrollTop ?? 0) - active.startScrollTop;
-      const offset = event.clientY - active.startY + scrolled;
-      if (!Number.isFinite(offset)) return;
-      active.row?.style.setProperty(DRAG_OFFSET, `${offset}px`);
-
-      const targetIndex = dragTarget(active.sourceIndex, offset, active.pitch, count);
-      const current = stateRef.current;
-      if (current?.targetIndex !== targetIndex || current.phase !== "dragging") {
-        setState({ sourceIndex: active.sourceIndex, targetIndex, pitch: active.pitch, phase: "dragging" });
-      }
+      active.pointerY = event.clientY;
+      follow.current(active);
     },
-    [count, enabled, setState],
+    [enabled],
   );
 
   const releasePointer = (event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -160,6 +189,7 @@ export function useQueueDragReorder({
     (event: ReactPointerEvent<HTMLButtonElement>) => {
       const active = activeDrag.current;
       if (!active || active.pointerId !== event.pointerId) return;
+      stopScroll.current();
       const current = stateRef.current;
       const move = current && placementFor(current.sourceIndex, current.targetIndex);
       document.body.classList.remove("queue-reorder-active");
@@ -212,6 +242,10 @@ export function useQueueDragReorder({
   };
 }
 
+function dragOffset(active: ActivePointerDrag): number {
+  return active.pointerY - active.startY + (active.scrollContainer?.scrollTop ?? 0) - active.startScrollTop;
+}
+
 /** Distance from one row to the next, measured on the rendered rows. */
 function rowPitch(row: HTMLElement | undefined, index: number): number {
   if (!row) return 0;
@@ -233,24 +267,4 @@ function findScrollContainer(element: HTMLElement): HTMLElement | undefined {
     parent = parent.parentElement;
   }
   return undefined;
-}
-
-function autoScroll(container: HTMLElement | undefined, pointerY: number): void {
-  if (!container) return;
-
-  const bounds = container.getBoundingClientRect();
-  const edgeSize = Math.min(72, bounds.height * 0.16);
-  const upperDistance = pointerY - bounds.top;
-  const lowerDistance = bounds.bottom - pointerY;
-
-  if (upperDistance < edgeSize) {
-    container.scrollTop -= scrollStep(upperDistance, edgeSize);
-  } else if (lowerDistance < edgeSize) {
-    container.scrollTop += scrollStep(lowerDistance, edgeSize);
-  }
-}
-
-function scrollStep(distance: number, edgeSize: number): number {
-  const strength = 1 - Math.max(0, distance) / edgeSize;
-  return Math.round(4 + strength * 18);
 }

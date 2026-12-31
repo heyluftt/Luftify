@@ -1,3 +1,17 @@
+# 0.1.62
+
+- New profile view
+- All frames and name effects redrawn
+- New achievements: nine pins with levels
+- New badge menu, drag to sort
+- Smoother friends page
+- Covers no longer fly across the page
+- Profile editing: changes stay when you switch pages
+- Profile editing: larger pictures allowed, smoother colour picking
+- Menus, windows and the queue fade out cleanly
+- Queue keeps scrolling while you drag
+- Less load when idle
+
 # 0.1.61
 
 - New logo in the Glass theme

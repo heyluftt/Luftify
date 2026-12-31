@@ -39,7 +39,8 @@ export function ProfileSongPicker({ value, disabled, onChange }: { value: Shared
     </button>}
     <label className="shared-queue-filter" htmlFor={inputId}><Search size={15} aria-hidden="true" />
       <input id={inputId} value={input} maxLength={120} autoComplete="off" disabled={disabled}
-        placeholder={t("appearance.songSearch")} aria-label={t("appearance.songSearch")} onChange={(event) => setInput(event.currentTarget.value)} />
+        placeholder={t("appearance.songSearch")} aria-label={t("appearance.songSearch")} onChange={(event) => setInput(event.currentTarget.value)}
+        onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} />
     </label>
     {search.length >= 2 && <ul className="profile-song-results">
       {results.isFetching && !tracks.length && <li className="profile-song-empty">{t("listen.queueSearching")}</li>}

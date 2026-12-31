@@ -23,8 +23,8 @@
   to { transform: translate3d(-12px, 10px, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .prisma-scene.is-leaving { display: none; }
-  .prisma-atmosphere *, .prisma-atmosphere {
+  :root:not([data-motion]) .prisma-scene.is-leaving { display: none; }
+  :root:not([data-motion]) :is(.prisma-atmosphere, .prisma-atmosphere *) {
     animation: none !important;
     transition: none !important;
   }

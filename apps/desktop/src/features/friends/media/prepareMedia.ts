@@ -26,7 +26,7 @@ const VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
 /** Videos are cut to this length; longer clips loop worse anyway. */
 const VIDEO_SECONDS = 8;
 /** What a picked file may weigh before it is processed. */
-const MAX_INPUT_BYTES = 200 * 1024 * 1024;
+export const MAX_INPUT_BYTES = 200 * 1024 * 1024;
 
 interface Shape { width: number; height: number; bitrate: number }
 

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { t } from "../../i18n";
 import { desktopApi } from "../../services/desktopApi";
 import { MediaCropper, type Crop } from "../friends/media/MediaCropper";
+import { useExit } from "../../components/ui/usePresence";
 import { PlaylistDialog } from "./PlaylistDialog";
 import { PLAYLIST_COVER_ACCEPT, preparePlaylistCover } from "./preparePlaylistCover";
 import { refreshPlaylists } from "./usePlaylistActions";
@@ -12,6 +13,7 @@ export function PlaylistCoverDialog({ uri, image, onSaved, onClose }: {
   uri: string; image?: string | undefined; onSaved: (preview: string) => void; onClose: () => void;
 }) {
   const client = useQueryClient();
+  const leave = useExit(onClose);
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState<string>();
@@ -23,11 +25,11 @@ export function PlaylistCoverDialog({ uri, image, onSaved, onClose }: {
     onSuccess: (_result, data) => {
       onSaved(data);
       void refreshPlaylists(client, uri);
-      onClose();
+      leave.close();
     },
   });
   const busy = preparing || save.isPending;
-  const close = () => { if (!save.isPending) { task.current++; onClose(); } };
+  const close = () => { if (!save.isPending) { task.current++; leave.close(); } };
   const apply = async (crop: Crop) => {
     if (!file) return;
     const current = ++task.current;
@@ -39,7 +41,7 @@ export function PlaylistCoverDialog({ uri, image, onSaved, onClose }: {
     finally { if (current === task.current) setPreparing(false); }
   };
   const permission = (save.error as { message?: string } | null)?.message === "playlistCoverPermission";
-  return <PlaylistDialog id="playlist-cover-title" title={t("playlists.coverTitle")} onClose={close}>
+  return <PlaylistDialog id="playlist-cover-title" title={t("playlists.coverTitle")} closing={leave.closing} onClose={close}>
     {file && !preparing ? <MediaCropper key={`${file.name}-${file.lastModified}`} file={file} aspect={1} targetWidth={640}
       onError={() => { setInvalid(true); setFile(undefined); }}
       onCancel={() => { task.current++; setFile(undefined); setInvalid(false); }} onConfirm={(crop) => void apply(crop)} /> : <>

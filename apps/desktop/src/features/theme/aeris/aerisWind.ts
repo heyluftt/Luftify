@@ -48,7 +48,7 @@ export function startAerisWind(canvas: HTMLCanvasElement): () => void {
   if (!context) return () => undefined;
   // The theme's stylesheet loads on selection, so the colour is read once it is there.
   let color = "";
-  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  let drawn = false;
   let width = 0;
   let height = 0;
   let streaks: Streak[] = [];
@@ -136,6 +136,7 @@ export function startAerisWind(canvas: HTMLCanvasElement): () => void {
     context.clearRect(0, 0, width, height);
     color ||= getComputedStyle(canvas).getPropertyValue("--aeris-paper").trim();
     if (!color) return;
+    drawn = true;
     context.strokeStyle = color;
     context.lineCap = "round";
     context.lineJoin = "round";
@@ -172,6 +173,7 @@ export function startAerisWind(canvas: HTMLCanvasElement): () => void {
     height = Math.max(1, rect.height);
     canvas.width = Math.round(width);
     canvas.height = Math.round(height);
+    drawn = false;
     const count = Math.round(Math.min(lite ? 70 : 150, Math.max(lite ? 35 : 60, (width * height) / (lite ? 18000 : 9000))));
     streaks = Array.from({ length: count }, create);
     // Start with the trails already drawn out.
@@ -195,7 +197,11 @@ export function startAerisWind(canvas: HTMLCanvasElement): () => void {
   };
   const loop = (now: number) => {
     frame = window.requestAnimationFrame(loop);
-    if (idle()) { last = now; return; }
+    if (idle()) {
+      last = now;
+      if (!drawn) draw();
+      return;
+    }
     if (now - last < FRAME_MS) return;
     const interval = now - (last || now);
     last = now;
@@ -204,7 +210,7 @@ export function startAerisWind(canvas: HTMLCanvasElement): () => void {
     draw();
   };
 
-  const observer = new ResizeObserver(() => { resize(); if (reduced) draw(); });
+  const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
   const onPointer = (event: PointerEvent) => {
@@ -214,13 +220,9 @@ export function startAerisWind(canvas: HTMLCanvasElement): () => void {
     pointer.active = pointer.x >= 0 && pointer.y >= 0 && pointer.x <= rect.width && pointer.y <= rect.height;
   };
   const onLeave = () => { pointer.active = false; };
-  if (reduced) {
-    draw();
-  } else {
-    window.addEventListener("pointermove", onPointer, { passive: true });
-    document.addEventListener("pointerleave", onLeave);
-    frame = window.requestAnimationFrame(loop);
-  }
+  window.addEventListener("pointermove", onPointer, { passive: true });
+  document.addEventListener("pointerleave", onLeave);
+  frame = window.requestAnimationFrame(loop);
   return () => {
     window.cancelAnimationFrame(frame);
     observer.disconnect();

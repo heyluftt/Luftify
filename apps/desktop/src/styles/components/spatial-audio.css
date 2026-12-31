@@ -226,7 +226,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spatial-stage.is-active .spatial-ring {
+  :root:not([data-motion]) .spatial-stage.is-active .spatial-ring {
     animation: none;
   }
 }

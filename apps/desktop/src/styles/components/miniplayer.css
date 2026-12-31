@@ -697,10 +697,10 @@ html.miniplayer-root .miniplayer-app button:focus-visible:not(:disabled) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .miniplayer-app,
-  .miniplayer-progress,
-  .miniplayer-transport button,
-  .miniplayer-tools button {
+  :root:not([data-motion]) .miniplayer-app,
+  :root:not([data-motion]) .miniplayer-progress,
+  :root:not([data-motion]) .miniplayer-transport button,
+  :root:not([data-motion]) .miniplayer-tools button {
     transition: none;
   }
 }

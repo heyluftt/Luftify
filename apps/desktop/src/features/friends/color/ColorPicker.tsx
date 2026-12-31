@@ -40,6 +40,12 @@ export function ColorPicker({ value, onChange, disabled }: { value: string; onCh
     pick({ h: hsv.h, s: clamp(hsv.s + move[0]), v: clamp(hsv.v + move[1]) });
   };
 
+  const settle = () => {
+    const hex = normalizeHex(code);
+    if (hex && hex !== value) onChange(hex);
+    setCode(hex ?? value);
+  };
+
   return <div className="color-picker" data-disabled={disabled || undefined} style={{ "--picker-hue": `${hsv.h}`, "--picker-color": value } as CSSProperties}>
     <div ref={field} className="color-picker-field" role="slider" tabIndex={disabled ? -1 : 0} aria-label={t("profileLook.shade")}
       aria-valuetext={`${Math.round(hsv.s * 100)} %, ${Math.round(hsv.v * 100)} %`} aria-disabled={disabled || undefined}
@@ -55,10 +61,12 @@ export function ColorPicker({ value, onChange, disabled }: { value: string; onCh
       <input value={code} maxLength={7} spellCheck={false} disabled={disabled} aria-label={t("profileLook.hex")}
         onChange={(event) => {
           setCode(event.currentTarget.value);
-          const hex = normalizeHex(event.currentTarget.value);
-          if (hex) { setHsv(hexToHsv(hex)); onChange(hex); }
+          // the short form waits for blur or enter
+          const hex = event.currentTarget.value.replace("#", "").trim().length === 6 ? normalizeHex(event.currentTarget.value) : null;
+          if (hex) onChange(hex);
         }}
-        onBlur={() => setCode(value)} />
+        onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); settle(); } }}
+        onBlur={settle} />
     </div>
   </div>;
 }

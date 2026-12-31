@@ -556,5 +556,5 @@ input[type="range"] {
 
 .spin,
 .is-spinning {
-  animation: ds-spin calc(1s * var(--motion-scale, 1)) linear infinite;
+  animation: ds-spin calc(1s * var(--loop-scale, 1)) linear infinite;
 }

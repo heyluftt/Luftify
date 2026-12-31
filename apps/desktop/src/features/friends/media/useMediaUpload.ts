@@ -3,6 +3,7 @@ import { t, type MessageKey } from "../../../i18n";
 import { logClientError } from "../../../services/clientLog";
 import { friendsErrorText } from "../useFriends";
 import { mediaApi, type MediaKind } from "./mediaApi";
+import { profileImage } from "../../settings/profileImage";
 import type { Crop } from "./MediaCropper";
 import { PrepareFailure, prepareMedia } from "./prepareMedia";
 
@@ -27,24 +28,29 @@ export function useMediaUpload() {
   const generation = useRef(0);
   useEffect(() => () => { generation.current++; }, []);
 
-  const upload = async (kind: MediaKind, file: File, crop?: Crop): Promise<{ id: string; poster?: string } | null> => {
+  const run = async <T,>(work: (live: () => boolean) => Promise<T | null>, failed = errorText): Promise<T | null> => {
     const attempt = ++generation.current;
     const live = () => attempt === generation.current;
     setError(undefined);
     setPhase("preparing");
     try {
-      const media = await prepareMedia(kind, file, crop);
-      if (!live()) return null;
-      setPhase("uploading");
-      const id = await mediaApi.upload(kind, media.bytes);
+      const result = await work(live);
       if (!live()) return null;
       setPhase("idle");
-      return { id, ...(media.poster ? { poster: media.poster } : {}) };
+      return result;
     } catch (failure) {
-      if (live()) { setPhase("idle"); setError(errorText(failure)); }
+      if (live()) { setPhase("idle"); setError(failed(failure)); }
       return null;
     }
   };
+  const upload = (kind: MediaKind, file: File, crop?: Crop) => run<{ id: string; poster?: string }>(async (live) => {
+    const media = await prepareMedia(kind, file, crop);
+    if (!live()) return null;
+    setPhase("uploading");
+    const id = await mediaApi.upload(kind, media.bytes);
+    return { id, ...(media.poster ? { poster: media.poster } : {}) };
+  });
+  const still = (file: File, crop?: Crop) => run(() => profileImage(file, crop), () => t("listen.profileImageError"));
   const reset = () => { generation.current++; setPhase("idle"); setError(undefined); };
-  return { phase, error, upload, reset, fail: (message: string) => { reset(); setError(message); } };
+  return { phase, error, upload, still, reset, fail: (message: string) => { reset(); setError(message); } };
 }

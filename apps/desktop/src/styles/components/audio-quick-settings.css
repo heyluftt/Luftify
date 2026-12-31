@@ -14,8 +14,6 @@
   box-shadow: var(--shadow-2), inset 0 0 0 1px var(--line);
   color: var(--text);
   text-align: left;
-  transform-origin: bottom right;
-  animation: audio-quick-in var(--duration-normal) var(--ease-out) both;
 }
 
 .audio-quick-header {
@@ -207,11 +205,4 @@
 
 .audio-quick-save-state.is-error {
   color: var(--warning);
-}
-
-@keyframes audio-quick-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(.98);
-  }
 }

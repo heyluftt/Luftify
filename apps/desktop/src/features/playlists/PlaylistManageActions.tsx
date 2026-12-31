@@ -54,7 +54,7 @@ export function PlaylistManageActions({ uri, name, coverUri, onEditCover }: { ur
       own={standing.own && localReady} collaborative={standing.collaborative} onClose={close} />}
     {open === "rename" && <PlaylistNameDialog initialName={name} creating={false}
       pending={actions.rename.isPending} failed={actions.rename.isError}
-      onSubmit={(next) => actions.rename.mutate({ uri, name: next }, { onSuccess: close })} onClose={close} />}
+      onSubmit={(next, _collaborative, done) => actions.rename.mutate({ uri, name: next }, { onSuccess: done })} onClose={close} />}
     {open === "delete" && <PlaylistDeleteDialog name={name}
       pending={actions.followed.isPending} failed={actions.followed.isError}
       onConfirm={() => actions.followed.mutate({ uri, followed: false }, { onSuccess: () => { close(); navigate("/library"); } })}

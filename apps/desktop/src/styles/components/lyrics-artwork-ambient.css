@@ -282,73 +282,71 @@
   will-change: border-radius, opacity, transform;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .lyrics-artwork-ambient.is-playing.is-visualizer .lyrics-artwork-pulse,
-  .lyrics-artwork-ambient.is-playing.is-visualizer .lyrics-artwork-wave,
-  .lyrics-artwork-ambient.is-playing.is-visualizer .lyrics-artwork-wave-ribbon {
-    animation: none;
-    transition: none;
-    will-change: opacity, transform;
-  }
+.lyrics-artwork-ambient.is-playing.is-visualizer .lyrics-artwork-pulse,
+.lyrics-artwork-ambient.is-playing.is-visualizer .lyrics-artwork-wave,
+.lyrics-artwork-ambient.is-playing.is-visualizer .lyrics-artwork-wave-ribbon {
+  animation: none;
+  transition: none;
+  will-change: opacity, transform;
+}
 
-  .lyrics-artwork-ambient.mode-waves.is-playing.is-visualizer .lyrics-artwork-pulse {
-    opacity:
-      calc(
-        var(--lyrics-viz-pulse-opacity)
-        * var(--lyrics-ambient-theme-opacity)
-      );
-    filter:
-      blur(var(--lyrics-viz-pulse-blur, var(--lyrics-ambient-wave-blur)))
-      brightness(var(--lyrics-viz-pulse-brightness))
-      contrast(var(--lyrics-ambient-contrast))
-      saturate(var(--lyrics-viz-pulse-saturation));
-    transform: var(--lyrics-viz-pulse-transform);
-  }
+.lyrics-artwork-ambient.mode-waves.is-playing.is-visualizer .lyrics-artwork-pulse {
+  opacity:
+    calc(
+      var(--lyrics-viz-pulse-opacity)
+      * var(--lyrics-ambient-theme-opacity)
+    );
+  filter:
+    blur(var(--lyrics-viz-pulse-blur, var(--lyrics-ambient-wave-blur)))
+    brightness(var(--lyrics-viz-pulse-brightness))
+    contrast(var(--lyrics-ambient-contrast))
+    saturate(var(--lyrics-viz-pulse-saturation));
+  transform: var(--lyrics-viz-pulse-transform);
+}
 
-  .lyrics-artwork-ambient.mode-waves.is-playing.is-visualizer .lyrics-artwork-wave.wave-one {
-    opacity:
-      calc(
-        var(--lyrics-viz-wave-one-opacity)
-        * var(--lyrics-ambient-theme-opacity)
-      );
-    transform: var(--lyrics-viz-wave-one-transform);
-  }
+.lyrics-artwork-ambient.mode-waves.is-playing.is-visualizer .lyrics-artwork-wave.wave-one {
+  opacity:
+    calc(
+      var(--lyrics-viz-wave-one-opacity)
+      * var(--lyrics-ambient-theme-opacity)
+    );
+  transform: var(--lyrics-viz-wave-one-transform);
+}
 
-  .lyrics-artwork-ambient.mode-waves.is-playing.is-visualizer .lyrics-artwork-wave.wave-two {
-    opacity:
-      calc(
-        var(--lyrics-viz-wave-two-opacity)
-        * var(--lyrics-ambient-theme-opacity)
-      );
-    transform: var(--lyrics-viz-wave-two-transform);
-  }
+.lyrics-artwork-ambient.mode-waves.is-playing.is-visualizer .lyrics-artwork-wave.wave-two {
+  opacity:
+    calc(
+      var(--lyrics-viz-wave-two-opacity)
+      * var(--lyrics-ambient-theme-opacity)
+    );
+  transform: var(--lyrics-viz-wave-two-transform);
+}
 
-  .lyrics-artwork-ambient.mode-waves.is-playing.is-visualizer .lyrics-artwork-wave-ribbon.ribbon-one {
-    opacity:
-      calc(
-        var(--lyrics-viz-ribbon-one-opacity)
-        * var(--lyrics-ambient-theme-opacity)
-      );
-    transform: var(--lyrics-viz-ribbon-one-transform);
-  }
+.lyrics-artwork-ambient.mode-waves.is-playing.is-visualizer .lyrics-artwork-wave-ribbon.ribbon-one {
+  opacity:
+    calc(
+      var(--lyrics-viz-ribbon-one-opacity)
+      * var(--lyrics-ambient-theme-opacity)
+    );
+  transform: var(--lyrics-viz-ribbon-one-transform);
+}
 
-  .lyrics-artwork-ambient.mode-waves.is-playing.is-visualizer .lyrics-artwork-wave-ribbon.ribbon-two {
-    opacity:
-      calc(
-        var(--lyrics-viz-ribbon-two-opacity)
-        * var(--lyrics-ambient-theme-opacity)
-      );
-    transform: var(--lyrics-viz-ribbon-two-transform);
-  }
+.lyrics-artwork-ambient.mode-waves.is-playing.is-visualizer .lyrics-artwork-wave-ribbon.ribbon-two {
+  opacity:
+    calc(
+      var(--lyrics-viz-ribbon-two-opacity)
+      * var(--lyrics-ambient-theme-opacity)
+    );
+  transform: var(--lyrics-viz-ribbon-two-transform);
+}
 
-  .lyrics-artwork-ambient.mode-waves.is-playing.is-visualizer .lyrics-artwork-wave-ribbon.ribbon-three {
-    opacity:
-      calc(
-        var(--lyrics-viz-ribbon-three-opacity)
-        * var(--lyrics-ambient-theme-opacity)
-      );
-    transform: var(--lyrics-viz-ribbon-three-transform);
-  }
+.lyrics-artwork-ambient.mode-waves.is-playing.is-visualizer .lyrics-artwork-wave-ribbon.ribbon-three {
+  opacity:
+    calc(
+      var(--lyrics-viz-ribbon-three-opacity)
+      * var(--lyrics-ambient-theme-opacity)
+    );
+  transform: var(--lyrics-viz-ribbon-three-transform);
 }
 
 @keyframes lyrics-ambient-wave-center {
@@ -511,13 +509,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lyrics-artwork-ambient.is-playing .lyrics-artwork-pulse,
-  .lyrics-artwork-ambient.is-playing .lyrics-artwork-wave,
-  .lyrics-artwork-ambient.is-playing .lyrics-artwork-wave-ribbon {
+  :root:not([data-motion]) .lyrics-artwork-ambient.is-playing .lyrics-artwork-pulse,
+  :root:not([data-motion]) .lyrics-artwork-ambient.is-playing .lyrics-artwork-wave,
+  :root:not([data-motion]) .lyrics-artwork-ambient.is-playing .lyrics-artwork-wave-ribbon {
     animation: none;
   }
 
-  .lyrics-artwork-ambient.is-playing .lyrics-artwork-pulse {
+  :root:not([data-motion]) .lyrics-artwork-ambient.is-playing .lyrics-artwork-pulse {
     opacity:
       calc(
         var(--lyrics-ambient-idle-opacity)
@@ -526,7 +524,7 @@
     transform: translate3d(0, 0, 0) scale(var(--lyrics-ambient-scale-min));
   }
 
-  .lyrics-artwork-ambient.mode-waves.is-playing .lyrics-artwork-wave {
+  :root:not([data-motion]) .lyrics-artwork-ambient.mode-waves.is-playing .lyrics-artwork-wave {
     opacity:
       calc(
         var(--lyrics-ambient-wave-idle-opacity)

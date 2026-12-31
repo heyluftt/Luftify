@@ -142,5 +142,5 @@
 .recent-track-more:focus-visible { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .recent-live-bars.is-playing i { animation: none; transform: scaleY(.7); }
+  :root:not([data-motion]) .recent-live-bars.is-playing i { animation: none; transform: scaleY(.7); }
 }

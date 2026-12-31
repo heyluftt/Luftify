@@ -127,6 +127,6 @@
   .chat-bubble-wrap { max-width: 86%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .chat-row, .chat-typing, .chat-typing i, .chat-tools, .chat-react-pop, .chat-reactions > button { animation: none; }
-  .chat-reactions > button, .chat-react-quick > button, .chat-emoji-grid > button { transition: none; }
+  :root:not([data-motion]) .chat-row, :root:not([data-motion]) .chat-typing, :root:not([data-motion]) .chat-typing i, :root:not([data-motion]) .chat-tools, :root:not([data-motion]) .chat-react-pop, :root:not([data-motion]) .chat-reactions > button { animation: none; }
+  :root:not([data-motion]) .chat-reactions > button, :root:not([data-motion]) .chat-react-quick > button, :root:not([data-motion]) .chat-emoji-grid > button { transition: none; }
 }

@@ -111,5 +111,5 @@
   :root[data-theme="luft.aeris"] .home-feature-copy h2 { font-size: var(--fs-h1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme="luft.aeris"] .ds-tile:hover { transform: none; }
+  :root[data-theme="luft.aeris"]:not([data-motion]) .ds-tile:hover { transform: none; }
 }

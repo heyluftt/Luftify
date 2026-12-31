@@ -85,10 +85,10 @@
   margin-bottom: -.14em;
   color: transparent;
   filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--bg, var(--canvas)) 55%, transparent));
-  animation: profile-name-flow 9s linear infinite;
+  animation: profile-name-flow 9s steps(320) infinite;
 }
 @keyframes profile-name-flow { to { background-position: 200% 0; } }
-@media (prefers-reduced-motion: reduce) { .profile-name[data-gradient] { animation: none; } }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion]) .profile-name[data-gradient] { animation: none; } }
 
 .profile-emoji { margin-right: .4em; font-style: normal; }
 

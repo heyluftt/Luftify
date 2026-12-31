@@ -1,12 +1,15 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { coverApp } from "../../motion/coverApp";
 
 const FOCUSABLE = "button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
 /** Escape closes, Tab stays inside, focus returns to where it came from. */
-export function useModalDialog(dialog: RefObject<HTMLElement | null>, onClose: () => void) {
+export function useModalDialog(dialog: RefObject<HTMLElement | null>, onClose: () => void, open = true) {
   const close = useRef(onClose);
   close.current = onClose;
+  useEffect(() => open ? coverApp() : undefined, [open]);
   useEffect(() => {
+    if (!open) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const frame = window.requestAnimationFrame(() => dialog.current?.focus({ preventScroll: true }));
     const onKeyDown = (event: KeyboardEvent) => {
@@ -35,5 +38,5 @@ export function useModalDialog(dialog: RefObject<HTMLElement | null>, onClose: (
       document.removeEventListener("keydown", onKeyDown, true);
       previous?.focus({ preventScroll: true });
     };
-  }, [dialog]);
+  }, [dialog, open]);
 }

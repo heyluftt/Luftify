@@ -282,7 +282,7 @@
 
 .library-loading svg,
 .library-status svg {
-  animation: ds-spin calc(1.1s * var(--motion-scale, 1)) linear infinite;
+  animation: ds-spin calc(1.1s * var(--loop-scale, 1)) linear infinite;
 }
 
 .library-status {

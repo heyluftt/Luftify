@@ -92,7 +92,6 @@
   background: var(--raised);
   color: var(--text);
   box-shadow: var(--shadow-2), inset 0 0 0 1px var(--line);
-  animation: ds-fade-up var(--duration-fast) var(--ease-out) both;
 }
 
 .settings-select-option {

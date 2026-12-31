@@ -103,7 +103,7 @@ describe("track actions menu", () => {
         "/artist/spotify%3Aartist%3Aatlas",
       );
     });
-    expect(onClose).toHaveBeenCalled();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
   it("marks playlist removal as a destructive action", async () => {

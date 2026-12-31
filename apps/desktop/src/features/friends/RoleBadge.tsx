@@ -6,7 +6,8 @@ import { AvatarFrameArt } from "./profile/AvatarFrameArt";
 import { Star } from "lucide-react";
 import { badgeIcon, useBadgeCatalog } from "./customBadges";
 import type { BadgeDefinition, SocialRole } from "./friendsTypes";
-import { ACHIEVEMENT_INFO, achievementDone, achievementHint, achievementName, type AchievementId } from "./achievements/achievements";
+import { achievementDone, achievementName, type AchievementId } from "./achievements/achievements";
+import { Pin } from "./achievements/Pin";
 import { ownedBadges, shownBadges, type OwnedBadge } from "./badgeInventory";
 import { ROLES, mainRole } from "./roles";
 
@@ -29,22 +30,19 @@ export function CustomBadge({ badge, size = "sm" }: { badge: BadgeDefinition; si
   </span>;
 }
 
-/** A badge for a reached achievement. */
-export function QuestBadge({ quest, size = "sm", open = false }: { quest: AchievementId; size?: BadgeSize; open?: boolean }) {
-  const { icon: Icon, color } = ACHIEVEMENT_INFO[quest];
-  return <span className="role-badge" data-badge-color={color} data-quest={quest} data-size={size} title={`${t(achievementName(quest))} · ${t(open ? achievementHint(quest) : achievementDone(quest))}`}>
-    <Icon aria-hidden="true" strokeWidth={2.2} /><span>{t(achievementName(quest))}</span>
-  </span>;
+export function QuestBadge({ quest, size = "sm", still = false }: { quest: AchievementId; size?: BadgeSize; still?: boolean }) {
+  const label = `${t(achievementName(quest))} · ${t(achievementDone(quest))}`;
+  return <span className="quest-badge" data-size={size} role="img" title={label} aria-label={label}><Pin id={quest} size={size} still={still} /></span>;
 }
 
 /** Name and look of any owned badge, for lists like the inventory. */
 export function ownedLabel(owned: OwnedBadge): string {
   return owned.kind === "role" ? t(ROLES[owned.role].label) : owned.kind === "badge" ? owned.badge.label : t(achievementName(owned.quest));
 }
-export function OwnedBadgeView({ owned, size = "sm" }: { owned: OwnedBadge; size?: BadgeSize }) {
+export function OwnedBadgeView({ owned, size = "sm", still = false }: { owned: OwnedBadge; size?: BadgeSize; still?: boolean }) {
   if (owned.kind === "role") return <RoleBadge role={owned.role} size={size} />;
   if (owned.kind === "badge") return <CustomBadge badge={owned.badge} size={size} />;
-  return <QuestBadge quest={owned.quest} size={size} />;
+  return <QuestBadge quest={owned.quest} size={size} still={still} />;
 }
 
 /**
@@ -99,6 +97,6 @@ export function RoleAvatar({ name, uri, roles, size = "md", frame: chosen, accen
     style={frame ? accentColor(color) : undefined}>
     <ProfileAvatar name={name} uri={uri}>{motion && animate && <MotionMedia id={motion} className="listen-avatar-motion" />}</ProfileAvatar>
     {layer && <i className="avatar-frame-fx" aria-hidden="true" />}
-    {frame && <AvatarFrameArt frame={frame} large={size === "lg" || size === "xl"} />}
+    {frame && <AvatarFrameArt frame={frame} large={size === "lg" || size === "xl"} tint={color ?? accent ?? ""} />}
   </span>;
 }

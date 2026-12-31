@@ -43,6 +43,7 @@ import type { RunTrackAction, TrackMenuNavigate } from "./trackActionTypes";
 import { TrackCreditsView } from "./TrackCreditsView";
 import { TrackShareView } from "./TrackShareView";
 import { useTrackMenuPosition } from "./useTrackMenuPosition";
+import { useExit } from "../ui/usePresence";
 import { RoomSelectionActions } from "../../features/listen-together/RoomSelectionActions";
 import { useRoomSelectionIntent } from "../../features/listen-together/roomSelectionIntent";
 
@@ -101,21 +102,30 @@ export function TrackActionsMenu({
   const webUrl = spotifyOpenUrl(track.uri);
 
   const menuStyle = useTrackMenuPosition(menuRef, position);
+  const { open, exit, close, reopen } = useExit(onClose);
+  // opened again while the old one is still fading
+  useEffect(() => {
+    reopen();
+    setView(initialView);
+    setFeedback(undefined);
+    setDuplicate(undefined);
+  }, [initialView, position, reopen]);
 
   useEffect(() => {
+    if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
       if (
         event.target instanceof Node &&
         !menuRef.current?.contains(event.target)
       ) {
-        onClose();
+        close();
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         // Close only the menu, not the panel or dialog it was opened from.
         event.stopPropagation();
-        onClose();
+        close();
       }
     };
 
@@ -126,7 +136,7 @@ export function TrackActionsMenu({
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKeyDown, true);
     };
-  }, [onClose]);
+  }, [close, open]);
 
   const runAction: RunTrackAction = async (key, action, success) => {
     setPendingAction(key);
@@ -135,7 +145,7 @@ export function TrackActionsMenu({
     try {
       await action();
       if (key === "remove-playlist" || key === "remove-queue") {
-        onClose();
+        close();
         return;
       }
       setFeedback({ kind: "success", text: success });
@@ -178,11 +188,12 @@ export function TrackActionsMenu({
     } else {
       navigate(path);
     }
-    onClose();
+    close();
   };
 
   return createPortal(
     <div
+      {...exit}
       ref={menuRef}
       className="track-actions-menu"
       data-view={view}
@@ -202,7 +213,7 @@ export function TrackActionsMenu({
           type="button"
           className="track-actions-close"
           aria-label={t("trackActions.close")}
-          onClick={onClose}
+          onClick={close}
         >
           <X size={16} />
         </button>

@@ -14,7 +14,7 @@
   animation: pp-mosaic calc(280ms * var(--motion-scale)) steps(1) backwards;
 }
 
-:root[data-theme="luft.pixelpop"] .player-cover-link .album-art:not([data-landing]) {
+:root[data-theme="luft.pixelpop"] .player-cover-link .album-art {
   animation: pp-cover-in calc(480ms * var(--motion-scale)) steps(1) backwards;
 }
 

@@ -6,11 +6,13 @@
   z-index: 900;
   inset: 0;
   background: color-mix(in srgb, #000 22%, transparent);
-  animation: ds-fade var(--duration-normal) ease both;
+  transition: background-color var(--duration-normal) ease;
 }
 
-.queue-panel-backdrop.is-closing {
-  animation: queue-fade-out var(--duration-fast) ease both;
+@starting-style {
+  .queue-panel-backdrop {
+    background-color: transparent;
+  }
 }
 
 .queue-panel {
@@ -27,11 +29,16 @@
   background: var(--raised);
   box-shadow: var(--shadow-2), inset 0 0 0 1px var(--line);
   color: var(--text);
-  animation: queue-panel-in var(--duration-normal) var(--ease-out) both;
 }
 
-.queue-panel.is-closing {
-  animation: queue-panel-out var(--duration-fast) var(--ease-exit) both;
+/* queue and history swapped: the frame stays, only the inside fades */
+.queue-panel-backdrop[data-swapped]:not([data-closing]),
+.queue-panel-backdrop[data-swapped]:not([data-closing]) .queue-panel {
+  transition: none;
+}
+
+.queue-panel-backdrop[data-swapped] :is(.queue-panel-title, .queue-panel-scroll) {
+  animation: ds-fade var(--duration-normal) ease both;
 }
 
 .queue-panel-header {
@@ -410,8 +417,8 @@ body.queue-reorder-active {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .queue-track-list.is-reordering .queue-track-row,
-  .queue-track-list.is-reordering .queue-track-row:is(.is-dragging, .is-dropping) {
+  :root:not([data-motion]) .queue-track-list.is-reordering .queue-track-row,
+  :root:not([data-motion]) .queue-track-list.is-reordering .queue-track-row:is(.is-dragging, .is-dropping) {
     transition: none;
   }
 }
@@ -490,26 +497,6 @@ body.queue-reorder-active {
 
 .queue-page .queue-track-row {
   min-height: 60px;
-}
-
-@keyframes queue-panel-in {
-  from {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-}
-
-@keyframes queue-panel-out {
-  to {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-}
-
-@keyframes queue-fade-out {
-  to {
-    opacity: 0;
-  }
 }
 
 @media (max-width: 720px) {

@@ -65,16 +65,16 @@
   filter: blur(16px) saturate(1.6);
   opacity: .82;
   animation: glass-spread calc(1.6s * var(--motion-scale, 1)) cubic-bezier(.2, .8, .2, 1) both,
-    glass-sway calc(26s * var(--motion-scale, 1)) ease-in-out 1.6s infinite alternate;
+    glass-sway calc(26s * var(--loop-scale, 1)) steps(240) 1.6s infinite alternate;
 }
 .glass-light.is-leaving .glass-spectrum { animation: none; }
 @keyframes glass-spread { from { transform: rotate(8deg) scaleY(.2); } }
-@keyframes glass-sway { to { transform: rotate(-3deg); } }
+@keyframes glass-sway { to { rotate: -3deg; } }
 
 :root[data-theme="luft.glass"] .app-frame:is([data-theme-art="lyrics"], [data-theme-art="none"], [data-theme-art="solo"]) :is(.glass-spectrum, .glass-ray, .glass-glint) { opacity: .16; }
 :root[data-window-idle] .glass-spectrum { animation-play-state: paused; }
 .glass-lens-defs { position: absolute; }
 
 @media (prefers-reduced-motion: reduce) {
-  .glass-light, .glass-spectrum { animation: none; }
+  :root:not([data-motion]) :is(.glass-light, .glass-spectrum) { animation: none; }
 }

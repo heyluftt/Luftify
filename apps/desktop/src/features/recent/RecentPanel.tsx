@@ -3,17 +3,16 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useUiStore } from "../../stores/uiStore";
 import { t } from "../../i18n";
+import { useSidePanel } from "../queue/useSidePanel";
 import { RecentContent } from "./RecentContent";
 
 export function RecentPanel() {
   const open = useUiStore((state) => state.recentOpen);
-  return open ? <OpenRecentPanel /> : null;
-}
-
-function OpenRecentPanel() {
+  const { mounted, frame } = useSidePanel(open, useUiStore((state) => state.queueOpen));
   const panel = useRef<HTMLElement>(null);
   const close = useUiStore((state) => state.setRecentOpen);
   useEffect(() => {
+    if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
     const frame = requestAnimationFrame(() => {
       panel.current?.querySelector<HTMLButtonElement>("button")?.focus();
@@ -41,12 +40,13 @@ function OpenRecentPanel() {
       const ui = useUiStore.getState();
       if (!ui.queueOpen && !ui.commandPaletteOpen && previous?.isConnected) previous.focus();
     };
-  }, [close]);
+  }, [close, open]);
+  if (!mounted) return null;
   return createPortal(
-    <div className="queue-panel-backdrop is-open" onMouseDown={(event) => {
+    <div {...frame} className="queue-panel-backdrop" onMouseDown={(event) => {
       if (event.target === event.currentTarget) close(false);
     }}>
-      <aside id="recent-panel" ref={panel} className="queue-panel is-open" role="dialog"
+      <aside id="recent-panel" ref={panel} className="queue-panel" role="dialog"
         aria-modal="true" aria-labelledby="recent-panel-title">
         <header className="queue-panel-header">
           <div className="queue-panel-title"><h2 id="recent-panel-title">{t("recent.title")}</h2></div>

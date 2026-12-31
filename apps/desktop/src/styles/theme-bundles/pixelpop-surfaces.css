@@ -162,6 +162,17 @@
   rotate: none;
 }
 
+/* clips its own edge, would twitch there */
+:root[data-theme="luft.pixelpop"] .ds-row-tile:hover {
+  translate: none;
+}
+
+:root[data-theme="luft.pixelpop"] :is(.ds-tile, .mix-card):hover::before {
+  inset: 0 -5px -6px 0;
+  z-index: -1;
+  height: auto;
+}
+
 :root[data-theme="luft.pixelpop"] :is(.ds-tile, .ds-row-tile, .mix-card):has(:is(.ds-tile-open, .ds-row-tile-open, .mix-card-open-target):active) {
   box-shadow: var(--pp-drop-press);
   translate: 2px 2px;

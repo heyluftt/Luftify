@@ -58,30 +58,28 @@
 
 .redline-ember-p { left: 91%; --ember-size: 2px; --ember-x: -27px; }
 
-@media (prefers-reduced-motion: no-preference) {
-  .redline-ember {
-    animation: redline-ember-rise 11s linear infinite;
-  }
-  .redline-ember-a { animation-duration: 10.2s; animation-delay: 0.92s; }
-  .redline-ember-b { animation-duration: 13.8s; animation-delay: 1.18s; }
-  .redline-ember-c { animation-duration: 9.7s; animation-delay: 1.46s; }
-  .redline-ember-d { animation-duration: 15.1s; animation-delay: 1.05s; }
-  .redline-ember-e { animation-duration: 11.9s; animation-delay: 1.62s; }
-  .redline-ember-f { animation-duration: 14.4s; animation-delay: 1.28s; }
-  .redline-ember-g { animation-duration: 10.8s; animation-delay: 1.84s; }
-  .redline-ember-h { animation-duration: 12.6s; animation-delay: 1.12s; }
-  .redline-ember-i { animation-duration: 16.2s; animation-delay: 1.7s; }
-  .redline-ember-j { animation-duration: 9.2s; animation-delay: 2.05s; }
-  .redline-ember-k { animation-duration: 14.9s; animation-delay: 0.98s; }
-  .redline-ember-l { animation-duration: 10.5s; animation-delay: 1.54s; }
-  .redline-ember-m { animation-duration: 17.2s; animation-delay: 1.36s; }
-  .redline-ember-n { animation-duration: 12.1s; animation-delay: 1.9s; }
-  .redline-ember-o { animation-duration: 15.8s; animation-delay: 1.22s; }
-  .redline-ember-p { animation-duration: 11.3s; animation-delay: 1.76s; }
+.redline-ember {
+  animation: redline-ember-rise 11s linear infinite;
 }
+.redline-ember-a { animation-duration: 10.2s; animation-delay: 0.92s; }
+.redline-ember-b { animation-duration: 13.8s; animation-delay: 1.18s; }
+.redline-ember-c { animation-duration: 9.7s; animation-delay: 1.46s; }
+.redline-ember-d { animation-duration: 15.1s; animation-delay: 1.05s; }
+.redline-ember-e { animation-duration: 11.9s; animation-delay: 1.62s; }
+.redline-ember-f { animation-duration: 14.4s; animation-delay: 1.28s; }
+.redline-ember-g { animation-duration: 10.8s; animation-delay: 1.84s; }
+.redline-ember-h { animation-duration: 12.6s; animation-delay: 1.12s; }
+.redline-ember-i { animation-duration: 16.2s; animation-delay: 1.7s; }
+.redline-ember-j { animation-duration: 9.2s; animation-delay: 2.05s; }
+.redline-ember-k { animation-duration: 14.9s; animation-delay: 0.98s; }
+.redline-ember-l { animation-duration: 10.5s; animation-delay: 1.54s; }
+.redline-ember-m { animation-duration: 17.2s; animation-delay: 1.36s; }
+.redline-ember-n { animation-duration: 12.1s; animation-delay: 1.9s; }
+.redline-ember-o { animation-duration: 15.8s; animation-delay: 1.22s; }
+.redline-ember-p { animation-duration: 11.3s; animation-delay: 1.76s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .redline-ember {
+  :root:not([data-motion]) .redline-ember {
     display: none;
   }
 }

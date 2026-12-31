@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { t } from "../../../i18n";
 import { PROFILE_EFFECTS, PROFILE_FRAMES, accentColor, effectLabel, frameLabel, shownFrame } from "../appearance";
 import { EFFECT_REWARDS, FRAME_REWARDS, achievementName } from "../achievements/achievements";
@@ -15,7 +16,7 @@ interface PickerProps {
 }
 
 /** Each effect running live, all on the same plain background. */
-export function EffectPicker({ profile, style, disabled, onPick }: PickerProps) {
+export const EffectPicker = memo(function EffectPicker({ profile, style, disabled, onPick }: PickerProps) {
   return <div className="look-tiles" role="radiogroup" aria-label={t("appearance.effect")} onKeyDown={navigateChoices}>
     {PROFILE_EFFECTS.map((effect) => {
       const needs = EFFECT_REWARDS[effect];
@@ -29,10 +30,10 @@ export function EffectPicker({ profile, style, disabled, onPick }: PickerProps) 
       </LookChoice>;
     })}
   </div>;
-}
+});
 
 /** Each frame around the user's own picture; the reward frame stays locked until earned. */
-export function FramePicker({ profile, style, disabled, onPick }: PickerProps) {
+export const FramePicker = memo(function FramePicker({ profile, style, disabled, onPick }: PickerProps) {
   const worn = shownFrame(style.frame ?? "");
   return <div className="look-tiles" data-kind="frame" role="radiogroup" aria-label={t("appearance.frame")} onKeyDown={navigateChoices}>
     {PROFILE_FRAMES.map((frame) => {
@@ -46,4 +47,4 @@ export function FramePicker({ profile, style, disabled, onPick }: PickerProps) {
       </LookChoice>;
     })}
   </div>;
-}
+});

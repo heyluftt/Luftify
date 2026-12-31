@@ -1,47 +1,109 @@
-.medals { display: grid; gap: var(--sp-5); }
-.medals-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3) var(--sp-6); }
-.medals-count { color: var(--text-2); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
-.medals-count > strong { color: var(--text); font-size: var(--fs-h1); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-tight); }
-.listening-numbers { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; }
-.listening-numbers > div { display: grid; min-width: 96px; gap: 2px; padding: var(--sp-2) var(--sp-4); border-radius: var(--r-md); background: var(--fill-1); }
+.medals { display: grid; gap: var(--sp-4); container: medals / inline-size; }
+.listening-numbers { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-6); margin: 0; }
+.listening-numbers > div { display: flex; align-items: baseline; gap: 6px; }
 .listening-numbers dd { margin: 0; font-size: var(--fs-h3); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-tight); }
-.listening-numbers dt { color: var(--text-2); font-size: var(--fs-2xs); }
-.medal-group { display: grid; gap: var(--sp-2); }
-.medal-group > h3 { display: flex; gap: var(--sp-2); align-items: baseline; font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
-.medal-group > h3 > small { color: var(--text-3); font-size: var(--fs-xs); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; }
-.medal-group > ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
-.medal {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-height: calc(var(--sp-16) + var(--sp-6));
-  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2);
-  border-radius: var(--r-md);
-  background: var(--fill-1);
-  animation: medal-in calc(420ms * var(--motion-scale)) var(--ease-out) backwards;
-  animation-delay: calc((60ms + var(--n, 0) * 30ms) * var(--motion-scale));
+.listening-numbers dt { color: var(--text-2); font-size: var(--fs-xs); }
+
+/* ---------- Vitrine ---------- */
+.medals-room { --pin-light: var(--profile-accent, var(--accent)); display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); gap: var(--sp-8); }
+.pin-case {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: space-around;
+  padding: var(--sp-3);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(ellipse 85% 75% at 50% -8%, light-dark(rgb(255 255 255 / 85%), color-mix(in srgb, var(--text) 20%, transparent)), transparent),
+    light-dark(color-mix(in srgb, var(--text) 6%, var(--canvas)), color-mix(in srgb, #000 20%, var(--canvas)));
+  box-shadow: inset 0 1px 0 light-dark(rgb(255 255 255 / 70%), rgb(0 0 0 / 50%)), inset 0 10px 26px -12px light-dark(rgb(20 24 40 / 16%), rgb(0 0 0 / 70%)), inset 0 0 0 1px var(--line);
 }
-@keyframes medal-in { from { opacity: 0; transform: translateY(8px); } }
-.medal[data-done] { background: linear-gradient(100deg, color-mix(in srgb, var(--role-a) 13%, var(--fill-1)), var(--fill-1) 70%); }
-.medal-coin { display: grid; flex: none; width: calc(var(--sp-16) + var(--sp-2)); height: calc(var(--sp-16) + var(--sp-2)); place-items: center; border-radius: 50%; color: var(--role-a, var(--accent)); }
-.medal-coin[data-plain] { width: 44px; height: 44px; background: var(--fill-3); }
-.medal-copy { display: grid; flex: 1; min-width: 0; gap: 1px; }
-.medal-copy > strong { font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
-.medal:not([data-done]) .medal-copy > strong { color: var(--text-2); }
-.medal-copy > small { color: var(--text-2); font-size: var(--fs-xs); line-height: 1.4; }
-.medal-copy > time { color: var(--text-3); font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; }
-.medal-copy > .medal-reward { color: var(--text-3); }
-.medal[data-done] .medal-reward { color: light-dark(color-mix(in srgb, var(--role-a) 50%, var(--text)), var(--role-a)); }
-/* die belohnung, schon in bewegung */
+.pin-cell { position: relative; isolation: isolate; display: grid; justify-items: center; gap: var(--sp-1); min-width: 0; padding: var(--sp-2) var(--sp-1); border-radius: var(--r-md); color: var(--text-2); outline: none; animation: case-in calc(480ms * var(--motion-scale)) var(--ease-out) backwards; animation-delay: calc(var(--n, 0) * 28ms * var(--motion-scale)); }
+@keyframes case-in { from { opacity: 0; scale: .94; } }
+/* der spot auf dem gewählten */
+.pin-cell::before {
+  position: absolute;
+  z-index: -1;
+  inset: -6px;
+  background: radial-gradient(closest-side, light-dark(color-mix(in srgb, var(--pin-light) 42%, transparent), color-mix(in srgb, var(--pin-light) 36%, transparent)), color-mix(in srgb, var(--pin-light) 9%, transparent) 62%, transparent);
+  content: "";
+  opacity: 0;
+  transition: opacity calc(380ms * var(--motion-scale)) ease;
+}
+.pin-cell[aria-selected="true"]::before { opacity: 1; }
+.pin-cell:hover:not([aria-selected="true"])::before { opacity: .3; }
+.pin-cell:focus-visible { box-shadow: var(--focus-ring); }
+.pin-cell > .pin { transition: scale calc(380ms * var(--motion-scale)) var(--ease-spring); }
+.pin-cell[aria-selected="true"] > .pin { scale: 1.07; }
+.pin-cell:active > .pin { scale: .97; }
+.pin-cell-name { display: grid; max-width: 100%; min-height: 2.5em; margin-top: var(--sp-1); align-items: center; font-size: var(--fs-sm); font-weight: var(--fw-medium); line-height: 1.25; text-align: center; text-wrap: balance; transition: color var(--duration-normal) ease; }
+.pin-cell[data-locked] > .pin-cell-name { color: var(--text-3); }
+.pin-cell[aria-selected="true"] > .pin-cell-name { color: var(--text); }
+
+.pin-line { position: relative; display: block; width: 54px; height: 3px; overflow: hidden; border-radius: var(--r-full); background: var(--fill-3); }
+.pin-line::after { position: absolute; inset: 0; border-radius: inherit; background: light-dark(color-mix(in srgb, var(--pin-light, var(--accent)) 70%, var(--text)), var(--pin-light, var(--accent))); content: ""; transform: translateX(calc((var(--share, 0) - 1) * 100%)); transition: transform var(--duration-slow) var(--ease-out); }
+.pin-line[data-full] { visibility: hidden; }
+
+/* ---------- Der ausgewählte ---------- */
+.pin-detail { display: grid; align-content: space-between; gap: var(--sp-4); min-width: 0; min-height: 404px; }
+.crossfade { position: relative; display: grid; min-width: 0; }
+.crossfade > * { grid-area: 1 / 1; min-width: 0; animation: cross-in calc(300ms * var(--motion-scale)) ease calc(90ms * var(--motion-scale)) backwards; }
+.crossfade > [data-gone] { opacity: 0; pointer-events: none; animation: cross-out calc(150ms * var(--motion-scale)) ease; }
+@keyframes cross-in { from { opacity: 0; } }
+@keyframes cross-out { from { opacity: 1; } }
+
+.pin-hero { position: relative; isolation: isolate; display: flex; align-items: center; gap: var(--sp-6); min-height: 200px; }
+.pin-hero::before { position: absolute; z-index: -1; width: 300px; height: 260px; top: 50%; left: -66px; background: radial-gradient(closest-side, color-mix(in srgb, var(--pin-light) 24%, transparent), transparent); content: ""; translate: 0 -50%; }
+.pin-hero > .pin { flex: none; }
+.pin-hero-copy { display: grid; gap: var(--sp-1); min-width: 0; }
+.pin-hero-copy > h3 { font-size: var(--fs-h1); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-title); line-height: 1.1; overflow-wrap: break-word; text-wrap: balance; }
+.pin-hero-copy > p { color: var(--text-2); font-size: var(--fs-md); line-height: 1.4; }
+.pin-hero-copy > time { color: var(--text-3); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.pin-progress { display: flex; align-items: center; gap: var(--sp-3); margin-top: var(--sp-1); }
+.pin-progress > .pin-line { flex: 1; max-width: 150px; height: 4px; }
+.pin-progress > small { color: var(--text-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+
+/* leere form, sonst sieht man sie im dunkeln kaum */
+:is(.medals, .badge-inventory) .pin[data-locked] { background: radial-gradient(closest-side, light-dark(rgb(255 255 255 / 60%), color-mix(in srgb, var(--text) 17%, transparent)), transparent); }
+
+.pin-rail { display: flex; margin: 0; padding: 0; list-style: none; }
+.pin-rail > li { position: relative; flex: 1 1 0; min-width: 0; }
+.pin-rail > li + li::before, .pin-rail > li + li::after { position: absolute; top: 27px; right: calc(50% + 27px); left: calc(-50% + 27px); height: 3px; border-radius: var(--r-full); background: var(--fill-3); content: ""; }
+.pin-rail > li + li::after { background: light-dark(color-mix(in srgb, var(--pin-light) 70%, var(--text)), var(--pin-light)); clip-path: inset(0 calc((1 - var(--share, 0)) * 100%) 0 0 round 3px); }
+.pin-rail button { position: relative; display: grid; width: 100%; justify-items: center; gap: 2px; padding: 6px 0 var(--sp-1); border-radius: var(--r-md); color: var(--text-3); outline: none; }
+.pin-rail button:focus-visible { box-shadow: var(--focus-ring); }
+.pin-rail button > .pin { transition: scale var(--duration-slow) var(--ease-spring); }
+.pin-rail button:hover > .pin { scale: 1.1; }
+.pin-rail small { font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; }
+.pin-rail > li[data-state="done"] small { color: var(--text-2); }
+.pin-rail button[aria-pressed="true"] > small { color: var(--text); font-weight: var(--fw-semibold); }
+
+.pin-aim { display: flex; align-items: center; gap: var(--sp-4); min-height: 96px; }
+.pin-aim-copy { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.pin-aim-copy > strong { font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.pin-aim-copy > small { color: var(--text-2); font-size: var(--fs-sm); line-height: 1.4; }
+
+/* das eigene profil mit der belohnung */
+.reward-stage { position: relative; isolation: isolate; display: flex; flex: 0 1 270px; align-items: center; gap: var(--sp-5); min-width: 210px; height: 100px; padding: 0 var(--sp-5); overflow: hidden; border-radius: var(--r-md); background: linear-gradient(120deg, color-mix(in srgb, var(--profile-accent) 20%, var(--raised)), var(--raised)); box-shadow: inset 0 0 0 1px var(--line); }
+.reward-stage-back { position: absolute; z-index: -2; inset: 0; }
+.reward-stage::before { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, light-dark(color-mix(in srgb, var(--raised) 88%, transparent), color-mix(in srgb, var(--raised) 72%, transparent)) 45%, color-mix(in srgb, var(--raised) 14%, transparent)); content: ""; }
+.reward-stage[data-kind="effect"]::before { background: linear-gradient(90deg, light-dark(color-mix(in srgb, var(--raised) 76%, transparent), color-mix(in srgb, var(--raised) 40%, transparent)) 30%, transparent 75%); }
+.reward-stage > .profile-name { min-width: 0; font-size: var(--fs-h2); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-tight); }
+
+/* klein, für die benachrichtigung */
 .medal-prize { position: relative; display: grid; flex: none; width: calc(var(--sp-16) + var(--sp-2)); height: var(--sp-16); place-items: center; border-radius: var(--r-sm); isolation: isolate; font-size: var(--fs-md); font-weight: var(--fw-bold); }
 .medal-prize[data-kind="effect"] { overflow: hidden; background: linear-gradient(160deg, color-mix(in srgb, var(--profile-accent) 30%, var(--profile-night)), var(--profile-night)); }
 .medal-prize-face { position: relative; width: 40px; height: 40px; }
 .medal-prize-face > .listen-avatar { width: 40px; height: 40px; }
-.medal:not([data-done]) .medal-prize { opacity: .8; }
-.medal-bar { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-1); }
-.medal-bar > i { position: relative; flex: 1; height: 4px; overflow: hidden; border-radius: var(--r-full); background: var(--fill-3); }
-.medal-bar > i::after { position: absolute; inset: 0; border-radius: inherit; background: var(--role-a); content: ""; transform: scaleX(var(--share, 0)); transform-origin: left; }
-.medal-bar > small { flex: none; color: var(--text-3); font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; }
+
+@container medals (max-width: 780px) {
+  .medals-room { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
+  .pin-case { grid-template-columns: repeat(9, minmax(0, 1fr)); padding: var(--sp-1) var(--sp-2); }
+  .pin-cell { padding: var(--sp-2) 0; }
+  .pin-case .pin-cell > .pin { --pin: clamp(40px, 8.4cqw, 66px); }
+  .pin-cell > .pin-line { width: 60%; }
+  .pin-cell-name { display: none; }
+  .pin-detail { min-height: 0; }
+}
 
 /* The reward frame, locked in the frame picker. */
 .look-tiles > button[data-locked] { cursor: not-allowed; }

@@ -41,8 +41,11 @@ import {
 import { VolumeBoostSlider } from "./VolumeBoostSlider";
 import { VolumeSlider } from "./VolumeSlider";
 import { SettingsSelect } from "../settings/SettingsSelect";
+import { exitProps } from "../../components/ui/usePresence";
 
 interface AudioQuickSettingsProps {
+  /** Still there only to fade out. */
+  closing?: boolean;
   connected: boolean;
   muted: boolean;
   onClose: () => void;
@@ -53,6 +56,7 @@ interface AudioQuickSettingsProps {
 type SaveState = "idle" | "saved" | "saving" | "error";
 
 export function AudioQuickSettings({
+  closing = false,
   connected,
   muted,
   onClose,
@@ -139,7 +143,7 @@ export function AudioQuickSettings({
   };
 
   return (
-    <section id="audio-quick-settings" className="audio-popover audio-quick-settings" role="dialog" aria-label={t("audio.quick.label")}>
+    <section {...exitProps(closing)} id="audio-quick-settings" className="audio-popover audio-quick-settings" role="dialog" aria-label={t("audio.quick.label")}>
       <header className="audio-quick-header">
         <span className="audio-quick-heading-icon"><AudioLines size={17} /></span>
         <span className="audio-quick-heading-copy">

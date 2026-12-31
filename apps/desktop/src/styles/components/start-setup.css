@@ -99,7 +99,7 @@
   outline-offset: -2px;
   background: linear-gradient(105deg, transparent 38%, color-mix(in srgb, var(--text) 18%, transparent) 50%, transparent 62%) 150% 0 / 300% 100% no-repeat, linear-gradient(140deg, color-mix(in srgb, var(--text) 12%, transparent), color-mix(in srgb, var(--accent) 5%, transparent)) !important;
   box-shadow: none !important;
-  animation: start-glint calc(4.5s * var(--motion-scale)) linear infinite;
+  animation: start-glint calc(4.5s * var(--loop-scale)) linear infinite;
 }
 
 @keyframes start-glint {

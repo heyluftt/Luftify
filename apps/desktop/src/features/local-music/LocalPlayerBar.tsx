@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { t } from "../../i18n";
 import { useUiStore } from "../../stores/uiStore";
+import { usePresence } from "../../components/ui/usePresence";
 import { AudioQuickSettings } from "../audio-control/AudioQuickSettings";
 import { useAudioControlSettings } from "../audio-control/audioControl";
 import { VolumeSlider } from "../audio-control/VolumeSlider";
@@ -26,6 +27,7 @@ export function LocalPlayerBar({
   const queueOpen = useUiStore((state) => state.queueOpen);
   const setQueueOpen = useUiStore((state) => state.setQueueOpen);
   const [audioOpen, setAudioOpen] = useState(false);
+  const audio = usePresence(audioOpen);
   const [seek, setSeek] = useState<{ value: number; until?: number }>();
   const audioPopover = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
@@ -130,7 +132,7 @@ export function LocalPlayerBar({
           >
             <AudioLines size={18} />
           </button>
-          {audioOpen && <AudioQuickSettings connected muted={muted} onClose={() => setAudioOpen(false)} settings={settings} volume={volume} />}
+          {audio.mounted && <AudioQuickSettings closing={audio.closing} connected muted={muted} onClose={() => setAudioOpen(false)} settings={settings} volume={volume} />}
         </div>
         <VolumeSlider settings={settings} showPercentage={settings.enabled && settings.showPercentage} />
         <button type="button" className="icon-button" title={t("localMusic.close")} aria-label={t("localMusic.close")} onClick={() => useLocalPlayback.getState().stop()}>

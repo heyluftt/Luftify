@@ -387,7 +387,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .listen-status[data-state="busy"] > span {
+  :root:not([data-motion]) .listen-status[data-state="busy"] > span {
     animation: none;
   }
 }

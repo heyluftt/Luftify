@@ -26,6 +26,6 @@
 :root[data-theme="luft.aeris"] .home-feature-art { animation: aeris-cover-arrive 650ms var(--ease-out) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme="luft.aeris"] :is(.nav-item, .ds-tile, .ds-row-tile, .primary-button, .play-button):is(:hover, :focus-within, :active) { transform: none; }
-  :root[data-theme="luft.aeris"] .home-feature-art { animation: none; }
+  :root[data-theme="luft.aeris"]:not([data-motion]) :is(.nav-item, .ds-tile, .ds-row-tile, .primary-button, .play-button):is(:hover, :focus-within, :active) { transform: none; }
+  :root[data-theme="luft.aeris"]:not([data-motion]) .home-feature-art { animation: none; }
 }

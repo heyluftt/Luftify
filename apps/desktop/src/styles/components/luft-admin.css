@@ -126,4 +126,4 @@
   .luft-pulse { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
   .luft-columns { grid-template-columns: minmax(0, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { .luft-user-chevron, .luft-fold > button > svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion]) .luft-user-chevron, :root:not([data-motion]) .luft-fold > button > svg { transition: none; } }

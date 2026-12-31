@@ -44,6 +44,7 @@
 .me-tools, .code-chip { background: color-mix(in srgb, var(--canvas) 58%, transparent); backdrop-filter: blur(14px); }
 .me-tools { display: flex; gap: 2px; padding: 3px; border-radius: var(--r-full); }
 .me-tool {
+  position: relative;
   display: inline-flex;
   min-height: 30px;
   align-items: center;
@@ -65,7 +66,8 @@
 .me-fold[aria-expanded="true"] { background: none; color: var(--text); }
 .me-fold > svg { transition: rotate calc(350ms * var(--motion-scale)) var(--ease-bounce); }
 .me-fold[aria-expanded="true"] > svg { rotate: 180deg; }
-.me-tool-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warning); }
+.me-tool-dot { position: absolute; top: 3px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--warning); animation: me-dot-in calc(260ms * var(--motion-scale)) var(--ease-bounce) backwards; }
+@keyframes me-dot-in { from { opacity: 0; transform: scale(.3); } }
 .me-avatar { display: block; padding: 0; border-radius: 50%; color: inherit; transition: transform var(--duration-slow) var(--ease-bounce); }
 .me-avatar:hover:not(:disabled) { transform: scale(1.05) rotate(-2deg); }
 .me-avatar:active:not(:disabled) { transform: scale(.97); }
@@ -119,7 +121,9 @@
 }
 @keyframes studio-actions-in { from { opacity: 0; transform: translateY(8px); } }
 .studio-actions > small { flex: 1; min-width: 0; color: var(--text-2); font-size: var(--fs-xs); }
+.studio-actions > .friends-inline-error { color: var(--danger); }
 .studio-actions > .primary-button { background: var(--profile-accent, var(--accent)); color: var(--profile-on-accent, var(--on-accent)); }
+.studio-actions > .primary-button:hover:where(:not(:disabled)) { background: color-mix(in srgb, var(--profile-accent, var(--accent)) 86%, var(--text)); }
 
 /* ---------- Sichtbarkeit ---------- */
 .visibility { display: grid; gap: var(--sp-4); }

@@ -90,7 +90,7 @@
 }
 
 .home-sleeve.is-turning .home-vinyl-disc {
-  animation: ds-spin calc(4.5s * var(--motion-scale, 1)) linear infinite;
+  animation: ds-spin calc(4.5s * var(--loop-scale, 1)) linear infinite;
 }
 
 .home-feature-copy {

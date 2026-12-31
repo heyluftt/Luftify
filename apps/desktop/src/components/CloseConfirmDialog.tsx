@@ -1,6 +1,7 @@
 import { PanelBottomClose, Power, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
+import { useExit } from "./ui/usePresence";
 
 type CloseAction = "exit" | "tray" | "cancel";
 
@@ -16,10 +17,10 @@ export function CloseConfirmDialog({ onAnswer }: CloseConfirmDialogProps) {
   const dialog = useRef<HTMLElement>(null);
   const trayButton = useRef<HTMLButtonElement>(null);
   const [remember, setRemember] = useState(false);
-  const answer = useRef(onAnswer);
-  answer.current = onAnswer;
+  const { open, exit, close: cancel } = useExit(() => onAnswer("cancel", false));
 
   useEffect(() => {
+    if (!open) return;
     const previouslyFocused =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -34,7 +35,7 @@ export function CloseConfirmDialog({ onAnswer }: CloseConfirmDialogProps) {
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        answer.current("cancel", false);
+        cancel();
         return;
       }
       if (event.key !== "Tab" || !dialog.current) return;
@@ -63,14 +64,15 @@ export function CloseConfirmDialog({ onAnswer }: CloseConfirmDialogProps) {
       document.removeEventListener("keydown", onKeyDown, true);
       window.requestAnimationFrame(() => previouslyFocused?.focus());
     };
-  }, []);
+  }, [cancel, open]);
 
   return (
     <div
+      {...exit}
       className="close-confirm-backdrop"
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onAnswer("cancel", false);
+        if (event.target === event.currentTarget) cancel();
       }}
     >
       <section
@@ -87,7 +89,7 @@ export function CloseConfirmDialog({ onAnswer }: CloseConfirmDialogProps) {
             className="close-confirm-cancel"
             aria-label={t("close.cancel")}
             title={t("close.cancel")}
-            onClick={() => onAnswer("cancel", false)}
+            onClick={cancel}
           >
             <X size={16} />
           </button>

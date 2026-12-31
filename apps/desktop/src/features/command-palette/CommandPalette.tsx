@@ -10,6 +10,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
+import { usePresence } from "../../components/ui/usePresence";
 import { t } from "../../i18n";
 import { desktopApi } from "../../services/desktopApi";
 import { useUiStore } from "../../stores/uiStore";
@@ -44,11 +45,14 @@ const WIDE_GROUPS = new Set<PaletteGroup>(["top", "link", "intent", "search"]);
 const TOP_GROUPS = new Set<PaletteGroup>(["top", "link"]);
 const SURE_GROUPS = new Set<PaletteGroup>(["intent", "link", "commands", "top"]);
 const WAIT_LIMIT_MS = 5_000;
+// the backdrop needs --duration-normal
+const FADE_MS = 240;
 const MODE_KEYS: Record<PaletteRunMode, string[]> = { primary: ["↵"], open: ["⇧", "↵"], queue: ["key.ctrl", "↵"] };
 
 export function CommandPalette() {
   const open = useUiStore((store) => store.commandPaletteOpen);
   const setOpen = useUiStore((store) => store.setCommandPaletteOpen);
+  const { mounted: shown, closing } = usePresence(open, FADE_MS);
   const location = useLocation();
   const connected = usePlaybackConnected();
   // The palette stays mounted while closed; it follows playback only when open.
@@ -114,6 +118,11 @@ export function CommandPalette() {
   const first = Math.max(0, items.findIndex((item) => item.group !== "commands-late" && item.group !== "commands-near"));
   const selected = pickedIndex >= 0 ? pickedIndex : first;
   const active = items[selected];
+  // while it fades, the list stays as it was
+  const live = { items, groups, active, searching };
+  const seen = useRef(live);
+  if (open) seen.current = live;
+  const view = closing ? seen.current : live;
 
   const startQuery = useUiStore((store) => store.paletteQuery);
   useEffect(() => {
@@ -275,7 +284,7 @@ export function CommandPalette() {
 
   const modeOf = (event: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): PaletteRunMode =>
     event.ctrlKey || event.metaKey ? "queue" : event.shiftKey ? "open" : "primary";
-  const loaderBefore = groups.find((group) => group.group !== "commands")?.group;
+  const loaderBefore = view.groups.find((group) => group.group !== "commands")?.group;
   return createPortal(
     <div
       className={`command-palette-backdrop${open ? " is-open" : ""}`}
@@ -313,7 +322,7 @@ export function CommandPalette() {
             role="combobox"
             aria-expanded="true"
             aria-controls="command-palette-results"
-            aria-activedescendant={active ? `palette-option-${active.id}` : undefined}
+            aria-activedescendant={view.active ? `palette-option-${view.active.id}` : undefined}
             placeholder={t("command.placeholder")}
             onChange={(event) => setQuery(event.currentTarget.value)}
             onKeyDown={onInputKeyDown}
@@ -329,17 +338,17 @@ export function CommandPalette() {
           role="listbox"
           aria-label={t("command.commands")}
         >
-          {!text && open && <PaletteNowPlaying />}
-          {items.length === 0 && <p className="command-palette-empty">{t("command.empty")}</p>}
-          {groups.map((group) => (
+          {!text && shown && <PaletteNowPlaying />}
+          {view.items.length === 0 && <p className="command-palette-empty">{t("command.empty")}</p>}
+          {view.groups.map((group) => (
             <section key={group.group} className="command-palette-group" aria-label={t(PALETTE_GROUP_LABEL[group.group])}>
-              {searching && group.group === loaderBefore && <SearchingCard />}
+              {view.searching && group.group === loaderBefore && <SearchingCard />}
               {group.group !== "search" && !TOP_GROUPS.has(group.group) && <h2>{t(PALETTE_GROUP_LABEL[group.group])}</h2>}
               <div className={`command-palette-grid${TILE_GROUPS.has(group.group) ? (commandsOnly ? "" : " is-tiles") : WIDE_GROUPS.has(group.group) ? " is-wide" : ""}`}>
                 {group.items.map((item) => {
                   const shared = {
                     item,
-                    active: item === active,
+                    active: item === view.active,
                     onHover: (event: ReactMouseEvent) => {
                       // rows sliding under a resting mouse also fire mousemove
                       const before = pointer.current;
@@ -366,7 +375,7 @@ export function CommandPalette() {
             {text ? <><kbd>&gt;</kbd> {t("command.commandsOnly")}</> : t("command.tip")}
           </span>
           <span className="command-palette-keys">
-            {paletteActions(active).map(({ mode, label }) => (
+            {paletteActions(view.active).map(({ mode, label }) => (
               <span key={mode}>{MODE_KEYS[mode].map((key) => <kbd key={key}>{key === "key.ctrl" ? t(key) : key}</kbd>)} {label}</span>
             ))}
           </span>

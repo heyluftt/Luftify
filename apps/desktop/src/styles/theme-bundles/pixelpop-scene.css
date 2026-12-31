@@ -42,10 +42,12 @@
   animation: pp-hop 1.2s steps(1) infinite;
 }
 
+.brand-pixels { shape-rendering: crispEdges; }
+
 :root[data-theme="luft.pixelpop"] .brand-orbit-aura {
   display: none;
 }
 
 @keyframes pp-hop {
-  50% { transform: translateY(-4px); }
+  50% { transform: translateY(-6.25cqw); }
 }

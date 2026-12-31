@@ -306,5 +306,5 @@
 @keyframes canvas-room-arrive { from { opacity: 0; transform: translateY(var(--sp-3)); } to { opacity: 1; transform: translateY(0); } }
 @keyframes canvas-room-breathe { 50% { opacity: .4; box-shadow: 0 0 0 var(--sp-1) color-mix(in srgb, var(--media-ink) 8%, transparent); } }
 @media (prefers-reduced-motion: reduce) {
-  .canvas-room *, .canvas-room *::after { animation: none !important; transition: none !important; }
+  :root:not([data-motion]) .canvas-room *, :root:not([data-motion]) .canvas-room *::after { animation: none !important; transition: none !important; }
 }

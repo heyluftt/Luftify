@@ -1,3 +1,17 @@
+# 0.1.62
+
+- Profilansicht neu
+- Alle Rahmen und Namenseffekte neu gezeichnet
+- Erfolge neu: neun Pins mit Stufen
+- Abzeichen-Menü neu, Sortieren durch Ziehen
+- Freunde-Seite flüssiger
+- Cover fliegen nicht mehr über die Seite
+- Profil gestalten: Änderungen bleiben beim Seitenwechsel erhalten
+- Profil gestalten: größere Bilder möglich, Farbwahl flüssiger
+- Menüs, Fenster und Warteschlange blenden sauber aus
+- Warteschlange scrollt beim Verschieben weiter
+- Weniger Last im Leerlauf
+
 # 0.1.61
 
 - Neues Logo im Theme Glas

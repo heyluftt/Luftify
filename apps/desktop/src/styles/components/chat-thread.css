@@ -68,6 +68,6 @@
   .chat-messages { padding-inline: var(--sp-3); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .chat-start, .chat-jump { transition: none; }
-  .chat-jump, .chat-thread-error { animation: none; }
+  :root:not([data-motion]) .chat-start, :root:not([data-motion]) .chat-jump { transition: none; }
+  :root:not([data-motion]) .chat-jump, :root:not([data-motion]) .chat-thread-error { animation: none; }
 }
