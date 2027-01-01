@@ -10,20 +10,35 @@ use crate::session_http;
 
 const PLAYLIST_WRITE_SCOPES: &str = "playlist-modify-private,playlist-modify-public";
 
-pub(crate) async fn add_track(
+// web api limit
+const ADD_CHUNK: usize = 100;
+
+pub(crate) async fn add_tracks(
     session: &Session,
     playlist_uri: &str,
-    track_uri: &str,
+    track_uris: &[String],
 ) -> Result<(), ProviderError> {
     let playlist_id = require_playlist_id(playlist_uri)?;
-    if !is_playable_item_uri(track_uri) {
+    if track_uris.is_empty() || !track_uris.iter().all(|uri| is_playable_item_uri(uri)) {
         return Err(ProviderError::InvalidRequest(
             "Nur Titel können zur Playlist hinzugefügt werden.".into(),
         ));
     }
-    let uris_body = json!({ "uris": [track_uri], "position": 0 }).to_string();
-    let items_body = json!({ "uris": [track_uri] }).to_string();
-    let delta_body = add_delta_body(track_uri);
+    // each chunk lands on top, so the last one goes first
+    for chunk in track_uris.chunks(ADD_CHUNK).rev() {
+        add_chunk(session, playlist_id, chunk).await?;
+    }
+    Ok(())
+}
+
+async fn add_chunk(
+    session: &Session,
+    playlist_id: &str,
+    track_uris: &[String],
+) -> Result<(), ProviderError> {
+    let uris_body = json!({ "uris": track_uris, "position": 0 }).to_string();
+    let items_body = json!({ "uris": track_uris }).to_string();
+    let delta_body = add_delta_body(track_uris);
     write_playlist(
         session,
         playlist_id,
@@ -240,14 +255,15 @@ fn write_accepted(bytes: &[u8]) -> bool {
     value.get("error").is_none() && value.get("errorType").is_none()
 }
 
-fn add_delta_body(track_uri: &str) -> String {
+fn add_delta_body(track_uris: &[String]) -> String {
+    let items: Vec<Value> = track_uris.iter().map(|uri| json!({ "uri": uri })).collect();
     json!({
         "deltas": [{
             "ops": [{
                 "kind": "ADD",
                 "add": {
                     "fromIndex": 0,
-                    "items": [{ "uri": track_uri }]
+                    "items": items
                 }
             }]
         }]
@@ -297,6 +313,15 @@ mod tests {
         assert!(write_accepted(br#"{"snapshot_id":"abc"}"#));
         assert!(!write_accepted(br#"{"error":{"status":403}}"#));
         assert!(!write_accepted(br#"{"errorType":"INVALID_REQUEST"}"#));
+    }
+
+    #[test]
+    fn added_tracks_keep_their_order() {
+        let delta: Value = serde_json::from_str(&add_delta_body(&["a".into(), "b".into()])).unwrap();
+        assert_eq!(
+            delta["deltas"][0]["ops"][0]["add"],
+            json!({ "fromIndex": 0, "items": [{ "uri": "a" }, { "uri": "b" }] })
+        );
     }
 
     #[test]

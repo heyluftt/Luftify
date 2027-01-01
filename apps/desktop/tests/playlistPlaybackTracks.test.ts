@@ -14,6 +14,13 @@ it("passes the entire sorted playlist to playback without changing the source", 
   expect(tracks.map((track) => track.title)).toEqual(["C", "A", "B"]);
 });
 
+it("skips local files and songs that are gone", () => {
+  const local = { ...tracks[0]!, uri: "spotify:local:::A:60", title: "A", playable: false };
+  const gone = { ...tracks[1]!, title: "Titel wird geladen…", playable: false };
+  const ordered = playlistPlaybackTracks({ tracks: [local, gone, tracks[2]!], total: 3, hasMore: false }, sort);
+  expect(ordered).toEqual([tracks[2]]);
+});
+
 it("leaves incomplete playlists to the backend instead of truncating the queue", () => {
   expect(playlistPlaybackTracks({ tracks, total: 147, hasMore: false }, sort)).toBeUndefined();
   expect(playlistPlaybackTracks({ tracks, total: 3, hasMore: true }, sort)).toBeUndefined();

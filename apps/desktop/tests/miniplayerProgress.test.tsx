@@ -20,16 +20,6 @@ afterEach(() => {
   state.playback.shuffleEnabled = false;
 });
 
-it("keeps elapsed progress while settings hide and reveal the seekbar", () => {
-  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance", "requestAnimationFrame", "cancelAnimationFrame"] });
-  const view = render(<MiniPlayerProgress />);
-  act(() => vi.advanceTimersByTime(2_000));
-  view.rerender(<MiniPlayerProgress hidden />);
-  act(() => vi.advanceTimersByTime(2_000));
-  view.rerender(<MiniPlayerProgress />);
-  expect(Number(view.getByRole("slider").getAttribute("value"))).toBe(24_000);
-});
-
 it("does not rewind elapsed progress for repeat or shuffle changes", () => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance", "requestAnimationFrame", "cancelAnimationFrame"] });
   const view = render(<MiniPlayerProgress />);

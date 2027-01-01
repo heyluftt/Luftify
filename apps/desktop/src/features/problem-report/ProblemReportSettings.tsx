@@ -16,7 +16,7 @@ export function ProblemReportSettings() {
     <div className="settings-list">
       <div className="setting-row update-setting">
         <span className="setting-icon"><MessageSquareWarning /></span>
-        <span><strong>{t("report.title")}</strong><small>{t("report.rowHint")}</small></span>
+        <span><strong>{t("report.title")}</strong></span>
         <button type="button" className="secondary-button" onClick={() => setOpen(true)}>{t("report.open")}</button>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { appLanguage } from "../../i18n";
 import type { MediaItem, PlaylistDetails } from "@luft/protocol-types";
+import { withoutDeadTracks } from "../entities/deadTrack";
 
 export type PlaylistSortField = "addedAt" | "playlistOrder" | "title" | "artist" | "album" | "duration";
 export type PlaylistSortDirection = "asc" | "desc";
@@ -37,7 +38,7 @@ export function playlistPlaybackTracks(
 ): MediaItem[] | undefined {
   // A partial catalog would replace the full remote queue with only this page.
   if (details.hasMore || details.tracks.length < (details.total ?? details.tracks.length)) return undefined;
-  return sortPlaylistTracks(details.tracks, sort);
+  return sortPlaylistTracks(withoutDeadTracks(details.tracks), sort);
 }
 
 export function readPlaylistSort(uri: string, storage: Pick<Storage, "getItem"> | undefined = browserStorage()): PlaylistSort {

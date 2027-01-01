@@ -35,10 +35,7 @@ export function CacheManagement() {
     <div className="settings-cache-panel">
       <div className="settings-cache-copy">
         <span className="setting-icon"><Database /></span>
-        <span>
-          <strong>{t("settings.cache.title")}</strong>
-          <small>{t("settings.cache.hint")}</small>
-        </span>
+        <strong>{t("settings.cache.title")}</strong>
       </div>
       <div className="settings-cache-actions">
         {cacheActions.map(({ scope, labelKey, icon: Icon }) => {

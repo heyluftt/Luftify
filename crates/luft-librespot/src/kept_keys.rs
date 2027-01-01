@@ -3,6 +3,7 @@
 mod protect;
 
 use std::{
+    io::Write,
     path::Path,
     sync::mpsc,
     time::{Duration, UNIX_EPOCH},
@@ -45,14 +46,23 @@ pub(crate) fn attach(cache_dir: &Path) {
 }
 
 fn read(path: &Path) -> Vec<KeptKey> {
-    let Ok(stored) = std::fs::read(path) else {
-        return Vec::new();
-    };
-    let kept = protect::open(&stored).and_then(|plain| decode(&plain));
-    if kept.is_none() {
+    let stored = std::fs::read(path).ok();
+    if let Some(kept) = stored.as_deref().and_then(unseal) {
+        return kept;
+    }
+    let previous = std::fs::read(path.with_extension("bak")).ok().as_deref().and_then(unseal);
+    if let Some(kept) = previous {
+        warn!(adapter = "librespot", phase = "kept-keys", "stored audio keys could not be read; using the previous copy");
+        return kept;
+    }
+    if stored.is_some() {
         warn!(adapter = "librespot", phase = "kept-keys", "stored audio keys could not be read; starting without them");
     }
-    kept.unwrap_or_default()
+    Vec::new()
+}
+
+fn unseal(stored: &[u8]) -> Option<Vec<KeptKey>> {
+    protect::open(stored).and_then(|plain| decode(&plain))
 }
 
 fn write(path: &Path, kept: &[KeptKey]) {
@@ -60,10 +70,22 @@ fn write(path: &Path, kept: &[KeptKey]) {
         return;
     };
     let draft = path.with_extension("tmp");
-    let written = std::fs::write(&draft, sealed).and_then(|()| std::fs::rename(&draft, path));
+    let written = write_synced(&draft, &sealed).and_then(|()| {
+        // a broken file must not replace the good copy
+        if std::fs::read(path).ok().as_deref().and_then(unseal).is_some() {
+            std::fs::rename(path, path.with_extension("bak"))?;
+        }
+        std::fs::rename(&draft, path)
+    });
     if let Err(error) = written {
         warn!(adapter = "librespot", phase = "kept-keys", %error, "audio keys could not be stored");
     }
+}
+
+fn write_synced(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut file = std::fs::File::create(path)?;
+    file.write_all(bytes)?;
+    file.sync_all()
 }
 
 fn encode(kept: &[KeptKey]) -> Vec<u8> {
@@ -136,8 +158,17 @@ mod tests {
         assert_eq!(read(&path), sample()[..1]);
 
         std::fs::write(&path, &stored[..stored.len() / 2]).unwrap();
-        assert!(read(&path).is_empty());
+        assert_eq!(read(&path), sample());
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(read(&path), sample());
+
         std::fs::write(&path, protect::seal(b"something else").unwrap()).unwrap();
+        write(&path, &sample()[..1]);
+        assert_eq!(read(&path), sample()[..1]);
+        std::fs::write(&path, b"").unwrap();
+        assert_eq!(read(&path), sample());
+
+        std::fs::write(path.with_extension("bak"), b"").unwrap();
         assert!(read(&path).is_empty());
         std::fs::remove_dir_all(&dir).unwrap();
     }

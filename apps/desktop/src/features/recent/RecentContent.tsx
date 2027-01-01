@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { TrackActionsMenu } from "../../components/track-actions/TrackActionsMenu";
 import { findFocusTrackIndex } from "../../components/trackFocus";
 import { usePlayerStore } from "../../stores/playerStore";
+import { useRoomSelectionIntent } from "../listen-together/roomSelectionIntent";
 import { playbackCommands } from "../playback/playbackCommands";
 import { desktopApi } from "../../services/desktopApi";
 import { appLanguage, t } from "../../i18n";
@@ -12,6 +13,8 @@ import { useRecentlyPlayed } from "./useRecentlyPlayed";
 import { recentDayLabel, recentTrackDays, type RecentDayLabel } from "./recentTracks";
 import { RecentTrackRow } from "./RecentTrackRow";
 import "../../styles/pages/recent.css";
+
+const RECENT_CONTEXT = "spotify:search:luftify-recent";
 
 interface OpenActions {
   item: MediaItem;
@@ -23,6 +26,7 @@ export function RecentContent({ onNavigate }: { onNavigate: () => void }) {
   const settings = useQuery({ queryKey: ["settings"], queryFn: desktopApi.settings });
   const current = usePlayerStore((state) => state.playback?.currentItem);
   const playing = usePlayerStore((state) => state.playback?.isPlaying === true);
+  const inRoom = useRoomSelectionIntent() !== "none";
   const [actions, setActions] = useState<OpenActions>();
   const days = useMemo(() => recentTrackDays(query.data ?? []), [query.data]);
   const tracks = useMemo(() => days.flatMap((day) => day.entries.map((entry) => entry.item)), [days]);
@@ -67,7 +71,9 @@ export function RecentContent({ onNavigate }: { onNavigate: () => void }) {
               time={formats.time.format(entry.playedAt)}
               current={entry.item.uri === active}
               playing={playing}
-              onPlay={() => playbackCommands.playUri(entry.item.uri, tracks)}
+              onPlay={() => inRoom
+                ? playbackCommands.playUri(entry.item.uri, tracks)
+                : playbackCommands.playContext(RECENT_CONTEXT, entry.item.uri, tracks)}
               onOpenActions={(item, position) => setActions({ item, position })}
             />
           ))}
@@ -80,8 +86,6 @@ export function RecentContent({ onNavigate }: { onNavigate: () => void }) {
           position={actions.position}
           initialView="actions"
           canQueue
-          saved={false}
-          onSavedChange={undefined}
           onClose={() => setActions(undefined)}
         />
       )}

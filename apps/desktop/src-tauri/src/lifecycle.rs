@@ -62,6 +62,7 @@ pub fn show_main_window(app: &AppHandle) {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
+        crate::miniplayer::main_window_changed();
     }
 }
 
@@ -82,6 +83,7 @@ pub fn call_to_main_window(app: &AppHandle) {
 pub fn hide_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.hide();
+        crate::miniplayer::main_window_changed();
     }
 }
 
@@ -91,6 +93,9 @@ pub fn handle_window_event(window: &Window, event: &WindowEvent) {
     {
         crate::miniplayer::on_closed(window.app_handle());
         return;
+    }
+    if window.label() == "main" && matches!(event, WindowEvent::Resized(_) | WindowEvent::Focused(_)) {
+        crate::miniplayer::main_window_changed();
     }
     let WindowEvent::CloseRequested { api, .. } = event else {
         return;
@@ -127,7 +132,7 @@ pub fn request_full_exit(app: AppHandle) {
 }
 
 /// Everything a full exit closes before the process ends; also used before
-/// an update installer takes over.
+/// an update installer takes over and before switching accounts.
 pub async fn prepare_exit(app: &AppHandle) {
     let state = app.state::<AppState>();
     state.lifecycle.request_shutdown();
@@ -137,6 +142,8 @@ pub async fn prepare_exit(app: &AppHandle) {
     let listen_together = state.listen_together.clone();
     let friends = state.friends.clone();
     let librespot = Arc::clone(&state.librespot);
+    crate::commands::playback::save_before_exit(&state).await;
+    crate::commands::pending_removal::send_before_exit(&state).await;
     listening_analytics.shutdown().await;
     friends.shutdown().await;
     listen_together.shutdown().await;

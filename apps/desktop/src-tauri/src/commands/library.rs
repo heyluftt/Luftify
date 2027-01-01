@@ -12,6 +12,7 @@ use crate::{error::CommandError, state::AppState};
 
 const REQUEST_DEDUPE_WINDOW: Duration = Duration::from_secs(2);
 const CACHE_SOURCE: &str = "librespot";
+const MAX_BATCH: usize = 1_000;
 
 fn normalized(mut request: PageRequest) -> PageRequest {
     request.limit = request.limit.clamp(1, 100);
@@ -226,6 +227,20 @@ pub async fn add_track_to_playlist(
 }
 
 #[tauri::command]
+pub async fn add_tracks_to_playlist(
+    playlist_uri: String,
+    track_uris: Vec<String>,
+    state: State<'_, AppState>,
+) -> Result<(), CommandError> {
+    validate_uri(&playlist_uri)?;
+    validate_batch(track_uris.iter().map(String::as_str))?;
+    let added = state.provider.add_tracks_to_playlist(&playlist_uri, &track_uris).await;
+    // a long list can fail halfway
+    invalidate_playlist_after_mutation(state.inner(), &playlist_uri).await;
+    added.map_err(Into::into)
+}
+
+#[tauri::command]
 pub async fn remove_track_from_playlist(
     playlist_uri: String,
     playlist_entry_id: String,
@@ -387,6 +402,17 @@ pub async fn add_to_queue(
 }
 
 #[tauri::command]
+pub async fn add_tracks_to_queue(
+    tracks: Vec<MediaItem>,
+    next: bool,
+    state: State<'_, AppState>,
+) -> Result<(), CommandError> {
+    super::listen_together::require_local_playback(&state).await?;
+    validate_batch(tracks.iter().map(|track| track.uri.as_str()))?;
+    state.provider.add_tracks_to_queue(&tracks, next).await.map_err(Into::into)
+}
+
+#[tauri::command]
 pub async fn remove_from_queue(
     uri: String,
     uid: Option<String>,
@@ -450,6 +476,13 @@ pub(super) fn validate_uri(uri: &str) -> Result<(), CommandError> {
         return Err(CommandError::internal("invalid URI"));
     }
     Ok(())
+}
+
+fn validate_batch<'a>(uris: impl ExactSizeIterator<Item = &'a str>) -> Result<(), CommandError> {
+    if uris.len() == 0 || uris.len() > MAX_BATCH {
+        return Err(CommandError::internal("invalid number of tracks"));
+    }
+    uris.into_iter().try_for_each(validate_uri)
 }
 
 fn validate_queue_reference(reference: &QueueItemReference) -> Result<(), CommandError> {

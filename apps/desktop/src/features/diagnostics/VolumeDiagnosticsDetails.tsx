@@ -1,6 +1,6 @@
 import { Activity } from "lucide-react";
 import { t } from "../../i18n";
-import { useVolumeDiagnostics } from "./audioControl";
+import { useVolumeDiagnostics } from "../audio-control/audioControl";
 
 /** Collapsible latency and sync readout of the volume pipeline. */
 export function VolumeDiagnosticsDetails() {

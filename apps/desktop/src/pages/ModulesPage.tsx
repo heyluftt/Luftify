@@ -2,12 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AudioLines, Blocks, ChevronRight, MicVocal, type LucideIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { StateView } from "../components/ui/StateView";
-import { t } from "../i18n";
+import { t, type MessageKey } from "../i18n";
 import { desktopApi } from "../services/desktopApi";
 
-const MODULE_ICONS: Record<string, LucideIcon> = {
-  "audio-control": AudioLines,
-  lyrics: MicVocal,
+const MODULES: Record<string, { icon: LucideIcon; label: MessageKey }> = {
+  "audio-control": { icon: AudioLines, label: "audio.page.title" },
+  lyrics: { icon: MicVocal, label: "nav.lyrics" },
 };
 
 export function ModulesPage() {
@@ -40,20 +40,21 @@ export function ModulesPage() {
         {modules.isSuccess && items.length === 0 && <StateView compact title={t("modules.empty")} />}
         <div className="module-grid">
           {items.map((module) => {
-            const Icon = MODULE_ICONS[module.manifest.id] ?? Blocks;
+            const known = MODULES[module.manifest.id];
+            const Icon = known?.icon ?? Blocks;
+            const name = known ? t(known.label) : module.manifest.name;
             const state = !module.available ? "unavailable" : module.enabled ? "active" : "inactive";
             return (
               <article className="module-card" key={module.manifest.id}>
                 <button type="button" className="module-card-main" onClick={() => navigate(`/modules/${module.manifest.id}`)}>
                   <span className="module-icon"><Icon /></span>
                   <span className="module-card-copy">
-                    <strong>{module.manifest.name}</strong>
-                    <small>{module.manifest.description}</small>
+                    <strong>{name}</strong>
                     <span className={`module-card-state is-${state}`}>{t(`modules.${state}`)}</span>
                   </span>
                   <ChevronRight size={18} />
                 </button>
-                <label className="switch" aria-label={t("modules.toggle", { name: module.manifest.name })}>
+                <label className="switch" aria-label={t("modules.toggle", { name })}>
                   <input
                     type="checkbox"
                     checked={module.enabled}

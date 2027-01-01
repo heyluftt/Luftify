@@ -11,7 +11,11 @@
 
 .page-heading.split.insights-heading { align-items: flex-end; margin-bottom: var(--sp-6); }
 .insights-heading h1 { font-size: var(--fs-h1); }
-.insights-heading p { margin: 4px 0 0; color: var(--text-2); font-size: var(--fs-sm); }
+.insights-heading p { color: var(--text-2); font-size: var(--fs-sm); }
+.insights-period { display: flex; min-height: 24px; align-items: center; margin-top: var(--sp-1); }
+.insights-period .icon-button { width: 24px; height: 24px; }
+.insights-period .icon-button:first-child { margin-left: calc(var(--sp-1) * -1); }
+.insights-period .icon-button + p { margin-left: var(--sp-1); }
 
 .analytics-range-picker {
   display: flex;

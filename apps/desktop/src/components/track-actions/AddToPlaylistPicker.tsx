@@ -1,4 +1,4 @@
-import type { EntitySummary } from "@luft/protocol-types";
+import type { EntitySummary, MediaItem } from "@luft/protocol-types";
 import { Check, ListMusic, LoaderCircle, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -8,28 +8,28 @@ import {
   rememberPlaylistPickerItems,
   streamPlaylistPages,
 } from "./playlistPicker";
-import { useQuery, type QueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { usePlaybackEngine } from "../../features/playback/usePlaybackEngine";
+import { NewPlaylistRow } from "./NewPlaylistRow";
 import { desktopApi } from "../../services/desktopApi";
 import { sortPlaylists } from "../../features/library/libraryPresentation";
 import { t } from "../../i18n";
 import { canonicalPlaylistUri } from "../../features/entities/playlistSnapshot";
 
 interface AddToPlaylistPickerProps {
-  queryClient: QueryClient;
-  trackUri: string;
+  tracks: MediaItem[];
   /** Set while asking whether to add a title that is already in the playlist. */
   duplicate: EntitySummary | undefined;
   onConfirmDuplicate: (playlist: EntitySummary) => void;
   onCancelDuplicate: () => void;
   verifiedOnly: boolean;
   pendingPlaylistUri: string | undefined;
-  onBack: () => void;
+  onBack?: (() => void) | undefined;
   onSelect: (playlist: EntitySummary) => void;
 }
 
 export function AddToPlaylistPicker({
-  queryClient,
-  trackUri,
+  tracks,
   duplicate,
   onConfirmDuplicate,
   onCancelDuplicate,
@@ -38,6 +38,8 @@ export function AddToPlaylistPicker({
   onBack,
   onSelect,
 }: AddToPlaylistPickerProps) {
+  const queryClient = useQueryClient();
+  const { localReady } = usePlaybackEngine();
   const searchRef = useRef<HTMLInputElement>(null);
   const [playlists, setPlaylists] = useState<EntitySummary[]>(() =>
     verifiedOnly ? [] : initialPlaylistPickerItems(queryClient),
@@ -53,8 +55,10 @@ export function AddToPlaylistPicker({
     retry: false,
   });
   const containing = useMemo(
-    () => playlistsContainingTrack(queryClient, trackUri),
-    [queryClient, trackUri],
+    () => tracks
+      .map((track) => playlistsContainingTrack(queryClient, track.uri))
+      .reduce((all, some) => new Set([...all].filter((uri) => some.has(uri)))),
+    [queryClient, tracks],
   );
   const filteredPlaylists = useMemo(
     () => filterPickerPlaylists(sortPlaylists(playlists, "most-played", usage.data ?? []), query),
@@ -102,9 +106,11 @@ export function AddToPlaylistPicker({
 
   return (
     <div className="track-playlist-picker">
-      <button type="button" className="track-actions-back" onClick={onBack}>
-        {t("playlistPicker.back")}
-      </button>
+      {onBack && (
+        <button type="button" className="track-actions-back" onClick={onBack}>
+          {t("playlistPicker.back")}
+        </button>
+      )}
 
       <label className="track-playlist-search">
         <Search size={15} />
@@ -120,7 +126,7 @@ export function AddToPlaylistPicker({
       <p className="track-playlist-sort-hint">{t("playlistPicker.hint")}</p>
       {duplicate && (
         <div className="track-playlist-duplicate" role="alert">
-          <span>{t("playlistPicker.duplicate", { name: duplicate.name })}</span>
+          <span>{t(tracks.length > 1 ? "playlistPicker.duplicateSome" : "playlistPicker.duplicate", { name: duplicate.name })}</span>
           <div>
             <button type="button" className="text-button" onClick={onCancelDuplicate}>
               {t("playlistPicker.cancel")}
@@ -130,6 +136,16 @@ export function AddToPlaylistPicker({
             </button>
           </div>
         </div>
+      )}
+      {localReady && (
+        <NewPlaylistRow
+          suggestion={query}
+          disabled={pendingPlaylistUri !== undefined || duplicate !== undefined}
+          onCreated={(playlist) => {
+            setPlaylists((current) => [playlist, ...current]);
+            onSelect(playlist);
+          }}
+        />
       )}
       <div className="track-playlist-results" aria-busy={loadingPlaylists}>
         {loadingPlaylists ? (

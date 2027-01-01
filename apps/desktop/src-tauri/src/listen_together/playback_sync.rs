@@ -1,5 +1,19 @@
 use super::*;
 
+/// key for the page, cause for the log
+pub(super) async fn player_error(
+    provider: &dyn SpotifyProvider,
+    action: &str,
+    error: luft_core::ProviderError,
+    key: &str,
+) -> String {
+    warn!(%error, action, "listen-together player command failed");
+    if provider.get_state().await.is_err() {
+        return "listen.error.playerNotReady".into();
+    }
+    key.into()
+}
+
 pub(super) async fn apply_playback(
     provider: &dyn SpotifyProvider,
     session: &mut Session,
@@ -14,7 +28,7 @@ pub(super) async fn apply_playback(
     if state.track.is_none() {
         // An empty host player must not seek or resume the guest's previous song.
         if let Err(error) = provider.pause().await {
-            session.error = Some(error.to_string());
+            session.error = Some(player_error(provider, "pause", error, "listen.error.generic").await);
             return;
         }
         session.last_applied_revision = state.revision;
@@ -39,8 +53,7 @@ pub(super) async fn apply_playback(
     if track_changed {
         if let Some(uri) = remote_uri {
             if let Err(error) = provider.play_uri(uri).await {
-                warn!(error = %error, uri, "listen-together track apply failed");
-                session.error = Some(format!("Titel konnte nicht gestartet werden: {error}"));
+                session.error = Some(player_error(provider, uri, error, "listen.error.trackFailed").await);
                 return;
             }
             session.queue_runtime.restart_occurrence = false;
@@ -74,7 +87,8 @@ pub(super) async fn apply_playback(
             provider.pause().await
         };
         if let Err(error) = result {
-            session.error = Some(error.to_string());
+            let action = if state.is_playing { "play" } else { "pause" };
+            session.error = Some(player_error(provider, action, error, "listen.error.generic").await);
             return;
         }
         let Some(confirmed) = provider.get_state().await.ok().filter(|local| {
@@ -107,8 +121,7 @@ pub(super) async fn apply_playback(
         || (transport_changed && classify_drift(session.drift_ms) == DriftAction::Seek);
     if must_seek || (classify_drift(session.drift_ms) == DriftAction::Seek && can_seek) {
         if let Err(error) = provider.seek(expected).await {
-            warn!(error = %error, "listen-together seek failed");
-            session.error = Some(error.to_string());
+            session.error = Some(player_error(provider, "seek", error, "listen.error.generic").await);
             return;
         } else {
             session.last_seek = Some(Instant::now());

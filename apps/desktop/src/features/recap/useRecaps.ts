@@ -1,6 +1,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
+import { useDayStart } from "../../hooks/useDayStart";
 import { desktopApi } from "../../services/desktopApi";
+import { useListeningDays } from "../analytics/useListeningDays";
 import { buildRecapCatalog } from "./recapPeriods";
 import { seenRecaps } from "./recapSeen";
 import type { RecapPeriod, RecapPreview } from "./recapTypes";
@@ -13,21 +15,15 @@ function timezoneOffsetMinutes() {
 export function useRecapCatalog(enabled = true) {
   const settings = useQuery({ queryKey: ["settings"], queryFn: desktopApi.settings, staleTime: 30_000 });
   const analyticsOn = settings.data?.listeningAnalyticsEnabled ?? true;
-  const offset = timezoneOffsetMinutes();
-  const days = useQuery({
-    queryKey: ["recap", "days", offset],
-    queryFn: () => desktopApi.listeningDays(offset),
-    enabled: enabled && analyticsOn,
-    staleTime: 10 * 60_000,
-    retry: 1,
-  });
+  const today = useDayStart();
+  const days = useListeningDays(enabled && analyticsOn);
   const [seenVersion, setSeenVersion] = useState(0);
   useEffect(() => {
     const onSeen = () => setSeenVersion((value) => value + 1);
     window.addEventListener("luftify:recaps-seen", onSeen);
     return () => window.removeEventListener("luftify:recaps-seen", onSeen);
   }, []);
-  const periods = useMemo(() => (days.data ? buildRecapCatalog(days.data) : []), [days.data]);
+  const periods = useMemo(() => (days.data ? buildRecapCatalog(days.data) : []), [days.data, today]);
   // seenVersion re-reads the storage after a recap was watched.
   const seen = useMemo(() => seenRecaps(), [seenVersion]);
   const fresh = useMemo(() => periods.filter((period) => period.fresh && !seen.has(period.id)), [periods, seen]);

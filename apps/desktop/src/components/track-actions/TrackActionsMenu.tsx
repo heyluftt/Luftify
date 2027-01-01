@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { EntitySummary, MediaItem, PlaylistDetails } from "@luft/protocol-types";
+import type { MediaItem } from "@luft/protocol-types";
 import {
-  Check,
   Disc3,
   Heart,
   ListMusic,
   ListPlus,
+  ListStart,
   LoaderCircle,
   MicVocal,
   Share2,
@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -27,21 +28,22 @@ import { albumDestination } from "../../features/entities/mediaDestinations";
 import { spotifyOpenUrl } from "../../features/entities/spotifyLinks";
 import { QUEUE_QUERY_KEY } from "../../features/queue/queueQueries";
 import { isLibrespotPlaybackReady } from "../../features/spotify/librespotCapabilities";
+import { useLikedTracks } from "../../features/library/likedTracks";
 import { useOptionalCapability } from "../../features/spotify/useEngineCapability";
 import { usePlaybackEngine } from "../../features/playback/usePlaybackEngine";
 import { desktopApi } from "../../services/desktopApi";
-import {
-  matchesPlaylistSnapshotQuery,
-  withAddedPlaylistTrack,
-} from "../../features/entities/playlistMutations";
-import { canonicalPlaylistUri } from "../../features/entities/playlistSnapshot";
+import { isDeadTrack, trackTitle } from "../../features/entities/deadTrack";
 import { t } from "../../i18n";
-import { trackActionErrorMessage } from "./actionError";
+import { usePlayerStore } from "../../stores/playerStore";
+import { findFocusTrackIndex } from "../trackFocus";
 import { AddToPlaylistPicker } from "./AddToPlaylistPicker";
-import { playlistsContainingTrack } from "./playlistPicker";
-import type { RunTrackAction, TrackMenuNavigate } from "./trackActionTypes";
+import { TrackActionFeedback } from "./TrackActionFeedback";
+import type { TrackMenuNavigate } from "./trackActionTypes";
 import { TrackCreditsView } from "./TrackCreditsView";
 import { TrackShareView } from "./TrackShareView";
+import { useAddToPlaylist } from "./useAddToPlaylist";
+import { useMenuDismiss } from "./useMenuDismiss";
+import { useRunTrackAction } from "./useRunTrackAction";
 import { useTrackMenuPosition } from "./useTrackMenuPosition";
 import { useExit } from "../ui/usePresence";
 import { RoomSelectionActions } from "../../features/listen-together/RoomSelectionActions";
@@ -54,8 +56,9 @@ interface TrackActionsMenuProps {
   position: { x: number; y: number };
   initialView: TrackActionsView;
   canQueue: boolean;
-  saved: boolean;
-  onSavedChange:
+  /** goes with `onSavedChange` */
+  saved?: boolean | undefined;
+  onSavedChange?:
     | ((uri: string, saved: boolean) => void)
     | undefined;
   onRemoveFromPlaylist?: (() => void | Promise<void>) | undefined;
@@ -63,17 +66,14 @@ interface TrackActionsMenuProps {
   onClose: () => void;
 }
 
-type Feedback = {
-  kind: "success" | "error";
-  text: string;
-};
+const CLOSING_ACTIONS = ["remove-playlist", "remove-queue"];
 
 export function TrackActionsMenu({
   track,
   position,
   initialView,
   canQueue,
-  saved,
+  saved: givenSaved,
   onSavedChange,
   onRemoveFromPlaylist,
   onRemoveFromQueue,
@@ -84,18 +84,22 @@ export function TrackActionsMenu({
   const { engineReady } = usePlaybackEngine();
   const menuRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<TrackActionsView>(initialView);
-  const [pendingAction, setPendingAction] = useState<string>();
-  const [feedback, setFeedback] = useState<Feedback>();
-  const [duplicate, setDuplicate] = useState<EntitySummary>();
+  const liked = useLikedTracks();
+  const saved = onSavedChange ? givenSaved === true : liked.isSaved(track.uri);
+  const isPlaying = usePlayerStore((state) => {
+    const current = state.playback?.currentItem;
+    return current ? findFocusTrackIndex([track], current.uri, current) === 0 : false;
+  });
 
   const connected = engineReady;
   const like = useOptionalCapability("player.like");
   const queueAdd = useOptionalCapability("queue.add");
   const inRoom = useRoomSelectionIntent() !== "none";
   const playlistModify = useOptionalCapability("playlist.modify");
-  const showLike = like.show;
-  const showQueue = inRoom || (canQueue && queueAdd.show);
-  const showPlaylistAdd = playlistModify.show;
+  const dead = isDeadTrack(track);
+  const showLike = !dead && like.show;
+  const showQueue = !dead && (inRoom || (canQueue && queueAdd.show));
+  const showPlaylistAdd = !dead && playlistModify.show;
   const album = albumDestination(track);
   const firstArtist = track.creators.find((creator) => creator.name.trim());
   const artist = firstArtist ? artistDestination(firstArtist) : undefined;
@@ -103,84 +107,26 @@ export function TrackActionsMenu({
 
   const menuStyle = useTrackMenuPosition(menuRef, position);
   const { open, exit, close, reopen } = useExit(onClose);
+  useMenuDismiss(menuRef, open, close);
+  const { run: runAction, pending: pendingAction, feedback, clear } = useRunTrackAction(CLOSING_ACTIONS, close);
+  const tracks = useMemo(() => [track], [track]);
+  const { add: addToPlaylist, duplicate, cancelDuplicate } = useAddToPlaylist({ tracks, runAction });
   // opened again while the old one is still fading
   useEffect(() => {
     reopen();
     setView(initialView);
-    setFeedback(undefined);
-    setDuplicate(undefined);
+    clear();
+    cancelDuplicate();
   }, [initialView, position, reopen]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (
-        event.target instanceof Node &&
-        !menuRef.current?.contains(event.target)
-      ) {
-        close();
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        // Close only the menu, not the panel or dialog it was opened from.
-        event.stopPropagation();
-        close();
-      }
-    };
-
-    window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown, true);
-
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown, true);
-    };
-  }, [close, open]);
-
-  const runAction: RunTrackAction = async (key, action, success) => {
-    setPendingAction(key);
-    setFeedback(undefined);
-
-    try {
-      await action();
-      if (key === "remove-playlist" || key === "remove-queue") {
-        close();
-        return;
-      }
-      setFeedback({ kind: "success", text: success });
-    } catch (error: unknown) {
-      setFeedback({
-        kind: "error",
-        text: trackActionErrorMessage(error),
-      });
-    } finally {
-      setPendingAction(undefined);
-    }
-  };
-
-  const addToPlaylist = async (playlist: EntitySummary, confirmed = false) => {
-    // Spotify adds a second copy silently; ask first when the cache knows it.
-    if (!confirmed && playlistsContainingTrack(queryClient, track.uri).has(canonicalPlaylistUri(playlist.uri))) {
-      setFeedback(undefined);
-      setDuplicate(playlist);
-      return;
-    }
-    setDuplicate(undefined);
-    await runAction(
-      playlist.uri,
-      async () => {
-        await desktopApi.addTrackToPlaylist(playlist.uri, track.uri);
-        patchPlaylistSnapshots(queryClient, playlist.uri, track);
-        await queryClient.invalidateQueries({
-          predicate: (query) =>
-            query.queryKey[0] === "playlist-snapshot"
-            && matchesPlaylistSnapshotQuery(query.queryKey, playlist.uri),
-        });
-      },
-      t("playlistPicker.added", { name: playlist.name }),
-    );
-  };
+  const queueAction = (next: boolean) => runAction(
+    next ? "queue-next" : "queue",
+    async () => {
+      await (next ? desktopApi.addTracksToQueue([track], true) : desktopApi.addToQueue(track.uri, track));
+      await queryClient.invalidateQueries({ queryKey: QUEUE_QUERY_KEY });
+    },
+    t(next ? "trackActions.addedNext" : "trackActions.addedQueue"),
+  );
 
   const go: TrackMenuNavigate = (path, summary) => {
     if (summary) {
@@ -199,11 +145,11 @@ export function TrackActionsMenu({
       data-view={view}
       style={menuStyle}
       role="dialog"
-      aria-label={t("trackActions.label", { title: track.title })}
+      aria-label={t("trackActions.label", { title: trackTitle(track) })}
     >
       <header className="track-actions-menu-header">
         <span>
-          <strong>{track.title}</strong>
+          <strong>{trackTitle(track)}</strong>
           <ArtistLinks
             className="track-actions-menu-artists"
             creators={track.creators}
@@ -226,19 +172,16 @@ export function TrackActionsMenu({
               {inRoom ? <RoomSelectionActions track={track} runAction={runAction} pending={Boolean(pendingAction)} /> : <>
               <button
                 type="button"
-                disabled={!connected || !queueAdd.enabled}
-                onClick={() =>
-                  void runAction(
-                    "queue",
-                    async () => {
-                      await desktopApi.addToQueue(track.uri, track);
-                      await queryClient.invalidateQueries({
-                        queryKey: QUEUE_QUERY_KEY,
-                      });
-                    },
-                    t("trackActions.addedQueue"),
-                  )
-                }
+                disabled={!connected || !queueAdd.enabled || Boolean(pendingAction)}
+                onClick={() => void queueAction(true)}
+              >
+                <ListStart size={16} />
+                {t("trackActions.addNext")}
+              </button>
+              <button
+                type="button"
+                disabled={!connected || !queueAdd.enabled || Boolean(pendingAction)}
+                onClick={() => void queueAction(false)}
               >
                 <ListMusic size={16} />
                 {t("trackActions.addQueue")}
@@ -258,7 +201,7 @@ export function TrackActionsMenu({
                     () =>
                       onSavedChange
                         ? onSavedChange(track.uri, !saved)
-                        : desktopApi.setTrackSaved(track.uri, !saved),
+                        : liked.setSaved(track.uri, !saved),
                     t(saved ? "trackActions.unliked" : "trackActions.liked"),
                   )
                 }
@@ -321,7 +264,7 @@ export function TrackActionsMenu({
             )}
           </ActionGroup>
 
-          <ActionGroup>
+          {!dead && <><ActionGroup>
             {album && (
               <button
                 type="button"
@@ -340,10 +283,12 @@ export function TrackActionsMenu({
                 {t("trackActions.artist")}
               </button>
             )}
-            <button type="button" onClick={() => go("/lyrics")}>
-              <MicVocal size={16} />
-              {t("trackActions.lyrics")}
-            </button>
+            {isPlaying && (
+              <button type="button" onClick={() => go("/lyrics")}>
+                <MicVocal size={16} />
+                {t("trackActions.lyrics")}
+              </button>
+            )}
           </ActionGroup>
 
           <ActionGroup>
@@ -355,20 +300,19 @@ export function TrackActionsMenu({
               <Share2 size={16} />
               {t("trackActions.share")}
             </button>
-          </ActionGroup>
+          </ActionGroup></>}
         </div>
       )}
 
       {view === "playlists" && (
         <AddToPlaylistPicker
-          queryClient={queryClient}
-          trackUri={track.uri}
+          tracks={tracks}
           duplicate={duplicate}
           onConfirmDuplicate={(playlist) => void addToPlaylist(playlist, true)}
-          onCancelDuplicate={() => setDuplicate(undefined)}
+          onCancelDuplicate={cancelDuplicate}
           verifiedOnly
           pendingPlaylistUri={pendingAction}
-          onBack={() => { setDuplicate(undefined); setView("actions"); }}
+          onBack={() => { cancelDuplicate(); setView("actions"); }}
           onSelect={(playlist) => void addToPlaylist(playlist)}
         />
       )}
@@ -393,12 +337,7 @@ export function TrackActionsMenu({
         />
       )}
 
-      {feedback && (
-        <p className={`track-actions-feedback ${feedback.kind}`}>
-          {feedback.kind === "success" && <Check size={14} />}
-          {feedback.text}
-        </p>
-      )}
+      {!duplicate && <TrackActionFeedback feedback={feedback} />}
     </div>,
     document.body,
   );
@@ -406,17 +345,4 @@ export function TrackActionsMenu({
 
 function ActionGroup({ children }: { children: ReactNode }) {
   return <div className="track-actions-group">{children}</div>;
-}
-
-function patchPlaylistSnapshots(
-  queryClient: ReturnType<typeof useQueryClient>,
-  playlistUri: string,
-  track: MediaItem,
-) {
-  queryClient.setQueriesData<PlaylistDetails>(
-    {
-      predicate: (query) => matchesPlaylistSnapshotQuery(query.queryKey, playlistUri),
-    },
-    (current) => (current ? withAddedPlaylistTrack(current, track) : current),
-  );
 }

@@ -1,0 +1,33 @@
+export const backupDe = {
+  "backup.title": "Sicherung",
+  "backup.last": "Zuletzt {date}",
+  "backup.none": "Noch keine",
+  "backup.save": "Speichern unter",
+  "backup.saving": "Wird gespeichert …",
+  "backup.saved": "Sicherung gespeichert.",
+  "backup.restore": "Wiederherstellen",
+  "backup.confirm": "Jetzigen Stand ersetzen?",
+  "backup.confirmHint": "Luftify startet danach neu.",
+  "backup.choose": "Datei wählen",
+  "backup.restoring": "Wird geprüft …",
+  "backup.failed": "Das hat nicht geklappt.",
+  "backup.noSpace": "Zu wenig Speicherplatz.",
+  "backup.notABackup": "Das ist keine Luftify-Sicherung.",
+};
+
+export const backupEn: Record<keyof typeof backupDe, string> = {
+  "backup.title": "Backup",
+  "backup.last": "Last {date}",
+  "backup.none": "None yet",
+  "backup.save": "Save as",
+  "backup.saving": "Saving …",
+  "backup.saved": "Backup saved.",
+  "backup.restore": "Restore",
+  "backup.confirm": "Replace what's here now?",
+  "backup.confirmHint": "Luftify restarts afterwards.",
+  "backup.choose": "Choose file",
+  "backup.restoring": "Checking …",
+  "backup.failed": "That didn't work.",
+  "backup.noSpace": "Not enough storage space.",
+  "backup.notABackup": "That isn't a Luftify backup.",
+};

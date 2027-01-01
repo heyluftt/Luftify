@@ -6,12 +6,11 @@ import type { DiscoveryPick } from "./discoveryRanking";
 interface Props extends DiscoveryPick {
   disabled: boolean;
   current: boolean;
-  saved: boolean;
   onPlay: () => void;
 }
 
-export function DiscoveryTrack({ track, novel, disabled, current, saved, onPlay }: Props) {
-  const actions = useTrackContextMenu({ track, canQueue: !disabled, saved });
+export function DiscoveryTrack({ track, novel, disabled, current, onPlay }: Props) {
+  const actions = useTrackContextMenu({ track, canQueue: !disabled });
   return <li>
     <button type="button" disabled={disabled}
       className={current ? "is-current" : undefined}

@@ -52,7 +52,7 @@ pub(crate) async fn playlists(
         "all librespot playlist sources failed"
     );
     Err(luft_core::ProviderError::ActionRejected {
-        message: "Die Playlists sind über Librespot gerade nicht erreichbar.".into(),
+        message: "Die Playlists sind gerade nicht erreichbar.".into(),
         retryable: true,
     })
 }
@@ -109,7 +109,7 @@ pub(crate) async fn liked_tracks(
         return Ok(page);
     }
     Err(luft_core::ProviderError::ActionRejected {
-        message: "Die Lieblingssongs sind über Librespot gerade nicht erreichbar.".into(),
+        message: "Die Lieblingssongs sind gerade nicht erreichbar.".into(),
         retryable: true,
     })
 }

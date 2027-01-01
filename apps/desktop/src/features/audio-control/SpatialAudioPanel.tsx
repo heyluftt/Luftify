@@ -18,7 +18,7 @@ export function SpatialAudioPanel({ settings, moduleEnabled, auditionBypassed = 
   const { localReady } = usePlaybackEngine();
   const cabin = settings.cabinMode || settings.presetId === "car";
   const active = !auditionBypassed && moduleEnabled && settings.enabled && localReady;
-  const engineStatus = localReady ? active ? t("spatial.live") : t("spatial.ready") : t("spatial.waiting");
+  const engineStatus = t(localReady ? active ? "audio.engine.live" : "audio.engine.ready" : "audio.engine.waiting");
   const update = (change: Partial<SpatialSettings>) => onChange({
     ...settings,
     ...change,
@@ -37,11 +37,7 @@ export function SpatialAudioPanel({ settings, moduleEnabled, auditionBypassed = 
       <header className="audio-panel-header">
         <div className="audio-panel-title">
           <span className="audio-panel-icon"><Waves size={21} /></span>
-          <div>
-            <span className="eyebrow">{t("spatial.eyebrow")}</span>
-            <h2>{t("spatial.title")}</h2>
-            <p>{t("spatial.description")}</p>
-          </div>
+          <h2>{t("spatial.title")}</h2>
         </div>
         <div className="audio-panel-actions">
           <span className={`audio-engine-pill${localReady && active ? " is-live" : ""}`}>
@@ -84,7 +80,6 @@ export function SpatialAudioPanel({ settings, moduleEnabled, auditionBypassed = 
           <SpatialSlider
             icon={<Waves size={15} />}
             label={t("spatial.mix")}
-            detail={t(cabin ? "spatial.car.mixHint" : "spatial.mixHint")}
             value={settings.mixPercent}
             min={0}
             max={30}
@@ -96,7 +91,6 @@ export function SpatialAudioPanel({ settings, moduleEnabled, auditionBypassed = 
           <SpatialSlider
             icon={<Clock3 size={15} />}
             label={t("spatial.decay")}
-            detail={t("spatial.decayHint")}
             value={settings.decaySeconds}
             min={0.35}
             max={5.5}
@@ -109,7 +103,6 @@ export function SpatialAudioPanel({ settings, moduleEnabled, auditionBypassed = 
           <SpatialSlider
             icon={<MoveHorizontal size={15} />}
             label={t("spatial.width")}
-            detail={t("spatial.widthHint")}
             value={settings.stereoWidthPercent}
             min={50}
             max={150}
@@ -128,7 +121,6 @@ export function SpatialAudioPanel({ settings, moduleEnabled, auditionBypassed = 
           <SpatialSlider
             icon={<Clock3 size={14} />}
             label={t("spatial.predelay")}
-            detail={t("spatial.predelayHint")}
             value={settings.preDelayMs}
             min={0}
             max={80}

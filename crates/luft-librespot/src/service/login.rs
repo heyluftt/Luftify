@@ -43,12 +43,29 @@ impl LibrespotService {
                 let result = self
                     .connect_with_credentials(Credentials::with_access_token(token))
                     .await;
-                // cancelled late, bring the old session back
+                let wrong_account = matches!(
+                    &result,
+                    Err(ProviderError::ActionRejected { message, .. }) if message == failure::WRONG_ACCOUNT
+                );
+                // cancelled late or wrong account, bring the old session back
                 if before.phase == LibrespotPhase::Ready
-                    && self.status().await.phase == LibrespotPhase::Disconnected
+                    && (wrong_account || self.status().await.phase == LibrespotPhase::Disconnected)
                 {
                     let service = Arc::clone(self);
-                    tokio::spawn(async move { service.connect_if_possible().await });
+                    tokio::spawn(async move {
+                        let restored = service.connect_if_possible().await;
+                        // keep the reason visible
+                        if let (true, Ok(status)) = (wrong_account, restored) {
+                            service
+                                .set_status(
+                                    status.phase,
+                                    status.credentials_present,
+                                    status.username,
+                                    Some(failure::WRONG_ACCOUNT),
+                                )
+                                .await;
+                        }
+                    });
                 }
                 result
             }

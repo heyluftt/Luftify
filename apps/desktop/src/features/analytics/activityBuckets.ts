@@ -34,8 +34,11 @@ export function calendarBuckets(
   const offset = timezoneOffsetMinutes * 60_000;
   // "Local" timestamps: UTC fields of these read as local calendar fields.
   const toLocalDay = (value: number) => Math.floor((value + offset) / MILLIS_PER_DAY) * MILLIS_PER_DAY;
-  const firstDay = toLocalDay(fromUnixMs > 0 ? fromUnixMs : Math.min(...activity.map((day) => day.dayStartMs)));
-  const lastDay = toLocalDay(toUnixMs);
+  // local midnight, an hour off when the clocks changed since
+  const firstDay = fromUnixMs > 0
+    ? Math.round((fromUnixMs + offset) / MILLIS_PER_DAY) * MILLIS_PER_DAY
+    : toLocalDay(Math.min(...activity.map((day) => day.dayStartMs)));
+  const lastDay = toLocalDay(toUnixMs - 1);
   if (lastDay < firstDay) return [];
 
   const bucketStart = (localDay: number) => {
@@ -55,7 +58,7 @@ export function calendarBuckets(
     }
   }
   for (const day of activity) {
-    const bucket = buckets.get(bucketStart(toLocalDay(day.dayStartMs)));
+    const bucket = buckets.get(bucketStart(Math.max(firstDay, toLocalDay(day.dayStartMs))));
     if (bucket) bucket.listeningMs += day.listeningMs;
   }
   return [...buckets.values()];
@@ -63,5 +66,6 @@ export function calendarBuckets(
 
 export function countRangeDays(fromUnixMs: number, toUnixMs: number, activity: DailyListeningActivity[]): number {
   const from = fromUnixMs > 0 ? fromUnixMs : Math.min(toUnixMs, ...activity.map((day) => day.dayStartMs));
-  return Math.max(1, Math.ceil((toUnixMs - from) / MILLIS_PER_DAY));
+  const midnight = (value: number) => new Date(value).setHours(0, 0, 0, 0);
+  return Math.max(1, Math.round((midnight(toUnixMs - 1) - midnight(from)) / MILLIS_PER_DAY) + 1);
 }

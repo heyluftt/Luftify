@@ -416,6 +416,26 @@
 }
 
 /* Friends to invite straight from the lobby; inviting opens a room. */
-.listen-lobby + .friends-room-invite {
+.listen-lobby ~ .friends-room-invite {
   margin-top: var(--sp-5);
+}
+
+.listen-lobby-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  margin-top: var(--sp-4);
+  padding-inline: var(--sp-6);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.listen-lobby-name .text-button {
+  color: var(--accent);
+}
+
+.listen-lobby-name strong {
+  color: var(--text);
+  font-weight: var(--fw-semibold);
 }

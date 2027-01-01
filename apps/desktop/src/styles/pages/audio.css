@@ -1,4 +1,4 @@
-/* Audio page: volume card, module options, diagnostics and save row. */
+/* Audio page */
 
 .audio-control-page {
   display: grid;
@@ -198,7 +198,9 @@
 }
 
 .audio-shortcut input {
+  border-radius: var(--r-sm);
   font-family: var(--font-mono);
+  cursor: pointer;
 }
 
 /* ---------- Diagnostics ---------- */
@@ -255,20 +257,6 @@
   font-size: var(--fs-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* ---------- Save row ---------- */
-.audio-save-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-4);
-  margin-top: var(--sp-6);
-}
-
-.audio-save-row small {
-  color: var(--text-2);
-  font-size: var(--fs-sm);
 }
 
 @media (max-width: 860px) {

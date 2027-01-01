@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { MediaItem, PlaylistDetails } from "@luft/protocol-types";
+import type { MediaItem } from "@luft/protocol-types";
 import { Check, Database, LoaderCircle } from "lucide-react";
 import {
   useDeferredValue,
@@ -25,6 +25,7 @@ import {
 } from "../library/playlistSorting";
 import { usePlayerStore } from "../../stores/playerStore";
 import { usePlaybackActions } from "../playback/usePlayback";
+import { withoutDeadTracks } from "./deadTrack";
 import { playlistPlaybackSelection } from "./playlistPlayback";
 import { usePlaybackEngine } from "../playback/usePlaybackEngine";
 import { filterPlaylistTracks } from "./playlistFilter";
@@ -40,7 +41,7 @@ import {
   readyPlaylistTracks,
 } from "./playlistSnapshot";
 import { playlistLoadKind, playlistLoadLabel } from "./playlistLoadStatus";
-import { withoutPlaylistTrack, withoutPlaylistUri } from "./playlistMutations";
+import { commitRemoval, removeLater, useRemovals, withoutRemoved } from "./pendingRemoval";
 import {
   preparePlaylistAssets,
   type PlaylistPreparationProgress,
@@ -135,19 +136,22 @@ export function PlaylistView({ uri, summary }: EntityViewProps) {
   }, [playlistUri]);
 
   useEffect(() => () => preparationAbort.current?.abort(), []);
+  useEffect(() => () => void commitRemoval(), [playlistUri]);
 
   useEffect(() => {
     if (focusRequest) setSearchQuery("");
   }, [focusRequest]);
 
-  const details = preferPlaylistSnapshot(query.data, cached.data);
+  const removals = useRemovals();
+  const known = preferPlaylistSnapshot(query.data, cached.data);
+  const details = useMemo(() => withoutRemoved(known, playlistUri, removals), [known, playlistUri, removals]);
   const standing = usePlaylistStanding(playlistUri);
   const contributors = usePlaylistPeople(details);
   const shared = (details?.collaborative ?? standing.collaborative) || contributors.people.length > 1;
   const news = usePlaylistNews(playlistUri, details?.tracks ?? [], shared);
   const canEditCover = librespotReady && (standing.own || details?.canModify === true);
   const showingCached =
-    details === cached.data && cached.data !== null && cached.data !== undefined;
+    known === cached.data && cached.data !== null && cached.data !== undefined;
   const visibleTracks = useMemo(() => {
     const filtered = filterPlaylistTracks(
       readyPlaylistTracks(details?.tracks ?? []),
@@ -213,34 +217,8 @@ export function PlaylistView({ uri, summary }: EntityViewProps) {
   const playbackSelection = playlistPlaybackSelection(
     playlistUri, details, sort, deferredSearchQuery, visibleTracks,
   );
-  const removeFromPlaylist = async (track: MediaItem) => {
-    const liveKey = snapshotQueryKey;
-    const cacheKey = ["playlist-snapshot-cache", playlistUri] as const;
-    const previousLive = queryClient.getQueryData<PlaylistDetails>(liveKey);
-    const previousCache = queryClient.getQueryData<PlaylistDetails>(cacheKey);
-    // Libre deletes by URI (all occurrences); the desktop bridge by entry.
-    const update = (current: PlaylistDetails | null | undefined) =>
-      !current
-        ? current
-        : librespotReady
-          ? withoutPlaylistUri(current, track.uri)
-          : withoutPlaylistTrack(current, track);
-
-    queryClient.setQueryData(liveKey, update);
-    queryClient.setQueryData(cacheKey, update);
-
-    try {
-      await desktopApi.removeTrackFromPlaylist(
-        playlistUri,
-        track.playlistEntryId ?? "",
-        track.uri,
-      );
-    } catch (error) {
-      queryClient.setQueryData(liveKey, previousLive);
-      queryClient.setQueryData(cacheKey, previousCache);
-      throw error;
-    }
-  };
+  const removeFromPlaylist = (track: MediaItem) =>
+    removeLater({ playlistUri, track, everyCopy: librespotReady });
 
   const preparePlaylist = async () => {
     if (!librespotReady || preparation.phase === "running") return;
@@ -313,8 +291,8 @@ export function PlaylistView({ uri, summary }: EntityViewProps) {
         )}
         onImageContextMenu={canEditCover ? () => setCoverOpen(playlistUri) : undefined}
         onPlay={() => {
-          if (librespotReady && deferredSearchQuery.trim() && !visibleTracks.length) return;
-          const ordered = playbackSelection.tracks ?? sortPlaylistTracks(details.tracks, sort);
+          if (librespotReady && playbackSelection.tracks?.length === 0) return;
+          const ordered = playbackSelection.tracks ?? sortPlaylistTracks(withoutDeadTracks(details.tracks), sort);
           const start = ordered[0]?.uri;
           if (librespotReady && start && !usePlayerStore.getState().playback?.shuffleEnabled) {
             playContext(playbackSelection.contextUri, start, playbackSelection.tracks);

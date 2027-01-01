@@ -42,6 +42,7 @@ use tokio::sync::{mpsc, oneshot};
 
 use crate::SAMPLES_PER_SECOND;
 use crate::key_pacing::Purpose as KeyPurpose;
+use crate::repeated_load::RepeatedLoads;
 
 const PRELOAD_NEXT_TRACK_BEFORE_END_DURATION_MS: u32 = 30000;
 /// Luftify: after a song's natural end the sink keeps running this long for
@@ -99,6 +100,8 @@ struct PlayerInternal {
     player_id: usize,
     play_request_id_generator: SeqGenerator<u64>,
     last_progress_update: Instant,
+    // Luftify: see repeated_load.rs
+    repeated_loads: RepeatedLoads,
 
     local_file_lookup: Arc<LocalFileLookup>,
 }
@@ -119,6 +122,8 @@ enum PlayerCommand {
     Stop,
     Seek(u32),
     SetSession(Session),
+    // Luftify: None forgets what was announced
+    RepeatedLoad(Option<SpotifyUri>),
     AddEventSender(mpsc::UnboundedSender<PlayerEvent>),
     SetSinkEventCallback(Option<SinkEventCallback>),
     EmitVolumeChangedEvent(u16),
@@ -538,6 +543,7 @@ impl Player {
                 player_id,
                 play_request_id_generator: SeqGenerator::new(0),
                 last_progress_update: Instant::now(),
+                repeated_loads: RepeatedLoads::default(),
 
                 local_file_lookup: Arc::new(local_file_lookup),
             };
@@ -577,6 +583,15 @@ impl Player {
             play: start_playing,
             position_ms,
         });
+    }
+
+    /// Luftify: see repeated_load.rs
+    pub fn expect_repeated_load(&self, track_id: SpotifyUri) {
+        self.command(PlayerCommand::RepeatedLoad(Some(track_id)));
+    }
+
+    pub fn forget_repeated_loads(&self) {
+        self.command(PlayerCommand::RepeatedLoad(None));
     }
 
     pub fn preload(&self, track_id: SpotifyUri) {
@@ -1939,6 +1954,49 @@ impl PlayerInternal {
         }
     }
 
+    /// Luftify: a second copy of a load that just went through keeps the song
+    /// running and only takes the new request id.
+    fn keeps_repeated_load(&mut self, track_id: &SpotifyUri, play_request_id: u64, play: bool, position_ms: u32) -> bool {
+        if !play {
+            return false;
+        }
+        let events = match &mut self.state {
+            PlayerState::Loading {
+                track_id: current,
+                play_request_id: request,
+                start_playback: true,
+                ..
+            } if self.repeated_loads.take(track_id, current, position_ms, position_ms) => {
+                *request = play_request_id;
+                vec![PlayerEvent::Loading { track_id: track_id.clone(), play_request_id, position_ms }]
+            }
+            PlayerState::Playing {
+                track_id: current,
+                play_request_id: request,
+                stream_position_ms,
+                reported_nominal_start_time,
+                audio_item,
+                ..
+            } if self.repeated_loads.take(track_id, current, position_ms, *stream_position_ms) => {
+                *request = play_request_id;
+                // the decoder is ahead of the ear
+                let heard_ms = reported_nominal_start_time
+                    .map_or(*stream_position_ms, |start| start.elapsed().as_millis() as u32)
+                    .min(*stream_position_ms);
+                vec![
+                    PlayerEvent::TrackChanged { audio_item: Box::new(audio_item.clone()) },
+                    PlayerEvent::Playing { track_id: track_id.clone(), play_request_id, position_ms: heard_ms },
+                ]
+            }
+            _ => return false,
+        };
+        info!("luft-patch: load sent twice, song keeps running");
+        for event in events {
+            self.send_event(event);
+        }
+        true
+    }
+
     // Luftify: `softly` pauses with a fade and keeps the queue (pause_softly).
     fn stop_sink(&mut self, temporarily: bool, softly: bool) {
         match self.sink_status {
@@ -2337,6 +2395,10 @@ impl PlayerInternal {
 
         self.send_event(PlayerEvent::PlayRequestIdChanged { play_request_id });
 
+        if self.keeps_repeated_load(&track_id, play_request_id, play, position_ms) {
+            return Ok(());
+        }
+
         // Luftify: a skip is heard at once, softly, and nothing of the old
         // song plays on from the queue.
         if self.load_cuts_current_song(&track_id, position_ms) {
@@ -2678,6 +2740,9 @@ impl PlayerInternal {
                 position_ms,
             } => self.handle_command_load(track_id, None, play, position_ms)?,
 
+            PlayerCommand::RepeatedLoad(Some(track_id)) => self.repeated_loads.expect(track_id),
+            PlayerCommand::RepeatedLoad(None) => self.repeated_loads.forget(),
+
             PlayerCommand::Preload { track_id } => self.handle_command_preload(track_id),
 
             PlayerCommand::Seek(position_ms) => self.handle_command_seek(position_ms)?,
@@ -2911,6 +2976,9 @@ impl fmt::Debug for PlayerCommand {
                 .finish(),
             PlayerCommand::Preload { track_id } => {
                 f.debug_tuple("Preload").field(&track_id).finish()
+            }
+            PlayerCommand::RepeatedLoad(track_id) => {
+                f.debug_tuple("RepeatedLoad").field(&track_id).finish()
             }
             PlayerCommand::Play => f.debug_tuple("Play").finish(),
             PlayerCommand::Pause => f.debug_tuple("Pause").finish(),

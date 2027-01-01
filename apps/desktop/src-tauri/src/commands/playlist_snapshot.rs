@@ -33,7 +33,7 @@ pub async fn read_from_database(
             .await
             .map_err(|error| CommandError::internal(error.to_string()))?;
         if cached.is_some() {
-            return Ok(cached);
+            return Ok(cached.map(with_local_items));
         }
     }
     if canonical_uri != uri {
@@ -43,11 +43,16 @@ pub async fn read_from_database(
                 .await
                 .map_err(|error| CommandError::internal(error.to_string()))?;
             if cached.is_some() {
-                return Ok(cached);
+                return Ok(cached.map(with_local_items));
             }
         }
     }
     Ok(None)
+}
+
+fn with_local_items(mut details: PlaylistDetails) -> PlaylistDetails {
+    luft_librespot::complete_local_items(&mut details.tracks);
+    details
 }
 
 pub async fn invalidate(state: &AppState, uri: &str) -> Result<(), CommandError> {
@@ -211,11 +216,11 @@ async fn repair_and_store_snapshot(
     mut details: PlaylistDetails,
 ) -> Result<PlaylistDetails, CommandError> {
     let before = placeholder_count(&details.tracks);
-    if before > 0 && state.uses_librespot() {
-        details.tracks = state
-            .librespot
-            .repair_playlist_metadata(&details.tracks)
-            .await;
+    if before > 0
+        && state.uses_librespot()
+        && let Some(repaired) = state.librespot.repair_playlist_metadata(&details.tracks).await
+    {
+        details.tracks = repaired;
         let after = placeholder_count(&details.tracks);
         let seeded = state
             .librespot

@@ -39,7 +39,7 @@ export function UpdateSettings() {
       </div>
       <div className="setting-row update-setting">
         <span className="setting-icon"><History /></span>
-        <span><strong>{t("update.history")}</strong><small>{t("update.historyHint")}</small></span>
+        <span><strong>{t("update.history")}</strong></span>
         <button type="button" className="secondary-button" onClick={() => setHistory(true)}>{t("update.historyOpen")}</button>
       </div>
     </div>

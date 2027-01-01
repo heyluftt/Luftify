@@ -1,5 +1,6 @@
 use std::{
     fs,
+    io::Write,
     path::{Path, PathBuf},
     sync::Mutex,
 };
@@ -15,10 +16,22 @@ fn settings_path() -> Result<PathBuf, String> {
 
 fn read_folders(path: &Path, default: Option<PathBuf>) -> Result<Vec<PathBuf>, String> {
     match fs::read(path) {
-        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|error| error.to_string()),
+        Ok(bytes) => serde_json::from_slice(&bytes)
+            .or_else(|error| previous_folders(path).ok_or(error))
+            .map_err(|error| error.to_string()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(default.into_iter().collect()),
         Err(error) => Err(error.to_string()),
     }
+}
+
+fn previous_folders(path: &Path) -> Option<Vec<PathBuf>> {
+    serde_json::from_slice(&fs::read(path.with_extension("bak")).ok()?).ok()
+}
+
+fn write_synced(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut file = fs::File::create(path)?;
+    file.write_all(bytes)?;
+    file.sync_all()
 }
 
 fn save_folders(path: &Path, folders: &[PathBuf]) -> Result<(), String> {
@@ -26,7 +39,14 @@ fn save_folders(path: &Path, folders: &[PathBuf]) -> Result<(), String> {
     fs::create_dir_all(parent).map_err(|error| error.to_string())?;
     let temporary = parent.join(format!("local-music-{}.tmp", uuid::Uuid::new_v4()));
     let bytes = serde_json::to_vec(folders).map_err(|error| error.to_string())?;
-    let result = fs::write(&temporary, bytes).and_then(|_| fs::rename(&temporary, path));
+    let result = write_synced(&temporary, &bytes).and_then(|()| {
+        // copied, so a crash never leaves it without a list
+        let readable = fs::read(path).is_ok_and(|bytes| serde_json::from_slice::<Vec<PathBuf>>(&bytes).is_ok());
+        if readable {
+            fs::copy(path, path.with_extension("bak"))?;
+        }
+        fs::rename(&temporary, path)
+    });
     if result.is_err() {
         let _ = fs::remove_file(temporary);
     }
@@ -102,5 +122,7 @@ mod tests {
         assert_eq!(read_folders(&path, None).unwrap(), vec![default, other]);
         save_folders(&path, &[]).unwrap();
         assert!(read_folders(&path, None).unwrap().is_empty());
+        fs::write(&path, [0; 20]).unwrap();
+        assert_eq!(read_folders(&path, None).unwrap().len(), 2);
     }
 }

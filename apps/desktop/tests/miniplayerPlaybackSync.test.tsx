@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render } from "@testing-library/react";
 import type { PlaybackState } from "@luft/protocol-types";
 import { afterEach, expect, it, vi } from "vitest";
@@ -20,7 +21,7 @@ afterEach(() => { cleanup(); resetPlayerStore(); });
 
 it("follows volume updates and the next song without a local play click after opening", () => {
   resetPlayerStore();
-  render(<PlaybackSync mode="compact" />);
+  render(<QueryClientProvider client={new QueryClient()}><PlaybackSync mode="compact" /></QueryClientProvider>);
   const store = usePlayerStore.getState();
   store.setConnection("online");
   const first: PlaybackState = {

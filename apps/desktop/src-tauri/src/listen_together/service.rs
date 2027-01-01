@@ -2,7 +2,7 @@
 mod connection;
 #[path = "playback_sync.rs"]
 mod playback_sync;
-use playback_sync::{apply_playback, apply_queue};
+use playback_sync::{apply_playback, apply_queue, player_error};
 #[path = "shared_queue.rs"]
 mod shared_queue;
 #[path = "room_seed.rs"]
@@ -411,12 +411,15 @@ async fn run(
                             Err("listen.error.offline".into())
                         } else if session.role == "host" {
                             // The host's own player is the room's source.
-                            match action {
-                                RoomControl::Play => provider.play().await,
-                                RoomControl::Pause => provider.pause().await,
-                                RoomControl::Seek { position_ms } => provider.seek(position_ms).await,
+                            let (name, result) = match action {
+                                RoomControl::Play => ("play", provider.play().await),
+                                RoomControl::Pause => ("pause", provider.pause().await),
+                                RoomControl::Seek { position_ms } => ("seek", provider.seek(position_ms).await),
+                            };
+                            match result {
+                                Ok(()) => Ok(()),
+                                Err(error) => Err(player_error(provider.as_ref(), name, error, "listen.error.generic").await),
                             }
-                            .map_err(|error| error.to_string())
                         } else if !session.status().can_control {
                             Err("listen.controlLocked".into())
                         } else {

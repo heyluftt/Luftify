@@ -10,14 +10,14 @@ import { SearchLoadMore } from "../features/search/SearchLoadMore";
 import { SearchResults } from "../features/search/SearchResults";
 import { useSearchController } from "../features/search/useSearchController";
 import { useSearchHitActions } from "../features/search/useSearchHitActions";
-import { useSearchSaved } from "../features/search/useSearchSaved";
+import { useLikedTracks } from "../features/library/likedTracks";
 import { desktopApi } from "../services/desktopApi";
 
 export function SearchPage() {
   const input = useRef<HTMLInputElement>(null);
   const client = useQueryClient();
   const search = useSearchController();
-  const saved = useSearchSaved();
+  const saved = useLikedTracks();
   const actions = useSearchHitActions(search.pick);
 
   useEffect(() => {
@@ -113,7 +113,7 @@ export function SearchPage() {
           counts={search.counts}
           onCategoryChange={search.setCategory}
           isSaved={saved.isSaved}
-          onSavedChange={saved.setSaved}
+          onSavedChange={(uri, next) => void saved.setSaved(uri, next).catch(() => undefined)}
           onPick={search.pick}
         />
       )}

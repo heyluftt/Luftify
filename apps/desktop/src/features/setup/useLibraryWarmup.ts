@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { prefetchCover } from "../../components/coverQuery";
 import { desktopApi } from "../../services/desktopApi";
 import { usePlayerStore } from "../../stores/playerStore";
+import { withoutDeadTracks } from "../entities/deadTrack";
 import { canonicalPlaylistUri, readyPlaylistTracks } from "../entities/playlistSnapshot";
 import { usePlaylistUsage } from "../home/usePlaylistUsage";
 import { useLikedLibrary, usePlaylistLibrary } from "../library/libraryQueries";
@@ -125,7 +126,7 @@ export function useLibraryWarmup() {
     const firstSongs = new Map<string, string>();
     const onReady = (playlist: EntitySummary, snapshot: PlaylistDetails, fresh: boolean) => {
       closeOpenPlaylist(account, playlist.uri);
-      const first = firstRun && readyPlaylistTracks(snapshot.tracks)[0];
+      const first = firstRun && withoutDeadTracks(readyPlaylistTracks(snapshot.tracks))[0];
       if (first) firstSongs.set(playlist.uri, first.uri);
       if (fresh || firstRun) loadCovers(firstSongCovers(playlist.uri, snapshot));
       const cover = snapshotCover(snapshot);

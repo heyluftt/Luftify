@@ -172,12 +172,14 @@ export function setAudioPreset(percent: number, curve: VolumeCurve): void {
   setUiVolume(percent / 100, curve);
 }
 
+const KEY_ALIASES: Record<string, string> = { strg: "ctrl", umschalt: "shift", space: " ", plus: "+" };
+
 export function shortcutMatches(event: KeyboardEvent, shortcut: string): boolean {
-  const parts = shortcut.toLowerCase().split("+").map((part) => part.trim()).filter(Boolean);
+  const parts = shortcut.toLowerCase().split("+").map((part) => part.trim()).filter(Boolean)
+    .map((part) => KEY_ALIASES[part] ?? part);
   const key = parts.at(-1);
   if (!key) return false;
-  const expectedKey = key === "arrowup" ? "arrowup" : key === "arrowdown" ? "arrowdown" : key;
-  return event.key.toLowerCase() === expectedKey
+  return event.key.toLowerCase() === key
     && event.ctrlKey === parts.includes("ctrl")
     && event.altKey === parts.includes("alt")
     && event.shiftKey === parts.includes("shift");

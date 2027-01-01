@@ -51,8 +51,6 @@ export interface QueueTrackListProps {
   compact?: boolean;
   emptyLabel?: string;
   showActions?: boolean;
-  saved?: boolean | ((uri: string) => boolean);
-  onSavedChange?: ((uri: string, saved: boolean) => void) | undefined;
   /** More rows exist beyond `items`; called when the end comes into view. */
   onEndReached?: (() => void) | undefined;
   /** Placeholder rows currently rendered, so their titles can be loaded. */
@@ -79,8 +77,6 @@ export function QueueTrackList({
   compact = false,
   emptyLabel,
   showActions = true,
-  saved = false,
-  onSavedChange,
   onEndReached,
   onVisiblePlaceholders,
   layoutKey,
@@ -257,12 +253,6 @@ export function QueueTrackList({
           position={openActions.position}
           initialView={openActions.view}
           canQueue={false}
-          saved={
-            typeof saved === "function"
-              ? saved(openActions.item.uri)
-              : saved
-          }
-          onSavedChange={onSavedChange}
           onRemoveFromQueue={
             openActions.removable && onRemove
               ? () => onRemove(openActions.removable!)

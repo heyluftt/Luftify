@@ -2,6 +2,10 @@ use super::*;
 use librespot::playback::mixer::{Mixer, VolumeGetter};
 use std::sync::Mutex as SyncMutex;
 
+// Spotify answers quick reports with 429
+const QUIET: Duration = Duration::from_millis(800);
+const REPORT_GAP: Duration = Duration::from_secs(3);
+
 struct VolumeState {
     reported: u16,
     desired: u16,
@@ -9,7 +13,7 @@ struct VolumeState {
     in_flight: Option<u16>,
 }
 
-/// Audio gain changes locally; Connect receives at most one outstanding update.
+/// Audio gain changes locally; Connect hears the last value once it rests.
 pub(super) struct LocalVolume {
     inner: Arc<dyn Mixer>,
     state: SyncMutex<VolumeState>,
@@ -109,6 +113,7 @@ pub(super) fn spawn_volume_sync(
 ) -> tokio::task::JoinHandle<()> {
     let mut changed = mixer.changed.subscribe();
     tokio::spawn(async move {
+        let mut reported_at: Option<Instant> = None;
         loop {
             if shared.session_epoch.load(Ordering::SeqCst) != epoch {
                 break;
@@ -124,22 +129,55 @@ pub(super) fn spawn_volume_sync(
                 // an inactive Spirc swallows it
                 if active.link == SpircLink::Owned
                     && let Some(target) = mixer.take_sync_target()
-                    && let Err(error) = active.spirc.set_volume(target)
                 {
-                    warn!(%error, adapter = "librespot", "local volume applied but Connect sync stopped");
-                    break;
+                    if let Err(error) = active.spirc.set_volume(target) {
+                        warn!(%error, adapter = "librespot", "local volume applied but Connect sync stopped");
+                        break;
+                    }
+                    reported_at = Some(Instant::now());
                 }
             }
-            if changed.changed().await.is_err() {
+            if changed.changed().await.is_err() || !settled(&mut changed, rest_before_report(reported_at)).await {
                 break;
             }
         }
     })
 }
 
+fn rest_before_report(reported_at: Option<Instant>) -> Duration {
+    reported_at.map_or(Duration::ZERO, |at| REPORT_GAP.saturating_sub(at.elapsed())).max(QUIET)
+}
+
+// false: mixer is gone
+async fn settled(changed: &mut watch::Receiver<()>, rest: Duration) -> bool {
+    loop {
+        match tokio::time::timeout(rest, changed.changed()).await {
+            Ok(Ok(())) => {}
+            Ok(Err(_)) => return false,
+            Err(_) => return true,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_moving_slider_is_reported_once_it_rests() {
+        let (slider, mut changed) = watch::channel(());
+        let rest = Duration::from_millis(300);
+        let waiting = tokio::spawn(async move { settled(&mut changed, rest).await });
+        for _ in 0..8 {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            slider.send_replace(());
+        }
+        assert!(!waiting.is_finished());
+        assert!(waiting.await.unwrap());
+
+        assert_eq!(rest_before_report(None), QUIET);
+        assert!(rest_before_report(Some(Instant::now())) > QUIET);
+    }
 
     fn mixer() -> LocalVolume {
         LocalVolume::open(MixerConfig::default()).unwrap()

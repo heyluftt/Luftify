@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SettingsPage } from "../src/pages/SettingsPage";
 import { desktopApi } from "../src/services/desktopApi";
+import { readSearchHistory, rememberSearchQuery } from "../src/features/search/searchHistory";
 import type { Settings } from "../src/types/tauri";
 import { DEFAULT_AUDIO_CONTROL_SETTINGS } from "../src/features/audio-control/audioControl";
 import { DEFAULT_LYRICS_VISUAL_SETTINGS } from "../src/features/lyrics/lyricsVisualSettings";
@@ -17,7 +18,7 @@ const settings = (): Settings => ({
   songVideosEnabled: false, experimentalLibreCanvas: false,
   lyricsVisuals: DEFAULT_LYRICS_VISUAL_SETTINGS,
   audioControl: DEFAULT_AUDIO_CONTROL_SETTINGS,
-  miniplayer: { scale: 1, opacityPercent: 94, alwaysOnTop: true, clickThrough: false, positionX: null, positionY: null },
+  miniplayer: { form: "card", lyrics: false, autoShow: "never", scale: 1, opacityPercent: 94, alwaysOnTop: true, clickThrough: false, positionX: null, positionY: null },
 });
 
 function renderSettings() {
@@ -130,23 +131,13 @@ describe("Settings page", () => {
     expect(save.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ homeFeatureMode: "mostPlayed" }));
   });
 
-  it("resets only the local playlist usage statistics", async () => {
-    vi.spyOn(desktopApi, "settings").mockResolvedValue(settings());
-    const reset = vi.spyOn(desktopApi, "resetPlaylistUsage").mockResolvedValue();
-    renderSettings();
-
-    fireEvent.click(await screen.findByRole("button", { name: "Startseiten-Zähler löschen" }));
-
-    await waitFor(() => expect(reset).toHaveBeenCalledOnce());
-  });
-
   it("saves calm waves without replacing the existing pulse option", async () => {
     vi.spyOn(desktopApi, "settings").mockResolvedValue(settings());
     const save = vi.spyOn(desktopApi, "saveSettings").mockResolvedValue();
     renderSettings();
 
     fireEvent.click(await screen.findByRole("checkbox", {
-      name: /Ambient-Bewegung/,
+      name: /Bewegung am Cover/,
     }));
     fireEvent.click(screen.getByRole("radio", { name: /Ruhige Wellen/ }));
     fireEvent.change(screen.getByRole("slider", { name: "Farbstärke" }), {
@@ -166,12 +157,12 @@ describe("Settings page", () => {
     const save = vi.spyOn(desktopApi, "saveSettings").mockResolvedValue();
     renderSettings();
 
-    const visualizer = await screen.findByRole("checkbox", { name: /Audio-Visualizer/ });
+    const visualizer = await screen.findByRole("checkbox", { name: /Zur Musik bewegen/ });
     expect(visualizer).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("checkbox", { name: /Ambient-Bewegung/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Bewegung am Cover/ }));
     expect(visualizer).toBeEnabled();
-    const recognition = screen.getByRole("slider", { name: "Erkennung" });
+    const recognition = screen.getByRole("slider", { name: "Empfindlichkeit" });
     expect(recognition).toBeDisabled();
     fireEvent.click(visualizer);
     expect(recognition).toBeEnabled();
@@ -190,7 +181,7 @@ describe("Settings page", () => {
     const save = vi.spyOn(desktopApi, "saveSettings").mockResolvedValue();
     renderSettings();
 
-    const toggle = await screen.findByRole("checkbox", { name: /Librespot-Song-Videos \(experimentell\)/ });
+    const toggle = await screen.findByRole("checkbox", { name: /Song-Videos statt Cover/ });
     expect(toggle).not.toBeChecked();
     fireEvent.click(toggle);
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
@@ -222,6 +213,10 @@ describe("Settings page", () => {
     fireEvent.change(search, { target: { value: "cache" } });
     const hits = await screen.findByRole("list", { name: "Einstellungen durchsuchen" });
     expect(within(hits).getByRole("button", { name: /Alle Caches löschen/ })).toBeVisible();
+    fireEvent.change(search, { target: { value: "overlay" } });
+    expect(await within(hits).findByRole("button", { name: "Miniplayer" })).toBeVisible();
+    fireEvent.change(search, { target: { value: "anmelden" } });
+    expect(await within(hits).findByRole("button", { name: "Wiedergabe" })).toBeVisible();
     fireEvent.change(search, { target: { value: "gibt es nicht" } });
     expect(await screen.findByText("Nichts gefunden")).toBeVisible();
   });
@@ -255,7 +250,7 @@ describe("Settings page", () => {
     const save = vi.spyOn(desktopApi, "saveSettings").mockResolvedValue();
     renderSettings();
 
-    fireEvent.click(await screen.findByRole("combobox", { name: /Windows-Audioausgabe/ }));
+    fireEvent.click(await screen.findByRole("combobox", { name: /Audioausgabe/ }));
     fireEvent.click(await screen.findByRole("option", { name: "Voicemeeter Input" }));
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
     expect(save.mock.calls[0]?.[0]).toEqual(expect.objectContaining({
@@ -270,12 +265,23 @@ describe("Settings page", () => {
     });
     renderSettings();
 
-    expect(await screen.findByText(/Librespot-Sitzung · Anmeldung nötig/)).toBeVisible();
+    expect(await screen.findByText(/Spotify · Anmeldung nötig/)).toBeVisible();
     const signIn = screen.getByRole("button", { name: "Bei Spotify anmelden" });
     expect(signIn).toBeEnabled();
     expect(screen.getByRole("button", { name: "Abmelden" })).toBeDisabled();
     fireEvent.click(signIn);
     await waitFor(() => expect(login).toHaveBeenCalledOnce());
+  });
+
+  it("clears the search history when it is switched off", async () => {
+    vi.spyOn(desktopApi, "settings").mockResolvedValue(settings());
+    const save = vi.spyOn(desktopApi, "saveSettings").mockResolvedValue();
+    rememberSearchQuery("drake");
+    renderSettings();
+
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Suchverlauf/ }));
+    expect(readSearchHistory()).toEqual([]);
+    await waitFor(() => expect(save.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ searchHistoryEnabled: false })));
   });
 
   it("does not expose defaults for saving before persisted settings are hydrated", async () => {

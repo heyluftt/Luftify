@@ -74,7 +74,13 @@ export interface ListenTogetherSettings {
   avatarUri?: string | null;
 }
 
+export type MiniPlayerForm = "bar" | "card" | "cover";
+export type MiniPlayerAutoShow = "never" | "fullscreen" | "minimized";
+
 export interface MiniPlayerSettings {
+  form: MiniPlayerForm;
+  lyrics: boolean;
+  autoShow: MiniPlayerAutoShow;
   scale: number;
   opacityPercent: number;
   alwaysOnTop: boolean;

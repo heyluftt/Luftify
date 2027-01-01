@@ -48,6 +48,7 @@ impl FriendsService {
         self.stop_listen_along(None).await;
         let mut session = self.runtime.session.lock().await;
         let endpoint = session.endpoint.clone().ok_or("friends.error.invalidUrl")?;
+        http::probe(&self.runtime.client, &endpoint).await?;
         let key = format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple());
         let registration: SocialRegistration = http::request(
             &self.runtime.client,

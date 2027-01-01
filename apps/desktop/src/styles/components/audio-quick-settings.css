@@ -104,20 +104,10 @@
   cursor: pointer;
 }
 
-.audio-quick-master > span:first-child {
-  display: grid;
-  gap: 1px;
-}
-
 .audio-quick-master strong,
 .audio-quick-stage-heading strong {
   font-size: var(--fs-sm);
   font-weight: var(--fw-semibold);
-}
-
-.audio-quick-master small {
-  color: var(--text-2);
-  font-size: var(--fs-xs);
 }
 
 .audio-quick-dsp-grid {

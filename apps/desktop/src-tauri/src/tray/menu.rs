@@ -12,6 +12,7 @@ pub(super) struct MenuItems {
     pub previous: MenuItem<Wry>,
     pub next: MenuItem<Wry>,
     pub engine_status: MenuItem<Wry>,
+    pub miniplayer_toggle: MenuItem<Wry>,
     pub miniplayer_unlock: MenuItem<Wry>,
     pub kind: LibreTrayAction,
 }
@@ -22,6 +23,7 @@ pub(super) fn build_menu(
 ) -> tauri::Result<(Menu<Wry>, MenuItems)> {
     let open = item(app, "app-open", pick("Öffnen", "Open"), true)?;
     let hide = item(app, "app-hide", pick("Ausblenden", "Hide"), true)?;
+    let miniplayer_toggle = item(app, "miniplayer-toggle", view.miniplayer_label(), true)?;
     let miniplayer_unlock = item(
         app,
         "miniplayer-unlock",
@@ -54,6 +56,7 @@ pub(super) fn build_menu(
     let mut menu = MenuBuilder::new(app)
         .item(&open)
         .item(&hide)
+        .item(&miniplayer_toggle)
         .item(&miniplayer_unlock)
         .separator()
         .item(&now_playing)
@@ -81,6 +84,7 @@ pub(super) fn build_menu(
             previous,
             next,
             engine_status,
+            miniplayer_toggle,
             miniplayer_unlock,
             kind: view.libre_action(),
         },
@@ -95,6 +99,7 @@ pub(super) fn patch_items(items: &MenuItems, view: &TrayView) {
     let _ = items.previous.set_enabled(playback);
     let _ = items.next.set_enabled(playback);
     let _ = items.engine_status.set_text(view.engine_status_label());
+    let _ = items.miniplayer_toggle.set_text(view.miniplayer_label());
     let _ = items.miniplayer_unlock.set_enabled(view.miniplayer_locked);
 }
 

@@ -1,11 +1,12 @@
 //! Keeps the mini player usable over games (Windows).
 //!
-//! One thread with a message loop does three things:
+//! One thread with a message loop does four things:
 //! - "Always on top" is asserted again whenever another window (a game in
 //!   borderless mode) takes the foreground, and every 1.5 s: a single
 //!   `HWND_TOPMOST` at show time lost against games that raise themselves.
-//! - While click-through is on, the hotkeys (Ctrl+Alt+M, Ctrl+Shift+F10)
-//!   end it, and the same keys are polled for games that swallow hotkeys.
+//! - While click-through is on, Ctrl+Shift+F10 ends it, and the same keys
+//!   are polled for games that swallow hotkeys.
+//! - Ctrl+Shift+F9 shows or hides the player, while it is open or a game runs.
 //! - Resting a visible pointer on the lock badge for two seconds ends it
 //!   as well. It needs no click (a click would reach the game) and no keys
 //!   (which an elevated game can keep from us).
@@ -24,8 +25,8 @@ use windows::Win32::Graphics::Gdi::ClientToScreen;
 use windows::Win32::System::Threading::{GetCurrentThreadId, INFINITE};
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, RegisterHotKey, VK_CONTROL,
-    VK_F10, VK_M, VK_MENU, VK_SHIFT,
+    GetAsyncKeyState, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, RegisterHotKey, UnregisterHotKey,
+    VIRTUAL_KEY, VK_CONTROL, VK_F9, VK_F10, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CURSOR_SHOWING, CURSORINFO, EVENT_SYSTEM_FOREGROUND, GetCursorInfo, HWND_TOPMOST,
@@ -40,13 +41,14 @@ const TOPMOST_REFRESH: Duration = Duration::from_millis(1_500);
 const LOCKED_TICK_MS: u32 = 40;
 const TOPMOST_TICK_MS: u32 = 1_500;
 const WM_WAKE: u32 = WM_APP + 0x4c;
-const HOTKEY_ID: i32 = 0x4c46;
-const ALTERNATE_HOTKEY_ID: i32 = 0x4c47;
+const TOGGLE_ID: i32 = 0x4c46;
+const UNLOCK_ID: i32 = 0x4c47;
 pub const UNLOCK_PROGRESS_EVENT: &str = "miniplayer://unlock-progress";
 
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
 static TOPMOST: AtomicBool = AtomicBool::new(false);
 static LOCKED: AtomicBool = AtomicBool::new(false);
+static GAME: AtomicBool = AtomicBool::new(false);
 static THREAD: AtomicU32 = AtomicU32::new(0);
 static ZONE: Mutex<Option<UnlockZone>> = Mutex::new(None);
 
@@ -85,6 +87,16 @@ pub fn set_locked(locked: bool) {
     wake();
 }
 
+pub fn set_game(present: bool) {
+    if GAME.swap(present, Ordering::SeqCst) != present {
+        wake();
+    }
+}
+
+pub fn is_window(hwnd: HWND) -> bool {
+    window() == Some(hwnd)
+}
+
 pub fn set_zone(zone: Option<UnlockZone>) {
     let valid = zone.filter(|zone| {
         [zone.x, zone.y, zone.width, zone.height, zone.scale]
@@ -116,24 +128,6 @@ fn window() -> Option<HWND> {
 fn run(app: AppHandle) {
     unsafe {
         THREAD.store(GetCurrentThreadId(), Ordering::SeqCst);
-        let original = RegisterHotKey(
-            None,
-            HOTKEY_ID,
-            MOD_ALT | MOD_CONTROL | MOD_NOREPEAT,
-            u32::from(VK_M.0),
-        );
-        let alternate = RegisterHotKey(
-            None,
-            ALTERNATE_HOTKEY_ID,
-            MOD_SHIFT | MOD_CONTROL | MOD_NOREPEAT,
-            u32::from(VK_F10.0),
-        );
-        if let Err(error) = &original {
-            warn!(%error, "could not register Ctrl+Alt+M for miniplayer");
-        }
-        if let Err(error) = &alternate {
-            warn!(%error, "could not register Ctrl+Shift+F10 for miniplayer");
-        }
         let hook = SetWinEventHook(
             EVENT_SYSTEM_FOREGROUND,
             EVENT_SYSTEM_FOREGROUND,
@@ -147,12 +141,16 @@ fn run(app: AppHandle) {
             warn!("could not watch foreground changes for the miniplayer");
         }
 
+        let mut toggle_key = Hotkey::new(TOGGLE_ID, VK_F9);
+        let mut unlock_key = Hotkey::new(UNLOCK_ID, VK_F10);
         let mut dwell = Dwell::default();
         let mut last_topmost = Instant::now();
         let mut message = MSG::default();
         loop {
             let locked = LOCKED.load(Ordering::SeqCst) && window().is_some();
             let topmost = TOPMOST.load(Ordering::SeqCst) && window().is_some();
+            toggle_key.hold(window().is_some() || GAME.load(Ordering::SeqCst));
+            unlock_key.hold(locked);
             let timeout = if locked {
                 LOCKED_TICK_MS
             } else if topmost {
@@ -163,11 +161,13 @@ fn run(app: AppHandle) {
             MsgWaitForMultipleObjects(None, false, timeout, QS_ALLINPUT);
             // WinEvent callbacks run while messages are retrieved here.
             while PeekMessageW(&mut message, None, 0, 0, PM_REMOVE).as_bool() {
-                if message.message == WM_HOTKEY
-                    && (message.wParam.0 == HOTKEY_ID as usize
-                        || message.wParam.0 == ALTERNATE_HOTKEY_ID as usize)
-                {
+                if message.message != WM_HOTKEY {
+                    continue;
+                }
+                if message.wParam.0 == UNLOCK_ID as usize {
                     unlock(&app, &mut dwell);
+                } else if message.wParam.0 == TOGGLE_ID as usize {
+                    tauri::async_runtime::spawn(super::toggle(app.clone()));
                 }
             }
             if topmost && last_topmost.elapsed() >= TOPMOST_REFRESH {
@@ -182,6 +182,43 @@ fn run(app: AppHandle) {
                 }
             } else {
                 dwell.reset(&app);
+            }
+        }
+    }
+}
+
+/// ctrl+shift+key, registered only while wanted
+struct Hotkey {
+    id: i32,
+    key: VIRTUAL_KEY,
+    wanted: bool,
+    held: bool,
+}
+
+impl Hotkey {
+    fn new(id: i32, key: VIRTUAL_KEY) -> Self {
+        Self { id, key, wanted: false, held: false }
+    }
+
+    fn hold(&mut self, wanted: bool) {
+        if wanted == self.wanted {
+            return;
+        }
+        self.wanted = wanted;
+        unsafe {
+            if wanted {
+                let result = RegisterHotKey(
+                    None,
+                    self.id,
+                    MOD_SHIFT | MOD_CONTROL | MOD_NOREPEAT,
+                    u32::from(self.key.0),
+                );
+                if let Err(error) = &result {
+                    warn!(%error, key = self.key.0, "could not register a miniplayer hotkey");
+                }
+                self.held = result.is_ok();
+            } else if std::mem::take(&mut self.held) {
+                let _ = UnregisterHotKey(None, self.id);
             }
         }
     }
@@ -224,8 +261,7 @@ fn assert_topmost() {
 fn unlock_keys_down() -> bool {
     unsafe {
         let down = |key: u16| GetAsyncKeyState(i32::from(key)) < 0;
-        down(VK_CONTROL.0)
-            && ((down(VK_SHIFT.0) && down(VK_F10.0)) || (down(VK_MENU.0) && down(VK_M.0)))
+        down(VK_CONTROL.0) && down(VK_SHIFT.0) && down(VK_F10.0)
     }
 }
 

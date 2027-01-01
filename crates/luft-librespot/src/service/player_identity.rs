@@ -193,8 +193,7 @@ pub(super) fn correlate_player_request(
         })
     });
 
-    if snapshot.expected_player_request_id.is_none()
-        && snapshot.expected_player_baseline_request_id != Some(request_id)
+    if snapshot.expected_player_baseline_request_id != Some(request_id)
         && expected
             .as_deref()
             .is_some_and(|expected| same_item_uri(expected, uri))

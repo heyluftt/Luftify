@@ -70,7 +70,7 @@ function settingsWithRestore(): Settings {
       ...DEFAULT_AUDIO_CONTROL_SETTINGS,
       restoreOnStart: true,
     },
-    miniplayer: { scale: 1, opacityPercent: 94, alwaysOnTop: true, clickThrough: false, positionX: null, positionY: null },
+    miniplayer: { form: "card", lyrics: false, autoShow: "never", scale: 1, opacityPercent: 94, alwaysOnTop: true, clickThrough: false, positionX: null, positionY: null },
   };
 }
 

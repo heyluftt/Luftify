@@ -21,6 +21,8 @@ mod player_identity;
 mod profile;
 pub use profile::SpotifyProfile;
 mod queue_focus;
+mod queue_memory;
+pub use queue_memory::{QueueMemory, unnamed_items};
 mod queue_hydration;
 mod queue_playback;
 mod runtime;
@@ -63,11 +65,11 @@ use std::{
 
 use crate::oauth::failure;
 use crate::metadata::{
-    is_placeholder_title, item_from_audio_item, load_metadata, load_metadata_resilient,
+    is_dead, is_placeholder_title, item_from_audio_item, load_metadata, load_metadata_resilient,
     loading_item, merge_media_items,
 };
 use crate::playback::{
-    context_owns_remote_queue, is_context_uri, is_playable_item_uri, load_request_options,
+    can_be_queued, context_owns_remote_queue, is_context_uri, is_playable_item_uri, load_request_options,
     pick_random_context_start, should_pick_random_context_start,
 };
 use crate::queue::{
@@ -152,7 +154,7 @@ impl LibrespotStatus {
             phase: LibrespotPhase::NeedsLogin,
             credentials_present: false,
             username: None,
-            message: Some("Melde dich einmal an. Danach spielt Librespot lokal.".into()),
+            message: Some("Melde dich einmal an. Danach spielt Luftify selbst.".into()),
             bound: false,
         }
     }
@@ -516,11 +518,11 @@ impl LibrespotService {
                 LibrespotPhase::NeedsLogin,
                 false,
                 None,
-                Some("Melde dich einmal an. Danach spielt Librespot lokal."),
+                Some("Melde dich einmal an. Danach spielt Luftify selbst."),
             )
             .await;
             return Err(ProviderError::ActionRejected {
-                message: "Librespot ist nicht angemeldet.".into(),
+                message: "Spotify ist nicht angemeldet.".into(),
                 retryable: false,
             });
         };
@@ -554,7 +556,7 @@ impl LibrespotService {
             LibrespotPhase::NeedsLogin,
             false,
             None,
-            Some("Die lokale Librespot-Sitzung wurde entfernt."),
+            Some("Du bist bei Spotify abgemeldet."),
         )
         .await;
         Ok(self.status().await)
@@ -584,7 +586,7 @@ impl LibrespotService {
             },
             credentials_present,
             None,
-            Some("Librespot ist getrennt."),
+            Some("Spotify ist getrennt."),
         )
         .await;
     }
@@ -679,7 +681,7 @@ impl LibrespotService {
             LibrespotPhase::Connecting,
             credentials_exist(&self.shared.cache_dir),
             None,
-            Some("Librespot verbindet sich …"),
+            Some("Spotify verbindet sich …"),
         )
         .await;
         match self.start_session_patiently(credentials).await {
@@ -688,7 +690,7 @@ impl LibrespotService {
                     LibrespotPhase::Ready,
                     true,
                     username,
-                    Some("Librespot ist bereit. Spotify Desktop bleibt unberührt."),
+                    Some("Spotify ist bereit."),
                 )
                 .await;
                 Ok(self.status().await)
@@ -773,6 +775,7 @@ impl LibrespotService {
             session.clone(),
             mixer.get_soft_volume(),
             move || {
+                crate::player_priority::raise();
                 let output = crate::output_follow::FollowingSink::new(
                     crate::output_follow::SystemOutputs::new(requested, visualizer_control.clone()),
                 );
@@ -991,7 +994,7 @@ impl LibrespotService {
         let session = self.shared.session.lock().await;
         let active = session.as_ref().ok_or_else(not_ready)?;
         action(active).map_err(|error| ProviderError::ActionRejected {
-            message: format!("Librespot hat die Aktion abgelehnt: {error}"),
+            message: format!("Spotify hat die Aktion abgelehnt: {error}"),
             retryable: true,
         })
     }
@@ -1014,7 +1017,7 @@ impl QueueProvider for LibrespotService {
     async fn add_to_queue(&self, uri: &str) -> Result<(), ProviderError> {
         self.ensure_ready().await?;
         let uri = uri.trim();
-        if !is_playable_item_uri(uri) {
+        if !can_be_queued(uri) {
             return Err(invalid_playable_uri(uri));
         }
         let item = self.resolve_queue_item(uri).await;
@@ -1024,6 +1027,31 @@ impl QueueProvider for LibrespotService {
         }
         // The desktop forwards this update as queue://changed. Without it,
         // queue additions from track lists remain invisible until polling runs.
+        notify_playback(&self.shared).await;
+        Ok(())
+    }
+
+    async fn add_tracks_to_queue(
+        &self,
+        tracks: &[MediaItem],
+        next: bool,
+    ) -> Result<(), ProviderError> {
+        self.ensure_ready().await?;
+        if let Some(track) = tracks.iter().find(|track| !is_playable_item_uri(&track.uri)) {
+            return Err(invalid_playable_uri(&track.uri));
+        }
+        {
+            let mut snapshot = self.shared.playback.write().await;
+            for track in tracks.iter().filter(|track| !is_dead(track) && can_be_queued(&track.uri)) {
+                snapshot.queue.remember_item(track);
+                if next {
+                    snapshot.queue.push_next(track.clone());
+                } else {
+                    snapshot.queue.push_explicit(track.clone());
+                }
+            }
+        }
+        spawn_queue_hydrate(Arc::clone(&self.shared));
         notify_playback(&self.shared).await;
         Ok(())
     }

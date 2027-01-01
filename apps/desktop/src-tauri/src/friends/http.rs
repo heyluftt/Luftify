@@ -72,6 +72,24 @@ pub(super) async fn request<T: DeserializeOwned>(
     Err(error_key(status, &bytes))
 }
 
+/// a few tries, it may be asleep
+pub(super) async fn probe(client: &Client, endpoint: &Url) -> Result<(), String> {
+    let mut tries = 3;
+    loop {
+        tries -= 1;
+        let answer: Result<serde::de::IgnoredAny, String> =
+            request(client, endpoint, Method::GET, "me", None, None::<&()>, None).await;
+        match answer {
+            Err(error) if error == "friends.error.unauthorized" => return Ok(()),
+            Err(error) if error == "friends.error.unreachable" && tries > 0 => {
+                tokio::time::sleep(Duration::from_secs(2)).await;
+            }
+            Err(error) => return Err(error),
+            Ok(_) => return Err("friends.error.protocol".into()),
+        }
+    }
+}
+
 pub(super) fn error_key(status: reqwest::StatusCode, bytes: &[u8]) -> String {
     let code = serde_json::from_slice::<SocialError>(&bytes)
         .ok()
@@ -84,10 +102,13 @@ pub(super) fn error_key(status: reqwest::StatusCode, bytes: &[u8]) -> String {
     if let Some(code) = code {
         return format!("friends.error.{code}");
     }
-    if status.as_u16() == 404 {
-        return "friends.error.serverUpdateRequired".into();
+    // railway answers itself while the server is off
+    match status.as_u16() {
+        404 if bytes.is_empty() => "friends.error.serverUpdateRequired",
+        404 | 502..=504 => "friends.error.unreachable",
+        _ => "friends.error.generic",
     }
-    "friends.error.generic".into()
+    .into()
 }
 
 #[cfg(test)]
@@ -107,5 +128,13 @@ mod tests {
             error_key(reqwest::StatusCode::NOT_FOUND, b""),
             "friends.error.serverUpdateRequired"
         );
+    }
+
+    #[test]
+    fn answers_from_the_host_mean_the_server_is_off() {
+        let host = br#"{"status":"error","code":404,"message":"Application not found"}"#;
+        assert_eq!(error_key(reqwest::StatusCode::NOT_FOUND, host), "friends.error.unreachable");
+        assert_eq!(error_key(reqwest::StatusCode::BAD_GATEWAY, b""), "friends.error.unreachable");
+        assert_eq!(error_key(reqwest::StatusCode::INTERNAL_SERVER_ERROR, b""), "friends.error.generic");
     }
 }

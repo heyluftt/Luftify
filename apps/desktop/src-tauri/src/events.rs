@@ -237,6 +237,7 @@ async fn publish_librespot_observation(
     };
     crate::thumbbar::set_playing(app, state.is_playing);
     crate::tray::set_playing(app, state.is_playing);
+    crate::media_controls::player_changed(app, &state);
     crate::tray::set_tooltip(app, playback_tooltip(&payload).as_deref().unwrap_or(""));
     if track_changed {
         let _ = app.emit("player://track-changed", &payload);

@@ -45,23 +45,9 @@ impl FriendsService {
             .ok_or("friends.error.invalidUrl")?
             .clone();
         // Check compatibility/reachability before provisioning a durable identity.
-        let probe: Result<SocialSnapshot, String> = http::request(
-            &self.runtime.client,
-            &endpoint,
-            Method::GET,
-            "me",
-            None,
-            None::<&()>,
-            None,
-        )
-        .await;
-        match probe {
-            Err(error) if error == "friends.error.unauthorized" => {}
-            Err(error) => {
-                self.publish(&session, false, Some(error.clone()));
-                return Err(error);
-            }
-            Ok(_) => return Err("friends.error.protocol".into()),
+        if let Err(error) = http::probe(&self.runtime.client, &endpoint).await {
+            self.publish(&session, false, Some(error.clone()));
+            return Err(error);
         }
         if session.credential.is_none() {
             let credential = Credential {

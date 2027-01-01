@@ -59,10 +59,7 @@ export function LibreSessionSection({
   const status = statusQuery.data;
   const switching = status?.phase === "connecting" || signIn.waiting || logout.isPending;
   return (
-    <SettingsGroup
-      title={t("settings.engine.title")}
-      description={t("settings.engine.hint")}
-    >
+    <SettingsGroup title={t("settings.engine.title")}>
       <LibrespotStatusPanel
         status={status}
         signIn={signIn}
@@ -77,7 +74,6 @@ export function LibreSessionSection({
         )}
       />
       <LibrespotOutputSettings
-        enabled
         selected={outputDevice}
         outputs={outputs.data ?? []}
         loading={outputs.isFetching}
@@ -87,7 +83,6 @@ export function LibreSessionSection({
         onSelect={onOutputDevice}
       />
       <LibrespotPlaybackQuality
-        enabled
         switching={switching}
         quality={quality}
         loudness={loudness}
@@ -124,13 +119,15 @@ function LibrespotStatusPanel({
       <div>
         <strong>{t("settings.libre.session", { label })}</strong>
         <small role={error ? "alert" : undefined}>
-          {[error ?? librespotPhaseDetail(status?.phase), status?.username].filter(Boolean).join(" · ")}
+          {[error ?? librespotPhaseDetail(status), status?.username].filter(Boolean).join(" · ")}
         </small>
       </div>
       <div className="spotify-window-actions">
-        <button type="button" className="secondary-button" disabled={pending || phase === "connecting"} onClick={onLogin}>
-          <LogIn size={16} />{signIn.waiting || phase === "connecting" ? t("settings.libre.connecting") : t("settings.libre.signIn")}
-        </button>
+        {phase !== "ready" && phase !== "noPremium" && (
+          <button type="button" className="secondary-button" disabled={pending || phase === "connecting"} onClick={onLogin}>
+            <LogIn size={16} />{signIn.waiting || phase === "connecting" ? t("settings.libre.connecting") : t("settings.libre.signIn")}
+          </button>
+        )}
         {signIn.waiting && <>
           {!signIn.connecting && (
             <button type="button" className="secondary-button" onClick={signIn.reopen}>
@@ -155,12 +152,12 @@ function signInError(status: LibrespotStatus | undefined, error: string | undefi
   return error && lostConnection ? t("settings.libre.failed") : error;
 }
 
-function librespotPhaseDetail(phase: LibrespotStatus["phase"] | undefined) {
-  switch (phase) {
+function librespotPhaseDetail(status: LibrespotStatus | undefined) {
+  switch (status?.phase) {
     case undefined:
       return t("settings.libre.loading");
     case "ready":
-      return t("settings.libre.signedIn");
+      return status.username ? undefined : t("settings.libre.signedIn");
     case "authenticating":
       return t("start.browser");
     case "connecting":

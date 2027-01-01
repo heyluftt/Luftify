@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { accentColor, profileLook } from "../appearance";
 import { Fold } from "../Fold";
+import { DevicesPanel } from "../devices/DevicesPanel";
 import { FriendsOwnerPanel } from "../FriendsOwnerPanel";
 import type { FriendsControls, SocialSnapshot } from "../friendsTypes";
+import { RecoveryCodePanel } from "../recovery/RecoveryCodePanel";
 import { mainRole } from "../roles";
 import { Medals } from "./Medals";
 import { OwnHead } from "./OwnHead";
@@ -11,7 +13,7 @@ import { useProfileDraft } from "./useProfileDraft";
 import { useThrottled } from "./useThrottled";
 import { Visibility } from "./Visibility";
 
-export type OwnPanel = "edit" | "medals" | "visibility" | "luft";
+export type OwnPanel = "edit" | "medals" | "visibility" | "devices" | "luft";
 
 export function OwnBar({ snapshot, controls, offline, panel, onPanel, focus, onOpenFriend, onProfile }: {
   snapshot: SocialSnapshot;
@@ -45,6 +47,10 @@ export function OwnBar({ snapshot, controls, offline, panel, onPanel, focus, onO
       {last !== "edit" && <div className="me-panel" data-panel={last ?? undefined} key={last}>
         {last === "medals" && <Medals snapshot={snapshot} />}
         {last === "visibility" && <Visibility snapshot={snapshot} controls={controls} disabled={offline} />}
+        {last === "devices" && <div className="device-tiles">
+          <DevicesPanel profileId={me.id} offline={offline} />
+          <RecoveryCodePanel profileId={me.id} offline={offline} />
+        </div>}
         {last === "luft" && <FriendsOwnerPanel snapshot={snapshot} controls={controls} disabled={offline} focus={focus} onOpen={onOpenFriend} />}
       </div>}
     </Fold>

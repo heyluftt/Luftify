@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use super::uri::{canonicalize_item_uri, same_item_uri};
+use super::uri::{canonicalize_item_uri, item_identity, same_item_uri};
 
 /// How Libre should rebuild the remaining context queue.
 ///
@@ -140,19 +140,15 @@ fn preserve_remaining(
     seed: u64,
 ) -> Vec<String> {
     let available = unplayed(context_uris, current_uri, history);
-    let mut kept: Vec<String> = Vec::new();
-    for uri in existing_upcoming {
-        if available
-            .iter()
-            .any(|candidate| same_item_uri(candidate, uri))
-            && !kept.iter().any(|have| same_item_uri(have, uri))
-        {
-            kept.push(uri.clone());
-        }
-    }
+    let mut missing: HashSet<String> = available.iter().map(|uri| item_identity(uri).into_owned()).collect();
+    let mut kept: Vec<String> = existing_upcoming
+        .iter()
+        .filter(|uri| missing.remove(item_identity(uri).as_ref()))
+        .cloned()
+        .collect();
     let mut newcomers = available
         .into_iter()
-        .filter(|uri| !kept.iter().any(|have| same_item_uri(have, uri)))
+        .filter(|uri| missing.contains(item_identity(uri).as_ref()))
         .collect::<Vec<_>>();
     shuffle_uris(&mut newcomers, seed);
     kept.extend(newcomers);

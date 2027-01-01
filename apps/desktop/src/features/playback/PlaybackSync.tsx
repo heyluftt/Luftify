@@ -10,6 +10,7 @@ import { resyncPlayback, retainPlaybackEvents } from "./playbackEvents";
 import { invalidatePlaybackStateLoader } from "./playbackStateLoader";
 import { volumeCoordinator } from "./VolumeCommandCoordinator";
 import { usePlaybackEngine } from "./usePlaybackEngine";
+import { useLikedFromPlayer } from "../library/likedTracks";
 import { QUEUE_QUERY_KEY, useQueueQuery } from "../queue/queueQueries";
 
 /**
@@ -47,6 +48,7 @@ export function PlaybackSync({ mode = "full" }: { mode?: "full" | "compact" }) {
   ready.current = engineReady;
 
   useEffect(() => retainPlaybackEvents(), []);
+  useLikedFromPlayer();
 
   // A cached last state shows the previous title while Libre still connects.
   useEffect(() => {

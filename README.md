@@ -1,5 +1,9 @@
 # [DOWNLOAD HERE](https://github.com/heyluftt/Luftify/releases/latest)
 
+Take the file ending in `setup.exe`. If Windows shows a warning: "More info", then "Run anyway".
+
+Nimm die Datei mit `setup.exe`. Falls Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+
 # Luftify
 
 Desktop music player for Spotify Premium with its own interface and audio path. Tauri 2, Rust, React. The interface is in German and English.

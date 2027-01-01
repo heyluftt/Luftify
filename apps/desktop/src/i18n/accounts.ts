@@ -1,6 +1,6 @@
 export const accountsDe = {
   "accounts.switch": "Konto wechseln",
-  "accounts.hint": "Jedes Konto hat eigene lokale Daten. Luftify startet beim Wechsel kurz neu; dein bisheriges Konto bleibt erhalten. Bei einem neuen Konto danach „Bei Spotify anmelden“ wählen und im Browser bestätigen.",
+  "accounts.hint": "Luftify startet beim Wechsel neu.",
   "accounts.loading": "Konten werden geladen …",
   "accounts.retry": "Konten erneut laden",
   "accounts.original": "Bisheriges Konto",
@@ -12,7 +12,7 @@ export const accountsDe = {
 } as const;
 export const accountsEn = {
   "accounts.switch": "Switch account",
-  "accounts.hint": "Each account has its own local data. Luftify briefly restarts when switching; your previous account is kept. For a new account, then choose “Sign in to Spotify” and confirm the intended account in your browser.",
+  "accounts.hint": "Luftify restarts when switching.",
   "accounts.loading": "Loading accounts …",
   "accounts.retry": "Reload accounts",
   "accounts.original": "Previous account",

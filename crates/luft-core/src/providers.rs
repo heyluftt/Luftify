@@ -75,6 +75,17 @@ pub trait LibraryProvider: Send + Sync {
         playlist_uri: &str,
         track_uri: &str,
     ) -> Result<(), ProviderError>;
+    /// on top, same order
+    async fn add_tracks_to_playlist(
+        &self,
+        playlist_uri: &str,
+        track_uris: &[String],
+    ) -> Result<(), ProviderError> {
+        for track_uri in track_uris.iter().rev() {
+            self.add_track_to_playlist(playlist_uri, track_uri).await?;
+        }
+        Ok(())
+    }
     async fn remove_track_from_playlist(
         &self,
         playlist_uri: &str,
@@ -93,6 +104,17 @@ pub trait LibraryProvider: Send + Sync {
 pub trait QueueProvider: Send + Sync {
     async fn get_queue(&self) -> Result<QueueState, ProviderError>;
     async fn add_to_queue(&self, uri: &str) -> Result<(), ProviderError>;
+    async fn add_tracks_to_queue(
+        &self,
+        tracks: &[MediaItem],
+        next: bool,
+    ) -> Result<(), ProviderError> {
+        let _ = next;
+        for track in tracks {
+            self.add_to_queue(&track.uri).await?;
+        }
+        Ok(())
+    }
     async fn remove_from_queue(&self, uri: &str) -> Result<(), ProviderError>;
     async fn clear_queue(&self) -> Result<(), ProviderError>;
     async fn reorder_queue(

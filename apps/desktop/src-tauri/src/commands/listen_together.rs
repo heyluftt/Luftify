@@ -7,39 +7,6 @@ use crate::{error::CommandError, listen_together::ListenTogetherStatus, state::A
 mod selection;
 pub(crate) use selection::{enqueue_in_room, select_in_room};
 
-#[tauri::command]
-pub async fn listen_together_save_profile(
-    name: String,
-    avatar_uri: Option<String>,
-    state: State<'_, AppState>,
-) -> Result<(), CommandError> {
-    let name = name.trim().to_owned();
-    if name.is_empty()
-        || name.chars().count() > 32
-        || name.chars().any(char::is_control)
-        || !luft_listen_together::valid_avatar(avatar_uri.as_deref())
-    {
-        return Err(CommandError::internal("listen.profileInvalid"));
-    }
-    let database = state
-        .database
-        .get()
-        .await
-        .map_err(|e| CommandError::internal(e.to_string()))?;
-    let mut settings = database
-        .settings()
-        .await
-        .map_err(|e| CommandError::internal(e.to_string()))?;
-    settings.listen_together.display_name = name.clone();
-    settings.listen_together.avatar_uri = avatar_uri.clone();
-    database
-        .save_settings(&settings)
-        .await
-        .map_err(|e| CommandError::internal(e.to_string()))?;
-    state.listen_together.set_profile(name, avatar_uri).await;
-    Ok(())
-}
-
 pub(crate) async fn load_profile(state: &AppState) -> Result<(), CommandError> {
     let database = state
         .database
@@ -87,12 +54,20 @@ pub async fn listen_together_status(
     Ok(state.listen_together.status().await)
 }
 
+async fn wake_server(state: &AppState) -> Result<(), CommandError> {
+    state.friends.wake_server().await.map_err(|error| {
+        tracing::warn!(%error, "no answer before opening a room");
+        CommandError::internal("listen.error.unreachable")
+    })
+}
+
 #[tauri::command]
 pub async fn listen_together_create_room(
     queue_name: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<ListenTogetherStatus, CommandError> {
     load_profile(&state).await?;
+    wake_server(&state).await?;
     // A room replaces listening along; both would steer the same player.
     state.friends.stop_listen_along(None).await;
     let status = state
@@ -110,6 +85,7 @@ pub async fn listen_together_join_room(
     state: State<'_, AppState>,
 ) -> Result<ListenTogetherStatus, CommandError> {
     load_profile(&state).await?;
+    wake_server(&state).await?;
     state.friends.stop_listen_along(None).await;
     let status = state
         .listen_together

@@ -9,7 +9,7 @@ static ROOM_ACTION: Mutex<()> = Mutex::const_new(());
 
 #[tauri::command]
 pub async fn friends_status(state: State<'_, AppState>) -> Result<FriendsStatus, CommandError> {
-    Ok(state.friends.status())
+    Ok(state.friends.loaded_status().await)
 }
 
 #[tauri::command]

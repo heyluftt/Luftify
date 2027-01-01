@@ -1,3 +1,23 @@
+# 0.1.63
+
+- Miniplayer komplett neu: Leiste, Karte oder Cover
+- Miniplayer mit Songtextzeile, lokaler Musik und Räumen
+- Miniplayer kommt auf Wunsch von selbst, Strg + Umschalt + F9 schaltet ihn um
+- Medientasten und Windows-Medienanzeige
+- Einstellungen aufgeräumt, kürzere Texte
+- Geräte und Wiederherstellungscode jetzt unter Freunde
+- Aus Playlist entfernen lässt sich rückgängig machen
+- „Als Nächstes“ und „Neue Playlist“ im Songmenü
+- Ganzes Album einreihen oder zu einer Playlist hinzufügen
+- Eingereihte Songs bleiben nach dem Neustart
+- Lokale und nicht mehr verfügbare Songs in Playlists sichtbar
+- Höranalyse: frühere Wochen, Monate und Jahre
+- Tägliche Sicherung, speichern und wiederherstellen
+- Große Playlists starten ohne Hänger
+- Weniger Aussetzer bei hoher PC-Last
+- „Im Browser öffnen“ geht wieder
+- Passt auf kleinere Bildschirme
+
 # 0.1.62
 
 - Profilansicht neu

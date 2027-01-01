@@ -6,7 +6,7 @@ use luft_core::{
     ProviderError, SearchRequest, SearchResult,
 };
 
-use crate::metadata::{is_placeholder_title, load_metadata_resilient};
+use crate::metadata::load_metadata_resilient;
 use crate::queue::same_item_uri;
 
 use super::{LibrespotService, METADATA_TIMEOUT, not_ready, notify_playback};
@@ -112,16 +112,9 @@ impl LibrespotService {
         crate::metadata_batch::remember(items);
     }
 
-    pub async fn repair_playlist_metadata(&self, catalog: &[MediaItem]) -> Vec<MediaItem> {
-        if !catalog
-            .iter()
-            .any(|item| is_placeholder_title(&item.title, &item.uri))
-        {
-            return catalog.to_vec();
-        }
-        let Ok(session) = self.session_clone().await else {
-            return catalog.to_vec();
-        };
+    /// None: nothing changed
+    pub async fn repair_playlist_metadata(&self, catalog: &[MediaItem]) -> Option<Vec<MediaItem>> {
+        let session = self.session_clone().await.ok()?;
         crate::playlist::repair_placeholder_metadata(&session, catalog).await
     }
 
@@ -220,7 +213,8 @@ impl LibrespotService {
     ) -> Result<(), ProviderError> {
         self.ensure_ready().await?;
         let session = self.session_clone().await?;
-        let result = crate::playlist_mutate::add_track(&session, playlist_uri, track_uri).await;
+        let result =
+            crate::playlist_mutate::add_tracks(&session, playlist_uri, &[track_uri.to_string()]).await;
         if result.is_ok() {
             self.shared
                 .playlist_cache
@@ -233,6 +227,21 @@ impl LibrespotService {
                 .await;
         }
         result
+    }
+
+    pub async fn add_tracks_to_playlist(
+        &self,
+        playlist_uri: &str,
+        track_uris: &[String],
+    ) -> Result<(), ProviderError> {
+        self.ensure_ready().await?;
+        let session = self.session_clone().await?;
+        crate::playlist_mutate::add_tracks(&session, playlist_uri, track_uris).await?;
+        self.shared
+            .playlist_cache
+            .remember_added_tracks(&session, playlist_uri, track_uris, &Utc::now().to_rfc3339())
+            .await;
+        Ok(())
     }
 
     pub async fn remove_track_from_playlist(

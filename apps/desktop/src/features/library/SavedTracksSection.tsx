@@ -1,8 +1,7 @@
 import { t } from "../../i18n";
 import type { MediaItem, Page } from "@luft/protocol-types";
 import { LoaderCircle, Play, Search, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { matchesEveryWord } from "../textMatch";
+import { useEffect } from "react";
 import { SettingsSelect } from "../settings/SettingsSelect";
 import { TrackList } from "../../components/TrackList";
 import { StateView } from "../../components/ui/StateView";
@@ -10,9 +9,9 @@ import { LibraryLoadMore } from "./LibraryLoadMore";
 import { LibraryPlaceholder, LibraryStatus } from "./LibraryStatus";
 import { formatFilteredTrackCount, formatTrackCount } from "./libraryPresentation";
 import type { LibraryPhase } from "./libraryState";
+import type { SavedTracksView } from "./savedTracksView";
 import {
   DEFAULT_PLAYLIST_SORT,
-  sortPlaylistTracks,
   type PlaylistSort,
   type PlaylistSortField,
 } from "./playlistSorting";
@@ -20,6 +19,7 @@ import {
 interface SavedTracksSectionProps {
   data: Page<MediaItem> | undefined;
   tracks: MediaItem[];
+  view: SavedTracksView;
   phase: LibraryPhase;
   hasNextPage: boolean;
   pending: boolean;
@@ -37,6 +37,7 @@ interface SavedTracksSectionProps {
 export function SavedTracksSection({
   data,
   tracks,
+  view,
   phase,
   hasNextPage,
   pending,
@@ -49,23 +50,7 @@ export function SavedTracksSection({
   onQueue,
   onSavedChange,
 }: SavedTracksSectionProps) {
-  const [sort, setSort] = useState<PlaylistSort>(DEFAULT_PLAYLIST_SORT);
-  const [query, setQuery] = useState("");
-  const filtering = query.trim().length > 0;
-  const visibleTracks = useMemo(
-    () => sortPlaylistTracks(
-      filtering
-        ? tracks.filter((track) => matchesEveryWord(
-          query,
-          track.title,
-          track.albumName,
-          ...track.creators.map((creator) => creator.name),
-        ))
-        : tracks,
-      sort,
-    ),
-    [filtering, query, sort, tracks],
-  );
+  const { sort, setSort, query, setQuery, filtering, visibleTracks } = view;
   const count = data ? (data.total ?? tracks.length) : undefined;
   const needsAll = filtering || sort.field !== DEFAULT_PLAYLIST_SORT.field
     || sort.direction !== DEFAULT_PLAYLIST_SORT.direction;

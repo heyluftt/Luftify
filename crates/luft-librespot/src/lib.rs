@@ -11,6 +11,7 @@ mod kept_keys;
 mod key_budget;
 mod lossless_probe;
 mod local_audio;
+mod local_item;
 mod lyrics;
 mod metadata;
 mod metadata_batch;
@@ -21,6 +22,7 @@ mod output_sink;
 mod overview;
 mod pathfinder;
 mod playback;
+mod player_priority;
 mod playcount;
 mod playlist;
 mod playlist_people;
@@ -36,10 +38,11 @@ mod session_http;
 pub use catalog::{ReleaseArtist, ReleaseTaste};
 pub use audio_output::{AudioOutputDevice, list_output_devices};
 pub use luft_audio::{DspSettings, PlayerSetup, VisualizerFrame};
+pub use local_item::complete_local_items;
 pub use local_audio::{LocalAction, LocalAudio, LocalSnapshot};
 pub use lossless_probe::LosslessProbe;
 pub use lyrics::{TrackLyricLine, TrackLyrics};
-pub use service::{PlayFailReason, PlayFailure};
+pub use service::{PlayFailReason, PlayFailure, QueueMemory, unnamed_items};
 pub use service::{LibrespotPhase, LibrespotService, LibrespotStatus, SpotifyProfile, TrackPreview, volume_to_connect};
 /// While a song waits for Spotify's audio key limit: until when it expects
 /// its key (vendor/librespot-playback/src/key_pacing.rs).

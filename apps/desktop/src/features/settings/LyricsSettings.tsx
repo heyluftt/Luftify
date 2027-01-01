@@ -34,7 +34,6 @@ export function LyricsSettings({
           <ToggleRow
             icon={Video}
             label={t("settings.lyrics.libreVideos")}
-            description={t("settings.lyrics.libreVideosHint")}
             checked={experimentalLibreCanvas}
             onChange={onExperimentalLibreCanvas}
           />

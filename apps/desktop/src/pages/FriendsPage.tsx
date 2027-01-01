@@ -5,6 +5,8 @@ import { t } from "../i18n";
 import { Fold } from "../features/friends/Fold";
 import { warmTray } from "../features/fx/pins/pinTray";
 import { FriendsActivation } from "../features/friends/FriendsActivation";
+import { FriendsAway } from "../features/friends/FriendsAway";
+import { friendsView } from "../features/friends/friendsView";
 import type { FriendsOperation, SocialSnapshot } from "../features/friends/friendsTypes";
 import { AddFriend } from "../features/friends/inbox/AddFriend";
 import { NewsBar } from "../features/friends/inbox/NewsBar";
@@ -52,13 +54,16 @@ export function FriendsPage() {
   useEffect(() => {
     if (location.hash === "#luft") setPanel("luft");
     else if (location.hash === "#achievements") setPanel("medals");
+    else if (location.hash === "#devices") setPanel("devices");
     else if (location.hash === "#invitations" || location.hash === "#playlist-shares") setNews(true);
   }, [location.hash, location.key]);
 
   const status = query.data;
   const snapshot = status?.snapshot;
   const offline = status?.connection !== "online";
-  const error = mutation.isError ? friendsErrorText(mutation.error) : friendsErrorText(status?.error) ?? (query.isError ? t("friends.error.unavailable") : undefined);
+  const view = friendsView(status);
+  const statusError = view === "away" || view === "connecting" ? undefined : friendsErrorText(status?.error);
+  const error = mutation.isError ? friendsErrorText(mutation.error) : statusError ?? (query.isError ? t("friends.error.unavailable") : undefined);
   const toTop = () => document.querySelector(".friends-page")?.scrollIntoView({ block: "start" });
   const openPanel = (next: OwnPanel | null) => { mutation.reset(); setFocus(null); setPanel(next); };
   const failed = mutation.isError ? { id: aboutFriend(mutation.variables), text: friendsErrorText(mutation.error) } : undefined;
@@ -86,7 +91,8 @@ export function FriendsPage() {
       {mutation.isSuccess && mutation.variables?.type === "invite" && <p className="friends-feedback" data-success="true" role="status">{t("friends.inviteSent")}</p>}
       {snapshot && <ProfileViewHost snapshot={snapshot} offline={offline} />}
       {query.isPending && <p className="friends-muted" role="status">{t("friends.loading")}</p>}
-      {status && !snapshot && <FriendsActivation status={status} controls={controls} />}
+      {status && view === "signUp" && <FriendsActivation status={status} controls={controls} />}
+      {(view === "away" || view === "connecting") && <FriendsAway connecting={view === "connecting"} />}
       {status && snapshot && <>
         <OwnBar snapshot={snapshot} controls={controls} offline={offline} panel={panel} onPanel={openPanel} focus={focus}
           onOpenFriend={(id) => { setPanel(null); setSearch(""); setReveal({ id }); }} onProfile={() => viewProfile(snapshot.me.id)} />

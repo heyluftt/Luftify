@@ -21,46 +21,49 @@ export function createAnalyticsRange(
   key: AnalyticsRangeKey,
   now = new Date(),
   limit = 10,
+  start?: number,
 ): AnalyticsRange {
   const descriptor = ANALYTICS_RANGES.find((range) => range.key === key)
     ?? ANALYTICS_RANGES.find((range) => range.key === DEFAULT_ANALYTICS_RANGE)!;
   return {
     key: descriptor.key,
     label: t(descriptor.labelKey),
-    request: createAnalyticsRangeRequest(descriptor.key, now, limit),
+    request: createAnalyticsRangeRequest(descriptor.key, now, limit, start),
   };
 }
 
+/** with `start` a whole past period, else until now */
 export function createAnalyticsRangeRequest(
   key: AnalyticsRangeKey,
   now = new Date(),
   limit = 10,
+  start?: number,
 ): AnalyticsRangeRequest {
-  const end = now.getTime();
-  let from = 0;
-
-  if (key === "sevenDays") {
-    from = localDayStart(now, 6).getTime();
-  } else if (key === "thisMonth") {
-    from = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-  } else if (key === "thisYear") {
-    from = new Date(now.getFullYear(), 0, 1).getTime();
-  }
-
+  const end = start === undefined ? now.getTime() : shiftRangeStart(key, start, 1);
   return {
-    fromUnixMs: from,
+    fromUnixMs: start ?? currentRangeStart(key, now),
     toUnixMs: end,
     limit,
-    timezoneOffsetMinutes: -now.getTimezoneOffset(),
+    timezoneOffsetMinutes: -new Date(end).getTimezoneOffset(),
   };
 }
 
-function localDayStart(date: Date, daysBack: number) {
-  return new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate() - daysBack,
-  );
+export function currentRangeStart(key: AnalyticsRangeKey, now = new Date()): number {
+  const [year, month, day] = [now.getFullYear(), now.getMonth(), now.getDate()];
+  switch (key) {
+    case "sevenDays": return new Date(year, month, day - 6).getTime();
+    case "thisMonth": return new Date(year, month, 1).getTime();
+    case "thisYear": return new Date(year, 0, 1).getTime();
+    case "all": return 0;
+  }
+}
+
+export function shiftRangeStart(key: AnalyticsRangeKey, start: number, steps: number): number {
+  const date = new Date(start);
+  if (key === "sevenDays") date.setDate(date.getDate() + 7 * steps);
+  else if (key === "thisMonth") date.setMonth(date.getMonth() + steps);
+  else if (key === "thisYear") date.setFullYear(date.getFullYear() + steps);
+  return date.getTime();
 }
 
 /**
@@ -72,9 +75,11 @@ export function previousAnalyticsRangeRequest(
   key: AnalyticsRangeKey,
   now = new Date(),
   limit = 10,
+  start?: number,
 ): AnalyticsRangeRequest | null {
-  const current = createAnalyticsRangeRequest(key, now, limit);
   if (key === "all") return null;
+  if (start !== undefined) return createAnalyticsRangeRequest(key, now, limit, shiftRangeStart(key, start, -1));
+  const current = createAnalyticsRangeRequest(key, now, limit);
   let from: Date;
   let to: Date;
   if (key === "thisMonth") {

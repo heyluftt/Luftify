@@ -142,10 +142,12 @@
 .visibility-blocked li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); font-size: var(--fs-sm); }
 .visibility-blocked code { margin-left: var(--sp-2); color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-xs); }
 
-@container friends (max-width: 760px) {
+@container friends (max-width: 900px) {
   .me-top { flex-wrap: wrap; }
   .me-side { flex: 1 1 100%; justify-items: start; }
   .me-tools { flex-wrap: wrap; border-radius: var(--r-lg); }
+}
+@container friends (max-width: 760px) {
   .visibility-options { grid-template-columns: minmax(0, 1fr); }
 }
 @container friends (max-width: 620px) {

@@ -179,7 +179,6 @@
 .settings-group + .settings-group,
 .settings-group + .settings-actions-panel,
 .settings-group + .settings-related-link,
-.settings-inline-hint + .settings-group,
 .theme-options + .settings-group,
 .settings-actions-panel + .settings-list {
   margin-top: var(--sp-6);
@@ -200,14 +199,6 @@
   color: var(--text-2);
   font-size: var(--fs-sm);
   line-height: 1.45;
-}
-
-.settings-inline-hint,
-.settings-privacy-note {
-  margin: var(--sp-2) var(--sp-1) 0;
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-  line-height: 1.5;
 }
 
 /* ---------- Rows ---------- */
@@ -254,15 +245,12 @@ label.setting-row {
 }
 
 .setting-row strong,
-.settings-insight strong,
 .settings-cache-copy strong {
   font-size: var(--fs-md);
   font-weight: var(--fw-medium);
 }
 
-.setting-row small,
-.settings-insight small,
-.settings-cache-copy small {
+.setting-row small {
   color: var(--text-2);
   font-size: var(--fs-sm);
   line-height: 1.45;
@@ -302,27 +290,10 @@ label.setting-row {
 }
 
 /* ---------- Panels ---------- */
-.settings-insight,
 .settings-cache-panel,
 .settings-actions-panel {
   border-radius: var(--r-lg);
   background: var(--fill-1);
-}
-
-.settings-insight {
-  display: flex;
-  min-height: 64px;
-  align-items: center;
-  gap: var(--sp-4);
-  margin-top: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
-}
-
-.settings-insight > span:nth-child(2) {
-  display: grid;
-  min-width: 0;
-  flex: 1;
-  gap: 2px;
 }
 
 .settings-actions-panel {
@@ -359,6 +330,19 @@ label.setting-row {
   width: 100%;
 }
 
+.settings-backup {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-6);
+}
+
+.settings-backup-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
 /* ---------- Cache ---------- */
 .settings-cache-panel {
   margin-top: var(--sp-6);
@@ -369,13 +353,6 @@ label.setting-row {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-}
-
-.settings-cache-copy > span:last-child {
-  display: grid;
-  min-width: 0;
-  flex: 1;
-  gap: 2px;
 }
 
 .settings-cache-actions {
@@ -623,7 +600,7 @@ label.setting-row {
 /* ---------- Shortcuts ---------- */
 .shortcut-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
   gap: var(--sp-2) var(--sp-5);
   margin: 0;
   padding: 0;
@@ -639,6 +616,8 @@ label.setting-row {
   color: var(--text-2);
   font-size: var(--fs-sm);
 }
+
+.shortcut-list kbd { flex: none; }
 
 .shortcut-list span {
   min-width: 0;
@@ -795,8 +774,7 @@ label.setting-row {
     grid-template-columns: 1fr;
   }
 
-  .setting-row,
-  .settings-insight {
+  .setting-row {
     align-items: flex-start;
     flex-direction: column;
   }

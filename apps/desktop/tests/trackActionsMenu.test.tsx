@@ -4,6 +4,8 @@ import type { ComponentProps } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TrackActionsMenu } from "../src/components/track-actions/TrackActionsMenu";
+import { LIKED_URIS_KEY } from "../src/features/library/libraryQueries";
+import { setLikedInCache } from "../src/features/library/likedTracks";
 import { desktopApi } from "../src/services/desktopApi";
 import { usePlayerStore } from "../src/stores/playerStore";
 
@@ -25,10 +27,13 @@ const track = {
   playable: true,
 };
 
+const play = (item: typeof track | undefined) =>
+  usePlayerStore.setState({ playback: item && { currentItem: item, isSaved: false } as never });
+
 function renderMenu(
   extras: Partial<ComponentProps<typeof TrackActionsMenu>> = {},
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
 ) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
@@ -37,8 +42,6 @@ function renderMenu(
           position={{ x: 80, y: 80 }}
           initialView="actions"
           canQueue
-          saved={false}
-          onSavedChange={undefined}
           onClose={vi.fn()}
           {...extras}
         />
@@ -57,6 +60,7 @@ function renderMenu(
 describe("track actions menu", () => {
   afterEach(() => {
     cleanup();
+    play(undefined);
     vi.restoreAllMocks();
   });
 
@@ -71,6 +75,7 @@ describe("track actions menu", () => {
   it("offers share, credits and in-app destinations", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
+    play(track);
     renderMenu();
 
     expect(await screen.findByRole("button", { name: "Teilen" })).toBeVisible();
@@ -104,6 +109,41 @@ describe("track actions menu", () => {
       );
     });
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it("offers the lyrics only for the playing song", async () => {
+    play({ ...track, uri: "spotify:track:other", title: "Other" });
+    renderMenu();
+    expect(await screen.findByRole("button", { name: "Teilen" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Songtext öffnen" })).not.toBeInTheDocument();
+  });
+
+  it("knows liked songs everywhere and undoes a failed change", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(LIKED_URIS_KEY, [track.uri]);
+    vi.spyOn(desktopApi, "likedTrackUris").mockResolvedValue([track.uri]);
+    const save = vi.spyOn(desktopApi, "setTrackSaved").mockRejectedValue({ message: "Kaputt" });
+    renderMenu({}, client);
+
+    const unlike = await screen.findByRole("button", { name: "Aus Lieblingssongs entfernen" });
+    await waitFor(() => expect(unlike).toBeEnabled());
+    fireEvent.click(unlike);
+    expect(await screen.findByText("Kaputt")).toBeVisible();
+    expect(save).toHaveBeenCalledWith(track.uri, false);
+    expect(client.getQueryData(LIKED_URIS_KEY)).toEqual([track.uri]);
+
+    setLikedInCache(client, track.uri, false);
+    expect(await screen.findByRole("button", { name: "Zu Lieblingssongs hinzufügen" })).toBeVisible();
+  });
+
+  it("queues a song as the next one", async () => {
+    const add = vi.spyOn(desktopApi, "addTracksToQueue").mockResolvedValue();
+    renderMenu();
+    const next = await screen.findByRole("button", { name: "Als Nächstes" });
+    await waitFor(() => expect(next).toBeEnabled());
+    fireEvent.click(next);
+    expect(await screen.findByText("Kommt als Nächstes.")).toBeVisible();
+    expect(add).toHaveBeenCalledWith([track], true);
   });
 
   it("marks playlist removal as a destructive action", async () => {

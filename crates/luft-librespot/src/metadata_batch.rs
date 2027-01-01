@@ -9,7 +9,7 @@
 //!    asked again for a while; otherwise every opening of a playlist with a
 //!    few of them waits for the same empty answers.
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{LazyLock, Mutex},
     time::{Duration, Instant},
 };
@@ -20,7 +20,7 @@ use librespot::{
     protocol::{
         extended_metadata::{BatchedEntityRequest, BatchedExtensionResponse, EntityRequest, ExtensionQuery},
         extension_kind::ExtensionKind,
-        metadata::Track as TrackMessage,
+        metadata::{Episode as EpisodeMessage, Track as TrackMessage},
     },
 };
 use luft_core::MediaItem;
@@ -29,7 +29,7 @@ use tokio::task::JoinSet;
 use tracing::{info, warn};
 
 use crate::{
-    metadata::{is_placeholder_title, item_from_track, load_metadata_resilient},
+    metadata::{is_dead, is_placeholder_title, item_from_episode_message, item_from_track, load_metadata_resilient},
     request_budget::background_turn,
 };
 
@@ -56,8 +56,28 @@ const UNANSWERED_MAX: usize = 10_000;
 
 static KNOWN: LazyLock<Mutex<HashMap<String, MediaItem>>> = LazyLock::new(Mutex::default);
 static UNANSWERED: LazyLock<Mutex<HashMap<String, Instant>>> = LazyLock::new(Mutex::default);
+// Spotify answered, but has nothing for these
+static GONE: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Mutex::default);
 
-fn resting(uri: &str) -> bool {
+pub(crate) fn is_gone(uri: &str) -> bool {
+    GONE.lock().is_ok_and(|gone| gone.contains(uri))
+}
+
+fn mark_gone<'a>(uris: impl IntoIterator<Item = &'a String>) {
+    if let Ok(mut gone) = GONE.lock() {
+        gone.extend(uris.into_iter().cloned());
+    }
+}
+
+fn back_again<'a>(uris: impl IntoIterator<Item = &'a String>) {
+    if let Ok(mut gone) = GONE.lock() && !gone.is_empty() {
+        for uri in uris {
+            gone.remove(uri);
+        }
+    }
+}
+
+pub(crate) fn resting(uri: &str) -> bool {
     UNANSWERED.lock().ok().and_then(|map| map.get(uri).copied()).is_some_and(|until| Instant::now() < until)
 }
 
@@ -74,7 +94,15 @@ fn rest(uris: &[String], length: Duration) {
 }
 
 fn is_track(uri: &str) -> bool {
-    uri.strip_prefix("spotify:track:").is_some_and(|id| id.len() == 22 && id.bytes().all(|b| b.is_ascii_alphanumeric()))
+    uri.strip_prefix("spotify:track:").is_some_and(is_id)
+}
+
+fn is_episode(uri: &str) -> bool {
+    uri.strip_prefix("spotify:episode:").is_some_and(is_id)
+}
+
+fn is_id(id: &str) -> bool {
+    id.len() == 22 && id.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 
 /// The song itself, without what belongs to one place it appears in.
@@ -89,7 +117,11 @@ pub(crate) fn known(uri: &str) -> Option<MediaItem> {
 
 /// Remembers complete song details, e.g. from a stored playlist or a fresh answer.
 pub(crate) fn remember<'a>(items: impl IntoIterator<Item = &'a MediaItem>) {
+    let (dead, items): (Vec<_>, Vec<_>) = items.into_iter().partition(|item| is_dead(item));
+    back_again(items.iter().filter(|item| item.playable && !is_placeholder_title(&item.title, &item.uri)).map(|item| &item.uri));
     let Ok(mut known) = KNOWN.lock() else { return };
+    // an old playlist copy may be behind
+    mark_gone(dead.iter().map(|item| &item.uri).filter(|uri| !known.contains_key(*uri)));
     for item in items {
         if !is_track(&item.uri) || is_placeholder_title(&item.title, &item.uri) {
             continue;
@@ -215,23 +247,49 @@ pub(crate) async fn tracks(session: &Session, uris: &[String]) -> HashMap<String
     if missing.is_empty() {
         return found;
     }
+    missing.retain(|uri| !uri.starts_with("spotify:local:"));
     let (songs, others): (Vec<String>, Vec<String>) = missing.into_iter().partition(|uri| is_track(uri));
+    let (episodes, others): (Vec<String>, Vec<String>) = others.into_iter().partition(|uri| is_episode(uri));
+    found.extend(load_episodes(session, &episodes).await);
     let (batched, answered) = load_batches(session, songs.clone()).await;
     remember(batched.values());
     found.extend(batched);
     let mut leftovers: Vec<String> = songs.into_iter().filter(|uri| !found.contains_key(uri)).collect();
     let later = leftovers.split_off(leftovers.len().min(SINGLE_SONGS_MAX));
-    let alone = leftovers.iter().chain(&others).filter(|uri| !uri.starts_with("spotify:local:")).cloned().collect();
+    let alone = leftovers.iter().chain(&others).cloned().collect();
     let singles = load_singles(session, alone).await;
     remember(singles.values());
     // Only when Spotify did answer: a lost connection must not mark songs as missing.
     if answered {
         leftovers.retain(|uri| !singles.contains_key(uri));
         rest(&leftovers, UNANSWERED_REST);
+        mark_gone(&leftovers);
         rest(&later, SHORT_REST);
     }
     found.extend(singles);
     found
+}
+
+async fn load_episodes(session: &Session, uris: &[String]) -> HashMap<String, MediaItem> {
+    let mut found = HashMap::with_capacity(uris.len());
+    for chunk in uris.chunks(BATCH) {
+        let Some(answers) = raw_batch(session, ExtensionKind::EPISODE_V4, chunk).await else { break };
+        let (named, missing) = sort_episodes(chunk, &answers);
+        rest(&missing, UNANSWERED_REST);
+        mark_gone(&missing);
+        remember(named.values());
+        found.extend(named);
+    }
+    found
+}
+
+fn sort_episodes(asked: &[String], answers: &[(String, Vec<u8>)]) -> (HashMap<String, MediaItem>, Vec<String>) {
+    let named: HashMap<String, MediaItem> = answers.iter()
+        .filter_map(|(uri, bytes)| Some((uri.clone(), item_from_episode_message(uri, &EpisodeMessage::parse_from_bytes(bytes).ok()?))))
+        .filter(|(uri, item)| !is_placeholder_title(&item.title, uri))
+        .collect();
+    let missing = asked.iter().filter(|uri| !named.contains_key(*uri)).cloned().collect();
+    (named, missing)
 }
 
 /// batches only, nothing remembered. None: no answer
@@ -374,6 +432,35 @@ mod tests {
         assert!(!went_unanswered(std::slice::from_ref(&uri), &[]));
         rest(std::slice::from_ref(&uri), Duration::ZERO);
         assert!(!resting(&uri));
+    }
+
+    #[test]
+    fn a_gone_song_comes_back_once_it_has_a_title() {
+        let uri = "spotify:track:aaaaaaaaaaaaaaaaaaaaa4";
+        assert!(!is_gone(uri));
+        let mut stored = item(uri, "Titel wird geladen…");
+        remember([&stored]);
+        assert!(!is_gone(uri), "still loading is not gone");
+        stored.playable = false;
+        remember([&stored]);
+        assert!(is_gone(uri));
+        assert!(!crate::metadata::loading_item(uri).playable);
+        remember([&item(uri, "Wieder da")]);
+        assert!(!is_gone(uri));
+        remember([&stored]);
+        assert!(!is_gone(uri), "an older copy does not count");
+    }
+
+    #[test]
+    fn episodes_without_a_name_are_missing() {
+        let uris = ["spotify:episode:aaaaaaaaaaaaaaaaaaaaa1", "spotify:episode:aaaaaaaaaaaaaaaaaaaaa2"].map(String::from);
+        let mut message = EpisodeMessage::new();
+        message.set_name("Folge 1".into());
+        message.set_duration(60_000);
+        let (named, missing) = sort_episodes(&uris, &[(uris[0].clone(), message.write_to_bytes().unwrap())]);
+        assert_eq!(named[&uris[0]].title, "Folge 1");
+        assert_eq!(named[&uris[0]].duration_ms, Some(60_000));
+        assert_eq!(missing, [uris[1].clone()]);
     }
 
     #[test]

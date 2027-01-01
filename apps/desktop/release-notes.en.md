@@ -1,3 +1,23 @@
+# 0.1.63
+
+- All-new mini player: bar, card or cover
+- Mini player with a lyrics line, local music and rooms
+- Mini player can show by itself, Ctrl + Shift + F9 toggles it
+- Media keys and Windows media display
+- Tidier settings, shorter texts
+- Devices and recovery code now under Friends
+- Undo removing a song from a playlist
+- “Play next” and “New playlist” in the song menu
+- Queue a whole album or add it to a playlist
+- Queued songs stay after a restart
+- Local and no longer available songs show up in playlists
+- Listening stats: earlier weeks, months and years
+- Daily backup, save and restore
+- Large playlists start without hanging
+- Fewer dropouts when the PC is busy
+- “Open in browser” works again
+- Fits smaller screens
+
 # 0.1.62
 
 - New profile view

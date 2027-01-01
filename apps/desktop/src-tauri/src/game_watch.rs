@@ -22,6 +22,7 @@ pub fn spawn(app: AppHandle) {
         loop {
             std::thread::sleep(CHECK_EVERY);
             let now = fullscreen_app(&app);
+            crate::miniplayer::set_fullscreen_app(now != FullscreenApp::None);
             if now != last {
                 last = now;
                 if let Some(window) = app.get_webview_window("main") {
@@ -51,14 +52,32 @@ pub fn fullscreen_app(app: &AppHandle) -> FullscreenApp {
 }
 
 #[cfg(windows)]
+static LAST_GAME: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+
+/// a click into the mini player doesnt end the game
+#[cfg(windows)]
 fn filled_screen() -> Option<windows::Win32::Graphics::Gdi::HMONITOR> {
+    use std::sync::atomic::Ordering;
+    use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::GetForegroundWindow};
+    let front = unsafe { GetForegroundWindow() };
+    let window = if crate::miniplayer::is_window(front) {
+        HWND(LAST_GAME.load(Ordering::SeqCst) as *mut _)
+    } else {
+        front
+    };
+    let screen = screen_filled_by(window);
+    LAST_GAME.store(if screen.is_some() { window.0 as isize } else { 0 }, Ordering::SeqCst);
+    screen
+}
+
+#[cfg(windows)]
+fn screen_filled_by(window: windows::Win32::Foundation::HWND) -> Option<windows::Win32::Graphics::Gdi::HMONITOR> {
     use windows::Win32::Foundation::RECT;
     use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow};
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetClassNameW, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId, IsZoomed,
+        GetClassNameW, GetWindowRect, GetWindowThreadProcessId, IsZoomed,
     };
     unsafe {
-        let window = GetForegroundWindow();
         // maximised without a taskbar covers the screen too
         if window.is_invalid() || IsZoomed(window).as_bool() {
             return None;

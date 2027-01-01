@@ -1,6 +1,6 @@
 import type { EntitySummary } from "@luft/protocol-types";
-import { Heart, Play, Search, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Heart, Play } from "lucide-react";
+import { useEffect, useMemo, useRef } from "react";
 import { AlbumArt } from "../../components/AlbumArt";
 import { t } from "../../i18n";
 import { playLibraryContext } from "../entities/entityPlayback";
@@ -13,51 +13,10 @@ import { useQueueController } from "../queue/useQueueController";
 import { isIncompleteQueueItem, sanitizeQueueState } from "../queue/sanitizeQueue";
 import { matchesEveryWord } from "../textMatch";
 
-export type MiniPlayerPanel = "queue" | "playlists";
-
 /** Rows asked to resolve their titles at once; more follow while scrolling. */
 const HYDRATE_AHEAD = 30;
 
-export function MiniPlayerBrowse({ panel, close }: { panel: MiniPlayerPanel; close: () => void }) {
-  const [query, setQuery] = useState("");
-  const filter = useRef<HTMLInputElement>(null);
-  const title = t(panel === "queue" ? "miniplayer.queue" : "library.playlists");
-  // Focus once the window has grown, and without scrolling: an autofocus
-  // while the window was still small scrolled the whole player out of view.
-  useEffect(() => {
-    if (panel !== "playlists") return;
-    const frame = window.requestAnimationFrame(() => filter.current?.focus({ preventScroll: true }));
-    return () => window.cancelAnimationFrame(frame);
-  }, [panel]);
-  return (
-    <section className="miniplayer-browse" aria-label={title}>
-      <header>
-        <strong>{title}</strong>
-        {panel === "playlists" && (
-          <label className="miniplayer-filter">
-            <Search size={11} aria-hidden="true" />
-            <input
-              ref={filter}
-              value={query}
-              maxLength={60}
-              autoComplete="off"
-              spellCheck={false}
-              aria-label={t("miniplayerUi.filterPlaylists")}
-              placeholder={t("library.filter")}
-              onChange={(event) => setQuery(event.currentTarget.value)}
-            />
-          </label>
-        )}
-        <button type="button" aria-label={t("miniplayer.closePanel")} title={t("miniplayer.closePanel")} onClick={close}><X size={13} /></button>
-      </header>
-      <div className="miniplayer-browse-list">
-        {panel === "queue" ? <QueueList /> : <PlaylistList query={query} close={close} />}
-      </div>
-    </section>
-  );
-}
-
-function QueueList() {
+export function QueueList() {
   const { playback } = usePlayback();
   const controller = useQueueController(true, 3_000);
   const { connected, queue, loadTitles, loadMore, play } = controller;
@@ -85,9 +44,9 @@ function QueueList() {
   return (
     <ol>
       {current && (
-        <li className="is-current">
-          <span className="miniplayer-row-art"><AlbumArt title={current.title} size="tiny" image={current.coverUri} /></span>
-          <span className="miniplayer-row-copy">
+        <li className="mini-row is-current">
+          <span className="mini-row-art"><AlbumArt title={current.title} size="tiny" image={current.coverUri} /></span>
+          <span className="mini-row-copy">
             <strong>{current.title}</strong>
             <small>{t("miniplayerUi.nowPlaying")}</small>
           </span>
@@ -100,13 +59,13 @@ function QueueList() {
           <li key={uid ?? `${item.uri}-${index}`}>
             <button
               type="button"
-              className="miniplayer-queue-row"
+              className="mini-row"
               disabled={incomplete}
               aria-label={t("miniplayerUi.playItem", { title: item.title })}
               onClick={() => void play(item.uri)}
             >
-              <span className="miniplayer-row-number">{index + 1}</span>
-              <span className="miniplayer-row-copy">
+              <span className="mini-row-number">{index + 1}</span>
+              <span className="mini-row-copy">
                 <strong>{incomplete ? t("miniplayer.loading") : item.title}</strong>
                 <small>{item.creators.map((creator) => creator.name).join(", ")}</small>
               </span>
@@ -117,14 +76,14 @@ function QueueList() {
       })}
       {loadMore && queue.data?.totalItems !== undefined && queue.data.totalItems > items.length && (
         <li className="is-empty">
-          <button type="button" className="miniplayer-load-more" onClick={loadMore}>{t("miniplayer.more")}</button>
+          <button type="button" className="mini-more" onClick={loadMore}>{t("miniplayer.more")}</button>
         </li>
       )}
     </ol>
   );
 }
 
-function PlaylistList({ query, close }: { query: string; close: () => void }) {
+export function PlaylistList({ query, close }: { query: string; close: () => void }) {
   const { view, remote } = usePlaylistLibrary();
   const usage = usePlaylistUsage();
   const liked = useLikedLibrary();
@@ -159,9 +118,9 @@ function PlaylistList({ query, close }: { query: string; close: () => void }) {
   return (
     <>
       {showLiked && (
-        <button type="button" className="miniplayer-playlist-row" disabled={!connected} aria-label={t("miniplayerUi.playItem", { title: t("library.liked") })} onClick={playLiked}>
-          <span className="miniplayer-row-art miniplayer-liked-art"><Heart size={12} fill="currentColor" /></span>
-          <span className="miniplayer-row-copy">
+        <button type="button" className="mini-row" disabled={!connected} aria-label={t("miniplayerUi.playItem", { title: t("library.liked") })} onClick={playLiked}>
+          <span className="mini-row-art mini-liked-art"><Heart size={12} fill="currentColor" /></span>
+          <span className="mini-row-copy">
             <strong>{t("library.liked")}</strong>
             {likedCount !== undefined && <small>{formatTrackCount(likedCount)}</small>}
           </span>
@@ -169,9 +128,9 @@ function PlaylistList({ query, close }: { query: string; close: () => void }) {
         </button>
       )}
       {items.map((playlist) => (
-        <button type="button" className="miniplayer-playlist-row" key={playlist.uri} disabled={!connected} aria-label={t("miniplayerUi.playItem", { title: playlist.name })} onClick={() => playPlaylist(playlist)}>
-          <span className="miniplayer-row-art"><AlbumArt title={playlist.name} size="tiny" image={playlist.coverUri} /></span>
-          <span className="miniplayer-row-copy">
+        <button type="button" className="mini-row" key={playlist.uri} disabled={!connected} aria-label={t("miniplayerUi.playItem", { title: playlist.name })} onClick={() => playPlaylist(playlist)}>
+          <span className="mini-row-art"><AlbumArt title={playlist.name} size="tiny" image={playlist.coverUri} /></span>
+          <span className="mini-row-copy">
             <strong>{playlist.name}</strong>
             {playlist.library?.trackCount !== undefined && <small>{formatTrackCount(playlist.library.trackCount)}</small>}
           </span>

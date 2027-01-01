@@ -1,3 +1,4 @@
+mod browser;
 mod commands;
 mod cover_protocol;
 mod error;
@@ -9,6 +10,8 @@ mod lifecycle;
 mod listen_together;
 mod import_details;
 mod listening_analytics;
+mod local_playback;
+mod media_controls;
 mod miniplayer;
 mod provider;
 mod release_page;
@@ -19,6 +22,7 @@ mod state;
 mod thumbbar;
 mod tray;
 mod updater;
+mod webview_args;
 mod webview_failures;
 mod webview_memory;
 mod window_glass;
@@ -40,8 +44,10 @@ pub fn run() {
     let mut context = tauri::generate_context!();
     let active_paths = AppPaths::discover().expect("failed to resolve account profile");
     let base_paths = AppPaths::discover_base().expect("failed to resolve account directory");
-    if active_paths.data != base_paths.data {
-        for window in &mut context.config_mut().app.windows {
+    media_controls::identify(&context.config().identifier);
+    for window in &mut context.config_mut().app.windows {
+        window.additional_browser_args = Some(webview_args::BROWSER_ARGS.into());
+        if active_paths.data != base_paths.data {
             window.data_directory = Some(active_paths.data.join("Webview"));
         }
     }
@@ -88,6 +94,7 @@ pub fn run() {
                 webview_failures::watch(&window);
             }
             thumbbar::attach(app.handle());
+            media_controls::attach(app.handle());
             events::forward_librespot_status(
                 app.handle().clone(),
                 Arc::clone(&app.state::<AppState>().librespot),
@@ -102,6 +109,7 @@ pub fn run() {
                     database,
                 );
                 song_memory::spawn(app.state::<AppState>().database.clone(), Arc::clone(&app.state::<AppState>().librespot));
+                commands::backup::keep_backing_up(app.handle().clone(), app.state::<AppState>().database.clone());
                 import_details::spawn(
                     app.handle().clone(),
                     app.state::<AppState>().database.clone(),
@@ -144,6 +152,9 @@ pub fn run() {
             commands::analytics::get_recently_played,
             commands::analytics::get_track_listening_feedback,
             commands::analytics::clear_listening_analytics,
+            commands::backup::get_backup_status,
+            commands::backup::save_backup,
+            commands::backup::restore_backup,
             commands::spotify_export::import_spotify_history,
             commands::spotify_export::get_spotify_history_status,
             commands::spotify_export::remove_spotify_history,
@@ -165,7 +176,6 @@ pub fn run() {
             commands::home::get_playlist_usage,
             commands::mixes::get_mix_library,
             commands::mixes::save_mix_library,
-            commands::home::reset_playlist_usage,
             commands::home::get_new_releases,
             commands::home::get_taste_profile,
             commands::home::get_radio_tracks,
@@ -205,7 +215,6 @@ pub fn run() {
             commands::listen_together::listen_together_join_room,
             commands::listen_together::listen_together_leave,
             commands::listen_together::listen_together_queue_edit,
-            commands::listen_together::listen_together_save_profile,
             commands::listen_together::listen_together_control,
             commands::listen_together::listen_together_set_control,
             commands::listen_together::listen_together_set_queue_policy,
@@ -224,13 +233,16 @@ pub fn run() {
             commands::library::get_playlist_snapshot,
             commands::library::get_cached_playlist_snapshot,
             commands::library::add_track_to_playlist,
+            commands::library::add_tracks_to_playlist,
             commands::library::remove_track_from_playlist,
+            commands::pending_removal::set_pending_removal,
             commands::library::get_album,
             commands::library::get_artist,
             commands::library::get_artist_overview,
             commands::library::get_album_extras,
             commands::library::artist_portraits,
             commands::links::get_track,
+            commands::links::open_external_url,
             commands::playlist_manage::create_playlist,
             commands::playlist_manage::rename_playlist,
             commands::playlist_manage::set_playlist_cover,
@@ -238,6 +250,7 @@ pub fn run() {
             commands::playlist_manage::set_playlist_followed,
             commands::library::get_queue,
             commands::library::add_to_queue,
+            commands::library::add_tracks_to_queue,
             commands::library::remove_from_queue,
             commands::library::hydrate_queue_items,
             commands::library::clear_queue,
@@ -245,6 +258,9 @@ pub fn run() {
             commands::lyrics::get_lyrics,
             commands::modules::get_modules,
             window_glass::set_window_glass,
+            local_playback::report_local_playback,
+            local_playback::get_local_playback,
+            local_playback::send_local_action,
             commands::miniplayer::show_miniplayer,
             commands::miniplayer::show_main_window,
             commands::miniplayer::set_miniplayer_expanded,
@@ -332,6 +348,11 @@ async fn build_state(
     let paths = AppPaths::discover()?;
     let logging_guard = init_logging(&paths.logs)?;
     let session = session_guard::SessionGuard::start(&paths.data, app.package_info().version.to_string());
+    match luft_infrastructure::finish_restore(&paths.database) {
+        Ok(true) => info!("database restored from a backup"),
+        Ok(false) => {}
+        Err(error) => tracing::warn!(error = %error, "backup could not be restored"),
+    }
     let database = DatabaseHandle::new(paths.database.clone());
     let cover_cache = CoverCache::new(paths.cache.join("Covers"))?;
     let lyrics = luft_infrastructure::LyricsService::new()?;

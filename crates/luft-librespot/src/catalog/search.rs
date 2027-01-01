@@ -44,7 +44,7 @@ pub(crate) async fn search(
             "librespot search found no working source"
         );
         return Err(luft_core::ProviderError::ActionRejected {
-            message: "Die Suche ist über Librespot gerade nicht erreichbar.".into(),
+            message: "Die Suche ist gerade nicht erreichbar.".into(),
             retryable: true,
         });
     };

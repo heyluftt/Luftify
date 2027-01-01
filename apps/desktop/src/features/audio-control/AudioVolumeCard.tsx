@@ -5,13 +5,12 @@ import { toggleOutputMute, useOutputVolume } from "./useOutputVolume";
 import { spotifyToUi } from "./audioControl";
 import { VolumeSlider } from "./VolumeSlider";
 import { localVolumePercent } from "../local-music/localVolume";
-
-export type DspSaveState = "saved" | "saving" | "error";
+import type { AudioSaveState } from "./useAudioDraft";
 
 interface AudioVolumeCardProps {
   settings: AudioControlSettings;
   activeStages: number;
-  saveState: DspSaveState;
+  saveState: AudioSaveState;
   bypassed: boolean;
   onBypassChange: (bypassed: boolean) => void;
 }
@@ -21,7 +20,7 @@ export function AudioVolumeCard({ settings, activeStages, saveState, bypassed, o
   const { local, muted, connected, volume } = useOutputVolume();
   const uiVolume = muted ? 0 : local ? volume : spotifyToUi(volume, settings.enabled ? settings.curve : "linear");
   const stageLabel = activeStages === 0
-    ? t("audio.page.noStage")
+    ? t("audio.status.direct")
     : activeStages === 1 ? t("audio.status.oneStage") : t("audio.status.stages", { count: activeStages });
 
   return (

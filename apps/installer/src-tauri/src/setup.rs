@@ -57,6 +57,15 @@ fn default_folder() -> PathBuf {
         .join(PRODUCT)
 }
 
+/// nsis kills a running app, would look like a crash
+fn clear_session_markers(data: &Path) {
+    let _ = fs::remove_file(data.join("session.json"));
+    let Ok(accounts) = fs::read_dir(data.join("Accounts")) else { return };
+    for account in accounts.flatten() {
+        let _ = fs::remove_file(account.path().join("session.json"));
+    }
+}
+
 fn installed_folder() -> Option<PathBuf> {
     let key = RegKey::predef(HKEY_CURRENT_USER).open_subkey(UNINSTALL_KEY).ok()?;
     let location: String = key.get_value("InstallLocation").ok()?;
@@ -130,6 +139,7 @@ pub async fn install(folder: String) -> Result<(), String> {
         let status = command.status().map_err(|error| error.to_string())?;
         let _ = fs::remove_file(&installer);
         if status.success() {
+            clear_session_markers(&default_folder());
             Ok(())
         } else {
             Err(format!("exit code {}", status.code().unwrap_or(-1)))

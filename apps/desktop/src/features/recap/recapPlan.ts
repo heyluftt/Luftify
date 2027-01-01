@@ -38,7 +38,7 @@ export interface RecapFacts {
 export function recapFacts(recap: ListeningRecap, period: RecapPeriod): RecapFacts {
   const overview = recap.overview;
   const days = overview.dailyActivity.filter((day) => day.listeningMs > 0);
-  const previous = recap.previousListeningMs ?? undefined;
+  const previous = previousRecorded(recap, period) ? recap.previousListeningMs : undefined;
   const plays = Math.max(1, overview.qualifiedPlayCount);
   const variety = overview.uniqueTrackCount / plays;
   const peak = peakDaypart(overview.hourlyActivity ?? []);
@@ -58,6 +58,12 @@ export function recapFacts(recap: ListeningRecap, period: RecapPeriod): RecapFac
       ? { topArtistShare: Math.min(1, topArtist.listeningMs / overview.totalListeningMs) }
       : {}),
   };
+}
+
+/** A history that starts halfway through the period before would compare too little. */
+function previousRecorded(recap: ListeningRecap, period: RecapPeriod): boolean {
+  return recap.historyStartedAtMs != null && period.previousFromMs != null
+    && recap.historyStartedAtMs <= period.previousFromMs + DAY_MS;
 }
 
 /** Consecutive calendar days with listening. */

@@ -126,7 +126,7 @@ impl LibrespotService {
                 LibrespotPhase::Error,
                 credentials_present,
                 None,
-                Some("Libre wurde mehrfach getrennt. Bitte die Verbindung erneut starten."),
+                Some("Spotify wurde mehrfach getrennt. Bitte die Verbindung erneut starten."),
             )
             .await;
             warn!(
@@ -164,7 +164,7 @@ impl LibrespotService {
                 LibrespotPhase::NeedsLogin,
                 false,
                 None,
-                Some("Libre wurde getrennt. Bitte erneut anmelden."),
+                Some("Spotify wurde getrennt. Bitte erneut anmelden."),
             )
             .await;
             return;
@@ -174,7 +174,7 @@ impl LibrespotService {
             LibrespotPhase::Connecting,
             true,
             None,
-            Some("Libre wurde getrennt und verbindet sich neu …"),
+            Some("Spotify wurde getrennt und verbindet sich neu …"),
         )
         .await;
         tokio::time::sleep(recovery_delay(attempt)).await;
@@ -186,7 +186,7 @@ impl LibrespotService {
                     LibrespotPhase::Ready,
                     true,
                     username,
-                    Some("Libre wurde automatisch wieder verbunden."),
+                    Some("Spotify wurde automatisch wieder verbunden."),
                 )
                 .await;
                 match restore_result {
@@ -212,7 +212,7 @@ impl LibrespotService {
                     LibrespotPhase::Error,
                     true,
                     None,
-                    Some("Libre konnte nicht automatisch wieder verbunden werden."),
+                    Some("Spotify konnte nicht automatisch wieder verbunden werden."),
                 )
                 .await;
                 warn!(

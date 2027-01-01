@@ -15,6 +15,11 @@ pub(crate) fn is_playable_item_uri(uri: &str) -> bool {
 }
 
 #[must_use]
+pub(crate) fn can_be_queued(uri: &str) -> bool {
+    is_playable_item_uri(uri) && !crate::metadata_batch::is_gone(uri)
+}
+
+#[must_use]
 pub(crate) fn is_context_uri(uri: &str) -> bool {
     let uri = uri.trim();
     if is_playable_item_uri(uri) {

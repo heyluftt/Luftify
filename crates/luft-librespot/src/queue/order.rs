@@ -1,6 +1,7 @@
 use luft_core::MediaItem;
 
 use super::uri::{canonicalize_item_uri, same_item_uri};
+use crate::{metadata::is_dead, playback::can_be_queued};
 
 const CONNECT_STUB_MAX: usize = 16;
 const CACHED_STUB_MAX: usize = 40;
@@ -51,6 +52,7 @@ pub(crate) fn newest_first(entries: &[DatedUri]) -> Vec<String> {
         .iter()
         .filter_map(|entry| {
             canonicalize_item_uri(&entry.uri)
+                .filter(|uri| can_be_queued(uri))
                 .map(|uri| (uri, added_at_ms(entry.added_at.as_deref())))
         })
         .collect::<Vec<_>>();
@@ -68,7 +70,9 @@ pub(crate) fn newest_first(entries: &[DatedUri]) -> Vec<String> {
 pub(crate) fn catalog_uris(items: &[MediaItem]) -> Vec<String> {
     items
         .iter()
+        .filter(|item| !is_dead(item))
         .filter_map(|item| canonicalize_item_uri(&item.uri))
+        .filter(|uri| can_be_queued(uri))
         .collect()
 }
 

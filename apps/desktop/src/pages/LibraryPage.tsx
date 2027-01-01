@@ -1,6 +1,5 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Play, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PlaylistsSection } from "../features/library/PlaylistsSection";
 import { SavedTracksSection } from "../features/library/SavedTracksSection";
@@ -11,6 +10,8 @@ import {
   useRefreshLibrary,
 } from "../features/library/libraryQueries";
 import { useLikedLoadAll } from "../features/library/useLikedLoadAll";
+import { useLikedTracks } from "../features/library/likedTracks";
+import { likedPlaybackSelection, useSavedTracksView } from "../features/library/savedTracksView";
 import { LIKED_COLLECTION_URI } from "../features/library/libraryPresentation";
 import { playLibraryContext, playLibraryTrack } from "../features/entities/entityPlayback";
 import { usePlaybackActions } from "../features/playback/usePlayback";
@@ -26,7 +27,6 @@ interface LibraryPageProps {
 
 export function LibraryPage({ likedOnly = false }: LibraryPageProps) {
   const navigate = useNavigate();
-  const client = useQueryClient();
   const { playUri, playContext } = usePlaybackActions();
   const { localReady } = usePlaybackEngine();
   const playlists = usePlaylistLibrary(!likedOnly);
@@ -39,32 +39,27 @@ export function LibraryPage({ likedOnly = false }: LibraryPageProps) {
     () => new Set(),
   );
   const mode = localReady ? "librespot" : "desktop";
-  const save = useMutation({
-    mutationFn: ({ uri, saved }: { uri: string; saved: boolean }) =>
-      desktopApi.setTrackSaved(uri, saved),
-    onMutate: ({ uri, saved }) => {
-      setOptimisticallyRemoved((current) => {
-        const next = new Set(current);
-        if (saved) next.delete(uri);
-        else next.add(uri);
-        return next;
-      });
-    },
-    onError: (_error, { uri, saved }) => {
-      setOptimisticallyRemoved((current) => {
-        const next = new Set(current);
-        if (saved) next.add(uri);
-        else next.delete(uri);
-        return next;
-      });
-    },
-    onSettled: () =>
-      void client.invalidateQueries({ queryKey: ["library", "liked"] }),
+  const { setSaved } = useLikedTracks();
+  const show = (uri: string, shown: boolean) => setOptimisticallyRemoved((current) => {
+    const next = new Set(current);
+    if (shown) next.delete(uri);
+    else next.add(uri);
+    return next;
   });
+  const save = (uri: string, saved: boolean) => {
+    show(uri, saved);
+    void setSaved(uri, saved).catch(() => show(uri, !saved));
+  };
   const loadAllLiked = useLikedLoadAll(liked.remote);
-  const likedTracks = (liked.view.data?.items ?? []).filter(
-    (track) => !optimisticallyRemoved.has(track.uri),
+  const likedItems = liked.view.data?.items;
+  const likedTracks = useMemo(
+    () => (likedItems ?? []).filter((track) => !optimisticallyRemoved.has(track.uri)),
+    [likedItems, optimisticallyRemoved],
   );
+  const view = useSavedTracksView(likedTracks);
+  const selection = localReady
+    ? likedPlaybackSelection(view)
+    : { uri: LIKED_COLLECTION_URI, tracks: view.visibleTracks };
   const refresh = async () => {
     if (refreshing) return;
     setRefreshing(true);
@@ -78,8 +73,8 @@ export function LibraryPage({ likedOnly = false }: LibraryPageProps) {
     }
   };
   const playLikedAll = () => {
-    if (likedTracks.length === 0) return;
-    playLibraryContext(LIKED_COLLECTION_URI, likedTracks, { playUri }, mode);
+    if (selection.tracks.length === 0) return;
+    playLibraryContext(selection.uri, selection.tracks, { playUri }, mode);
   };
   const playLikedTrackAt = (uri: string) => {
     const track = likedTracks.find((item) => item.uri === uri);
@@ -87,7 +82,7 @@ export function LibraryPage({ likedOnly = false }: LibraryPageProps) {
     playLibraryTrack(
       track,
       { playUri, playContext },
-      { uri: LIKED_COLLECTION_URI, tracks: likedTracks },
+      selection,
       mode,
     );
   };
@@ -104,6 +99,7 @@ export function LibraryPage({ likedOnly = false }: LibraryPageProps) {
             <button
               type="button"
               className="primary-button"
+              disabled={selection.tracks.length === 0}
               onClick={playLikedAll}
             >
               <Play size={14} fill="currentColor" />
@@ -150,6 +146,7 @@ export function LibraryPage({ likedOnly = false }: LibraryPageProps) {
         <SavedTracksSection
           data={liked.view.data}
           tracks={likedTracks}
+          view={view}
           phase={liked.view.phase}
           hasNextPage={liked.remote.hasNextPage}
           pending={liked.remote.isFetchingNextPage}
@@ -159,7 +156,7 @@ export function LibraryPage({ likedOnly = false }: LibraryPageProps) {
           loadingAll={loadAllLiked.active}
           onPlay={(uri) => playLikedTrackAt(uri)}
           onQueue={(uri) => void desktopApi.addToQueue(uri, likedTracks.find(track => track.uri === uri))}
-          onSavedChange={(uri, saved) => save.mutate({ uri, saved })}
+          onSavedChange={save}
         />
       )}
     </div>

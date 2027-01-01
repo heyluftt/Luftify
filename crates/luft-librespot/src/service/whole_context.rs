@@ -12,7 +12,7 @@ impl LibrespotService {
         track_uri: Option<&str>,
         stored: Vec<MediaItem>,
     ) -> Result<(), ProviderError> {
-        let known = stored.iter().filter(|item| is_playable_item_uri(&item.uri)).count();
+        let known = catalog_uris(&stored).len();
         self.play_context_from_catalog(context_uri, track_uri, stored).await?;
         if known == 0 {
             return Ok(());
@@ -37,7 +37,7 @@ impl LibrespotService {
     pub(super) async fn queue_all_liked_songs(&self, context_uri: &str, known: &[String]) {
         let Ok(session) = self.session_clone().await else { return };
         let Some(mut all) = crate::catalog::liked_track_uris(&session).await else { return };
-        all.retain(|uri| is_playable_item_uri(uri));
+        all.retain(|uri| can_be_queued(uri));
         if !starts_with_known(&all, known) {
             return;
         }

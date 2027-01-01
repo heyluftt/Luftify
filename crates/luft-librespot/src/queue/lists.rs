@@ -3,11 +3,12 @@ use std::collections::{HashMap, HashSet};
 use luft_core::{MediaItem, QueueItem, QueueReorderRequest};
 
 use super::shuffle::{ShuffleCommit, plan_upcoming, shuffle_seed};
-use super::uri::same_item_uri;
+use super::uri::{item_identity, same_item_uri};
 use crate::metadata::{is_placeholder_title, loading_item};
 use crate::playback::apply_queue_reorder;
 
 pub(crate) const EXPLICIT_QUEUE_PREFIX: &str = "q";
+const NEXT_QUEUE_PREFIX: &str = "qn";
 pub(crate) const CONTEXT_QUEUE_PREFIX: &str = "c";
 
 #[derive(Debug, Clone, Default)]
@@ -50,6 +51,23 @@ impl QueueLists {
             item,
             uid: Some(uid),
         });
+    }
+
+    /// behind earlier "next" ones
+    pub(crate) fn push_next(&mut self, item: MediaItem) {
+        self.bump();
+        let index = self
+            .explicit
+            .iter()
+            .take_while(|entry| {
+                entry
+                    .uid
+                    .as_deref()
+                    .is_some_and(|uid| uid.starts_with(NEXT_QUEUE_PREFIX))
+            })
+            .count();
+        let uid = Some(format!("{NEXT_QUEUE_PREFIX}{}", self.revision));
+        self.explicit.insert(index, QueueItem { item, uid });
     }
 
     pub(crate) fn replace_upcoming(&mut self, uris: Vec<String>, current_uri: &str, shuffle: bool) {
@@ -582,9 +600,13 @@ impl QueueLists {
 
     /// The current title if it belongs to the context, otherwise the most
     /// recently played context title.
-    fn context_anchor(&self, current_uri: &str) -> String {
+    pub(crate) fn context_anchor(&self, current_uri: &str) -> String {
+        self.anchor_in(&self.context_uris, current_uri)
+    }
+
+    pub(crate) fn anchor_in(&self, context_uris: &[String], current_uri: &str) -> String {
         let in_context = |uri: &str| {
-            self.context_uris
+            context_uris
                 .iter()
                 .any(|candidate| same_item_uri(candidate, uri))
         };
@@ -724,10 +746,8 @@ pub(crate) fn same_context_uris(left: &[String], right: &[String]) -> bool {
 }
 
 fn context_is_same_or_expanded(existing: &[String], incoming: &[String]) -> bool {
-    existing.is_empty()
-        || existing
-            .iter()
-            .all(|have| incoming.iter().any(|uri| same_item_uri(have, uri)))
+    let incoming: HashSet<_> = incoming.iter().map(|uri| item_identity(uri)).collect();
+    existing.iter().all(|uri| incoming.contains(&item_identity(uri)))
 }
 
 fn effective_current_uri<'a>(uris: &'a [String], current_uri: &'a str, shuffle: bool) -> &'a str {
@@ -1461,6 +1481,20 @@ mod tests {
                 .iter()
                 .all(|entry| entry.item.uri != "spotify:track:now")
         );
+    }
+
+    #[test]
+    fn next_items_keep_their_order_in_front_of_queued_ones() {
+        let mut lists = QueueLists::default();
+        lists.push_explicit(track("spotify:track:queued", "Queued"));
+        lists.push_next(track("spotify:track:first", "First"));
+        lists.push_next(track("spotify:track:second", "Second"));
+        lists.push_explicit(track("spotify:track:last", "Last"));
+        let titles: Vec<_> = lists.explicit.iter().map(|entry| entry.item.title.as_str()).collect();
+        assert_eq!(titles, ["First", "Second", "Queued", "Last"]);
+        lists.pop_explicit();
+        lists.push_next(track("spotify:track:third", "Third"));
+        assert_eq!(lists.explicit[1].item.title, "Third");
     }
 
     #[test]

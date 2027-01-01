@@ -1,9 +1,9 @@
-import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { listen } from "@tauri-apps/api/event";
-import { useEffect } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { ErrorBoundary } from "../../components/ErrorBoundary";
 import { queryClient } from "../../queryClient";
+import { ListenTogetherSync } from "../listen-together/ListenTogetherSync";
 import { PlaybackSync } from "../playback/PlaybackSync";
+import { SettingsEvents } from "../settings/SettingsEvents";
 import { ThemeSync } from "../theme/ThemeSync";
 import { usePrismaPalette } from "../theme/usePrismaPalette";
 import { MiniPlayer } from "./MiniPlayer";
@@ -12,8 +12,9 @@ export function MiniPlayerApp() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <MiniPlayerSettingsEvents />
+        <SettingsEvents />
         <PlaybackSync mode="compact" />
+        <ListenTogetherSync />
         <ThemeSync />
         <MiniPlayerPrismaSync />
         <MiniPlayer />
@@ -24,18 +25,5 @@ export function MiniPlayerApp() {
 
 function MiniPlayerPrismaSync() {
   usePrismaPalette();
-  return null;
-}
-
-function MiniPlayerSettingsEvents() {
-  const client = useQueryClient();
-  useEffect(() => {
-    let disposed = false;
-    let unlisten: (() => void) | undefined;
-    void listen("settings://changed", () => {
-      void client.invalidateQueries({ queryKey: ["settings"] });
-    }).then((dispose) => { if (disposed) dispose(); else unlisten = dispose; });
-    return () => { disposed = true; unlisten?.(); };
-  }, [client]);
   return null;
 }

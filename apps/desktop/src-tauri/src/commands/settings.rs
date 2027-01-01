@@ -44,17 +44,6 @@ pub async fn save_settings(
         || settings.lyrics_visuals.spread_percent > 100
         || settings.lyrics_visuals.color_strength_percent > MAX_LYRICS_COLOR_STRENGTH_PERCENT
         || settings.lyrics_visuals.visualizer_sensitivity_percent > 100
-        || !settings.miniplayer.scale.is_finite()
-        || !(0.75..=1.5).contains(&settings.miniplayer.scale)
-        || !(35..=100).contains(&settings.miniplayer.opacity_percent)
-        || settings
-            .miniplayer
-            .position_x
-            .is_some_and(|value| value.abs() > 100_000)
-        || settings
-            .miniplayer
-            .position_y
-            .is_some_and(|value| value.abs() > 100_000)
         || settings
             .librespot_audio_device
             .as_ref()
@@ -72,10 +61,11 @@ pub async fn save_settings(
         .settings()
         .await
         .map_err(|error| CommandError::internal(error.to_string()))?;
-    // Profile changes use their own command; an older settings form must not
-    // overwrite a profile saved while that form was open.
+    // Profile and mini player have their own commands; an older settings form
+    // must not overwrite what was saved while that form was open.
     settings.listen_together.display_name = previous.listen_together.display_name.clone();
     settings.listen_together.avatar_uri = previous.listen_together.avatar_uri.clone();
+    settings.miniplayer = previous.miniplayer.clone();
     database
         .save_settings(&settings)
         .await
@@ -104,6 +94,9 @@ pub async fn save_settings(
             restored.librespot_audio_device = previous.librespot_audio_device.clone();
             restored.librespot_streaming_quality = previous.librespot_streaming_quality;
             restored.librespot_loudness = previous.librespot_loudness;
+            if let Ok(now) = database.settings().await {
+                restored.miniplayer = now.miniplayer;
+            }
             database
                 .save_settings(&restored)
                 .await
@@ -123,7 +116,6 @@ pub async fn save_settings(
         .await
         .map_err(CommandError::internal)?;
     state.lifecycle.apply_settings(settings.clone()).await;
-    crate::miniplayer::apply_saved_settings(&app, &settings.miniplayer).await?;
     let _ = app.emit("settings://changed", ());
     let executable =
         std::env::current_exe().map_err(|error| CommandError::internal(error.to_string()))?;

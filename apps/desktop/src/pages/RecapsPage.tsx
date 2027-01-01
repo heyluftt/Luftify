@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { StateView } from "../components/ui/StateView";
 import { t } from "../i18n";
 import { AnalyticsDisabledState } from "../features/analytics/AnalyticsStates";
-import { recapYears } from "../features/recap/page/recapArchive";
+import { periodYear, recapYears } from "../features/recap/page/recapArchive";
 import { RecapHero } from "../features/recap/page/RecapHero";
 import { RecapYearSection } from "../features/recap/page/RecapYearSection";
 import { featuredRecap } from "../features/recap/recapPeriods";
@@ -30,7 +30,10 @@ export function RecapsPage() {
   }, []);
   const ready = query.isSuccess && (!periods.length || !patient || (settled && look.ready));
   const [chosen, setChosen] = useState<{ year: number; from: "older" | "newer" }>();
-  const year = years.find((entry) => entry.year === chosen?.year) ?? years[0];
+  // stays when the banner moves on after watching
+  const [opening, setOpening] = useState<number>();
+  if (opening === undefined && featured) setOpening(periodYear(featured));
+  const year = years.find((entry) => entry.year === (chosen?.year ?? opening)) ?? years[0];
 
   let content: ReactNode;
   if (!enabled) {

@@ -63,6 +63,7 @@ function overview(partial: Partial<ListeningOverview>): ListeningOverview {
 
 const period: RecapPeriod = {
   id: "month:2026-09", kind: "month", fromMs: new Date(2026, 8, 1).getTime(), toMs: new Date(2026, 9, 1).getTime(),
+  previousFromMs: new Date(2026, 7, 1).getTime(),
   title: "September 2026", eyebrow: "", dates: "", listeningMs: 10 * HOUR, playCount: 150, fresh: true,
 };
 
@@ -71,10 +72,11 @@ describe("recap story plan", () => {
     const days = [day(2026, 8, 1, 1), day(2026, 8, 2, 3), day(2026, 8, 3, 1), day(2026, 8, 5, 2)];
     const recap: ListeningRecap = {
       overview: overview({ dailyActivity: days, hourlyActivity: [{ hour: 23, listeningMs: 5 * HOUR, playCount: 60 }] }),
-      previousListeningMs: 8 * HOUR, newArtistCount: 0, newTrackCount: 0,
+      previousListeningMs: 8 * HOUR, newArtistCount: 0, newTrackCount: 0, historyStartedAtMs: new Date(2026, 7, 1, 9).getTime(),
     };
     const facts = recapFacts(recap, period);
     expect(facts.change).toBeCloseTo(0.25);
+    expect(recapFacts({ ...recap, historyStartedAtMs: new Date(2026, 7, 20).getTime() }, period).change).toBeUndefined();
     expect(facts.longestStreak).toBe(3);
     expect(facts.activeDays).toBe(4);
     expect(facts.busiestDay?.listeningMs).toBe(3 * HOUR);

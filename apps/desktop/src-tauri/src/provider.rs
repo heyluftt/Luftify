@@ -123,6 +123,13 @@ impl LibraryProvider for LibreProvider {
             .add_track_to_playlist(playlist_uri, track_uri)
             .await
     }
+    async fn add_tracks_to_playlist(
+        &self,
+        playlist_uri: &str,
+        track_uris: &[String],
+    ) -> Result<(), ProviderError> {
+        self.inner.add_tracks_to_playlist(playlist_uri, track_uris).await
+    }
     async fn remove_track_from_playlist(
         &self,
         playlist_uri: &str,
@@ -152,6 +159,9 @@ impl QueueProvider for LibreProvider {
     }
     async fn add_to_queue(&self, uri: &str) -> Result<(), ProviderError> {
         self.queue().add_to_queue(uri).await
+    }
+    async fn add_tracks_to_queue(&self, tracks: &[MediaItem], next: bool) -> Result<(), ProviderError> {
+        self.queue().add_tracks_to_queue(tracks, next).await
     }
     async fn remove_from_queue(&self, uri: &str) -> Result<(), ProviderError> {
         self.queue().remove_from_queue(uri).await

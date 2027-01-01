@@ -1,4 +1,4 @@
-import { AudioLines, ChevronDown, Eye, EyeOff, Pencil, Trophy, Wind, type LucideIcon } from "lucide-react";
+import { AudioLines, ChevronDown, Eye, EyeOff, Pencil, Smartphone, Trophy, Wind, type LucideIcon } from "lucide-react";
 import { memo } from "react";
 import { AlbumArt } from "../../../components/AlbumArt";
 import { t } from "../../../i18n";
@@ -42,6 +42,7 @@ export const OwnHead = memo(function OwnHead({ snapshot, shown, offline, panel, 
     { key: "edit", icon: Pencil, label: t("friendsPage.design"), disabled: offline },
     { key: "medals", icon: Trophy, label: t("achievements.tab"), count: `${me.achievements?.length ?? 0}/${ACHIEVEMENTS.length}` },
     { key: "visibility", icon: Eye, label: t("friendsPage.visibility") },
+    { key: "devices", icon: Smartphone, label: t("friendsPage.devices") },
     ...(luft || snapshot.server ? [{ key: "luft" as const, icon: Wind, label: t(luft ? "roles.ownerTitle" : "roles.devTitle") }] : []),
   ];
 

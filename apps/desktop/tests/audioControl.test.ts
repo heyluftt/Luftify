@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_AUDIO_CONTROL_SETTINGS, getRuntimeAudioControlSettings, mappedVolume, setAudioPreset, setRuntimeAudioControlSettings, shortcutMatches, spotifyToUi, uiToSpotify } from "../src/features/audio-control/audioControl";
+import { shortcutFromPress } from "../src/features/audio-control/volumeShortcuts";
 import { volumeCoordinator } from "../src/features/playback/VolumeCommandCoordinator";
 
 describe("Audio Control mapping", () => {
@@ -32,6 +33,28 @@ describe("Audio Control mapping", () => {
     const event = new KeyboardEvent("keydown", { key: "ArrowUp", ctrlKey: true });
     expect(shortcutMatches(event, "Ctrl+ArrowUp")).toBe(true);
     expect(shortcutMatches(event, "Ctrl+ArrowDown")).toBe(false);
+    expect(shortcutMatches(event, "Strg+ArrowUp")).toBe(true);
+  });
+
+  it("records a pressed shortcut so that it matches again", () => {
+    for (const init of [
+      { key: "ArrowUp", ctrlKey: true },
+      { key: "m", ctrlKey: true, shiftKey: true },
+      { key: "+", ctrlKey: true },
+      { key: " ", altKey: true },
+      { key: "F8" },
+    ]) {
+      const event = new KeyboardEvent("keydown", init);
+      const shortcut = shortcutFromPress(event);
+      expect(shortcut).not.toBeNull();
+      expect(shortcutMatches(event, shortcut!)).toBe(true);
+    }
+  });
+
+  it("does not record plain typing, lone modifiers or the app's own shortcuts", () => {
+    for (const init of [{ key: "m" }, { key: "Control", ctrlKey: true }, { key: "k", ctrlKey: true }, { key: "@", ctrlKey: true, altKey: true, modifierAltGraph: true }]) {
+      expect(shortcutFromPress(new KeyboardEvent("keydown", init))).toBeNull();
+    }
   });
 
   it("routes presets through the central VolumeCommandCoordinator", () => {

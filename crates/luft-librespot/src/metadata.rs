@@ -9,6 +9,7 @@ use librespot::{
         audio::{AudioItem, UniqueFields},
         image::Images,
     },
+    protocol::metadata::Episode as EpisodeMessage,
 };
 use luft_core::{MediaCreator, MediaItem, MediaItemType, MediaSource};
 use std::time::Duration;
@@ -30,7 +31,7 @@ pub(crate) struct DisplayMetadata {
 }
 
 pub(crate) fn loading_item(uri: &str) -> MediaItem {
-    item_from_display(
+    let mut item = item_from_display(
         uri,
         DisplayMetadata {
             title: LOADING_TITLE.to_string(),
@@ -42,7 +43,15 @@ pub(crate) fn loading_item(uri: &str) -> MediaItem {
             explicit: false,
             item_type: item_type_from_uri(uri),
         },
-    )
+    );
+    item.playable = !crate::metadata_batch::is_gone(uri);
+    crate::local_item::fill_from_address(&mut item);
+    item
+}
+
+// gone at Spotify or a local file
+pub(crate) fn is_dead(item: &MediaItem) -> bool {
+    !item.playable && (item.uri.starts_with("spotify:local:") || is_placeholder_title(&item.title, &item.uri))
 }
 
 pub(crate) fn item_from_display(uri: &str, metadata: DisplayMetadata) -> MediaItem {
@@ -158,6 +167,23 @@ pub(crate) fn item_from_episode(uri: &str, episode: &Episode) -> MediaItem {
             cover_uri: cover_from_images(&episode.covers),
             duration_ms: u64::try_from(episode.duration).ok().filter(|ms| *ms > 0),
             explicit: episode.is_explicit,
+            item_type: MediaItemType::Episode,
+        },
+    )
+}
+
+pub(crate) fn item_from_episode_message(uri: &str, episode: &EpisodeMessage) -> MediaItem {
+    let show = nonempty(episode.show.name());
+    item_from_display(
+        uri,
+        DisplayMetadata {
+            title: episode.name().to_string(),
+            creators: show.clone().map(|name| vec![(name, None)]).unwrap_or_default(),
+            album_name: show,
+            album_uri: None,
+            cover_uri: cover_from_images(&episode.cover_image.image.as_slice().into()),
+            duration_ms: u64::try_from(episode.duration()).ok().filter(|ms| *ms > 0),
+            explicit: episode.explicit(),
             item_type: MediaItemType::Episode,
         },
     )

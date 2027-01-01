@@ -28,7 +28,7 @@ pub(super) fn take_audio_lookahead_request(snapshot: &mut PlaybackSnapshot) -> O
             .first()
             .map(|entry| entry.item.uri.clone())
             .or_else(|| snapshot.queue.peek_next_uri(current.as_deref()))
-            .filter(|uri| is_playable_item_uri(uri))
+            .filter(|uri| can_be_queued(uri))
     };
 
     if target == snapshot.audio_lookahead_uri {

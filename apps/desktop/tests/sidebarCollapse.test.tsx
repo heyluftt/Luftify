@@ -80,7 +80,7 @@ describe("Sidebar collapse", () => {
       </QueryClientProvider>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Librespot · Bereit/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Spotify · Bereit/ }));
     expect(screen.getByTestId("location")).toHaveTextContent("/settings?focus=playback");
   });
 });

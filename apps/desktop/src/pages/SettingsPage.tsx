@@ -7,7 +7,6 @@ import type { Settings } from "../types/tauri";
 import { DEFAULT_AUDIO_CONTROL_SETTINGS } from "../features/audio-control/audioControl";
 import { DEFAULT_LYRICS_VISUAL_SETTINGS } from "../features/lyrics/lyricsVisualSettings";
 import { AppearanceSettings } from "../features/settings/AppearanceSettings";
-import { ProfileSettings } from "../features/settings/ProfileSettings";
 import { HomeSettings } from "../features/settings/HomeSettings";
 import { LifecycleSettings } from "../features/settings/LifecycleSettings";
 import { LyricsSettings } from "../features/settings/LyricsSettings";
@@ -15,6 +14,7 @@ import { MiniPlayerSettings } from "../features/settings/MiniPlayerSettings";
 import { NotificationSettings } from "../features/settings/NotificationSettings";
 import { PlaybackSettings } from "../features/settings/PlaybackSettings";
 import { PrivacySettings } from "../features/settings/PrivacySettings";
+import { clearSearchHistory } from "../features/search/searchHistory";
 import { SettingsSectionNav } from "../features/settings/SettingsSectionNav";
 import { ShortcutSettings } from "../features/settings/ShortcutSettings";
 import { DEFAULT_LISTEN_TOGETHER } from "../features/listen-together/listenTogetherTypes";
@@ -83,10 +83,6 @@ export function SettingsPage() {
     },
   });
   const { mutate, isPending } = save;
-  const resetUsage = useMutation({
-    mutationFn: desktopApi.resetPlaylistUsage,
-    onSuccess: () => void client.invalidateQueries({ queryKey: ["playlist-usage"] }),
-  });
   const playlistOptions = useQuery({
     queryKey: ["settings-playlist-options"],
     queryFn: loadPlaylistOptions,
@@ -188,22 +184,21 @@ export function SettingsPage() {
         <HomeSettings
           settings={draft}
           playlists={playlistOptions.data?.items ?? []}
-          resetPending={resetUsage.isPending}
-          resetDone={resetUsage.isSuccess}
           onMode={(homeFeatureMode) => patchDraft({ homeFeatureMode })}
           onPlaylist={(homeFeaturePlaylistUri) => patchDraft({ homeFeaturePlaylistUri: homeFeaturePlaylistUri || null })}
-          onReset={() => resetUsage.mutate()}
         />
         <LifecycleSettings settings={draft} onPatch={patchDraft} />
         <MiniPlayerSettings />
         <PrivacySettings
           searchHistoryEnabled={draft.searchHistoryEnabled}
           listeningAnalyticsEnabled={draft.listeningAnalyticsEnabled}
-          onSearchHistoryEnabled={toggle("searchHistoryEnabled")}
+          onSearchHistoryEnabled={(searchHistoryEnabled) => {
+            if (!searchHistoryEnabled) clearSearchHistory();
+            patchDraft({ searchHistoryEnabled });
+          }}
           onListeningAnalyticsEnabled={toggle("listeningAnalyticsEnabled")}
         />
         <NotificationSettings value={draft.notifications} onChange={(notifications) => patchDraft({ notifications })} />
-        <ProfileSettings />
         <ShortcutSettings audio={{ ...DEFAULT_AUDIO_CONTROL_SETTINGS, ...draft.audioControl }} />
 
         <div className={`settings-save-bar${isDirty || isPending ? " dirty" : ""}${saveBarVisible ? " is-visible" : ""}${saveFailed ? " failed" : ""}`}>

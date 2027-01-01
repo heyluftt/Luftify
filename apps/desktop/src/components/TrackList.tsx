@@ -25,6 +25,7 @@ import {
   formatAddedAt,
   type PlaylistSortDirection,
 } from "../features/library/playlistSorting";
+import { deadTrackNote, isDeadTrack, trackTitle } from "../features/entities/deadTrack";
 import { formatTime } from "../features/playback/PlayerBar";
 import { useNowPlayingListNavigationEnabled } from "../features/playback/useNowPlayingListPreference";
 import { usePlayerStore } from "../stores/playerStore";
@@ -120,14 +121,16 @@ export function TrackList({
   const nowPlayingNavigationEnabled =
     useNowPlayingListNavigationEnabled();
   // Stable, so memoised rows do not re-render when the list does (scrolling).
+  const removable = Boolean(onRemoveFromPlaylist);
   const openTrackActions = useCallback<OpenTrackActionsHandler>((
     track,
     index,
     position,
     initialView,
   ) => {
+    if (!removable && isDeadTrack(track)) return;
     setOpenActions({ track, index, position, initialView });
-  }, []);
+  }, [removable]);
 
   useLayoutEffect(() => {
     const listElement = listRef.current;
@@ -281,6 +284,7 @@ export function TrackList({
                     roomIntent={roomIntent}
                     onSavedChange={onSavedChange}
                     onOpenActions={openTrackActions}
+                    removable={removable}
                     saved={saved}
                     showAlbum={showAlbum}
                     showAddedAt={showAddedAt}
@@ -309,6 +313,7 @@ export function TrackList({
               roomIntent={roomIntent}
               onSavedChange={onSavedChange}
               onOpenActions={openTrackActions}
+              removable={removable}
               saved={saved}
               showAlbum={showAlbum}
               showAddedAt={showAddedAt}
@@ -361,6 +366,7 @@ interface TrackRowProps {
     | ((uri: string, saved: boolean) => void)
     | undefined;
   onOpenActions: OpenTrackActionsHandler;
+  removable: boolean;
   saved: boolean | ((uri: string) => boolean);
   showAlbum: boolean;
   showAddedAt: boolean;
@@ -384,6 +390,7 @@ const TrackRow = memo(function TrackRow({
   roomIntent,
   onSavedChange,
   onOpenActions,
+  removable,
   saved,
   showAlbum,
   showAddedAt,
@@ -405,6 +412,9 @@ const TrackRow = memo(function TrackRow({
 
   // Only an explicit "not playable" from Spotify marks a row unavailable.
   const unavailable = track.playable === false;
+  const dead = isDeadTrack(track);
+  const title = trackTitle(track);
+  const note = dead ? deadTrackNote(track) : "";
   const blocked = unavailable || roomIntent === "offline";
   const doubleClick = useRowDoubleClick(blocked ? undefined : () => onPlay(track.uri, index));
   const rowClassName = [
@@ -436,7 +446,7 @@ const TrackRow = memo(function TrackRow({
       <button
         type="button"
         className="row-play"
-        aria-label={t(roomIntent === "queue" ? "listen.selection.addName" : roomIntent === "now" ? "listen.selection.nowName" : "libraryUi.play", { name: track.title })}
+        aria-label={t(roomIntent === "queue" ? "listen.selection.addName" : roomIntent === "now" ? "listen.selection.nowName" : "libraryUi.play", { name: title })}
         disabled={blocked}
         title={unavailable ? t("libraryUi.unavailable") : roomIntent === "now" ? t("listen.selection.keepQueue") : roomIntent === "queue" ? t("listen.selection.guestHint") : undefined}
         onClick={(event) => {
@@ -450,21 +460,21 @@ const TrackRow = memo(function TrackRow({
       <div className="track-main">
         {showCover && (
           <AlbumArt
-            title={track.title}
+            title={title}
             size="tiny"
             image={track.coverUri}
           />
         )}
 
         <span className="track-main-copy">
-          <strong title={track.title}>
+          <strong title={title}>
             {track.explicit && (
               <abbr className="track-explicit" title={t("libraryUi.explicit")}>E</abbr>
             )}
-            {track.title}
+            {title}
           </strong>
 
-          <ArtistLinks creators={track.creators} />
+          {!dead ? <ArtistLinks creators={track.creators} /> : note && <span title={note}>{note}</span>}
         </span>
       </div>
 
@@ -513,7 +523,7 @@ const TrackRow = memo(function TrackRow({
 
       {showActions && (
         <div className="row-actions">
-          <button
+          {!dead && <button
             type="button"
             aria-label={t("libraryUi.addPlaylist")}
             onClick={(event) =>
@@ -527,9 +537,9 @@ const TrackRow = memo(function TrackRow({
             }
           >
             <Plus size={16} />
-          </button>
+          </button>}
 
-          {onSavedChange ? (
+          {onSavedChange && !dead ? (
             <button
               type="button"
               aria-label={
@@ -548,7 +558,7 @@ const TrackRow = memo(function TrackRow({
             </button>
           ) : null}
 
-          <button
+          {(!dead || removable) && <button
             type="button"
             aria-label={t("libraryUi.more")}
             onClick={(event) =>
@@ -562,7 +572,7 @@ const TrackRow = memo(function TrackRow({
             }
           >
             <MoreHorizontal size={17} />
-          </button>
+          </button>}
         </div>
       )}
     </div>

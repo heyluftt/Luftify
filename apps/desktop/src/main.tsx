@@ -8,6 +8,7 @@ import { persistQueries, restorePersistedQueries } from "./queryPersistence";
 import { enableMotionAfterFirstPaint } from "./features/motion/motionRuntime";
 import { restDuringGames } from "./features/motion/gameRest";
 import { trackWindowActivity } from "./features/motion/windowActivity";
+import { watchPageGaps } from "./features/problem-report/pageGaps";
 import { startPageHeartbeat } from "./features/problem-report/pageHeartbeat";
 // Also applies the "Animationen" setting to the root, in every window.
 import { suppressWebPageControls } from "./layouts/webPageControls";
@@ -38,5 +39,6 @@ void Promise.race([themeReady, new Promise((resolve) => window.setTimeout(resolv
     trackWindowActivity();
     restDuringGames();
     startPageHeartbeat();
+    watchPageGaps();
   }
 });

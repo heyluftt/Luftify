@@ -19,7 +19,7 @@ export function sourceChipPresentation(input: {
     return { engineLabel: "Luftify", statusLabel, tone: "online", title: `Luftify · ${statusLabel}` };
   }
   const statusLabel = librespotPhaseLabel(input.librespotPhase);
-  const engineLabel = "Librespot";
+  const engineLabel = "Spotify";
   return {
     engineLabel,
     statusLabel,

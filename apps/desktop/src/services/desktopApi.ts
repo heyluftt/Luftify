@@ -29,6 +29,10 @@ import type {
   TrackListeningFeedback,
 } from "../features/analytics/analyticsTypes";
 
+export type PendingRemoval = { playlistUri: string; playlistEntryId: string; trackUri: string };
+/** A file from "Lokale Musik", as other windows see it. */
+export type LocalPlaybackInfo = { title: string; folder: string; playing: boolean; positionMs: number; durationMs: number; volume: number; canPrevious: boolean; canNext: boolean };
+export type LocalPlaybackAction = { type: "playPause" | "previous" | "next" } | { type: "seek"; milliseconds: number } | { type: "volume"; value: number };
 /** The lock badge in CSS pixels; `scale` is devicePixelRatio. */
 export type MiniPlayerUnlockZone = { x: number; y: number; width: number; height: number; scale: number };
 /** Warnings and errors count since the app started. */
@@ -44,7 +48,6 @@ export type CacheUsageResult = {
 };
 
 export const desktopApi = {
-  saveListenProfile: (name: string, avatarUri: string | null) => invoke<void>("listen_together_save_profile", { name, avatarUri }),
   listenTogetherQueueEdit: (roomId: string, edit: SharedQueueEdit) => invoke<void>("listen_together_queue_edit", { roomId, edit }),
   getMixLibrary: () => invoke<string | null>("get_mix_library"),
   saveMixLibrary: (value: string, expected: string | null) => invoke<boolean>("save_mix_library", { value, expected }),
@@ -70,6 +73,8 @@ export const desktopApi = {
   playlistSnapshot: (uri: string) => invoke<PlaylistDetails>("get_playlist_snapshot", { uri }),
   cachedPlaylistSnapshot: (uri: string) => invoke<PlaylistDetails | null>("get_cached_playlist_snapshot", { uri }),
   addTrackToPlaylist: (playlistUri: string, trackUri: string) => invoke<void>("add_track_to_playlist", { playlistUri, trackUri }),
+  addTracksToPlaylist: (playlistUri: string, trackUris: string[]) => invoke<void>("add_tracks_to_playlist", { playlistUri, trackUris }),
+  setPendingRemoval: (removal: PendingRemoval | null) => invoke<void>("set_pending_removal", { removal }),
   removeTrackFromPlaylist: (playlistUri: string, playlistEntryId: string, trackUri: string) => invoke<void>("remove_track_from_playlist", { playlistUri, playlistEntryId, trackUri }),
   createPlaylist: (name: string) => invoke<string>("create_playlist", { name }),
   renamePlaylist: (uri: string, name: string) => invoke<void>("rename_playlist", { uri, name }),
@@ -84,14 +89,19 @@ export const desktopApi = {
   /** Pictures of several artists in one request; empty unless the built-in engine plays. */
   artistPortraits: (uris: string[]) => invoke<EntitySummary[]>("artist_portraits", { uris }),
   track: (uri: string) => invoke<MediaItem | null>("get_track", { uri }),
+  openExternalUrl: (url: string) => invoke<void>("open_external_url", { url }),
   queue: (limit?: number) => invoke<QueueState>("get_queue", { limit: limit ?? null }),
   hydrateQueueItems: (uris: string[]) => invoke<void>("hydrate_queue_items", { uris }),
   addToQueue: (uri: string, track?: MediaItem) => invoke<void>("add_to_queue", { uri, ...(track ? { track } : {}) }),
+  addTracksToQueue: (tracks: MediaItem[], next: boolean) => invoke<void>("add_tracks_to_queue", { tracks, next }),
   removeFromQueue: (uri: string, uid?: string) => invoke<void>("remove_from_queue", { uri, uid: uid ?? null }),
   reorderQueue: (request: QueueReorderRequest) => invoke<QueueState>("reorder_queue", { request }),
   clearQueue: () => invoke<void>("clear_queue"),
   settings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<void>("save_settings", { settings }),
+  reportLocalPlayback: (playback: LocalPlaybackInfo | null) => invoke<void>("report_local_playback", { playback }),
+  localPlayback: () => invoke<LocalPlaybackInfo | null>("get_local_playback"),
+  sendLocalAction: (action: LocalPlaybackAction) => invoke<void>("send_local_action", { action }),
   showMiniplayer: () => invoke<void>("show_miniplayer"),
   setMiniplayerExpanded: (expanded: boolean) => invoke<void>("set_miniplayer_expanded", { expanded }),
   hideMiniplayer: () => invoke<void>("hide_miniplayer"),
@@ -117,7 +127,6 @@ export const desktopApi = {
   cacheUsage: () => invoke<CacheUsageResult>("get_cache_usage"),
   clearCache: (scope: CacheScope) => invoke<CacheClearResult>("clear_cache", { scope }),
   playlistUsage: () => invoke<PlaylistUsage[]>("get_playlist_usage"),
-  resetPlaylistUsage: () => invoke<void>("reset_playlist_usage"),
   getListeningOverview: (request: AnalyticsRangeRequest) =>
     invoke<ListeningOverview>("get_listening_overview", { request }),
   trackListeningFeedback: (uris: string[]) =>

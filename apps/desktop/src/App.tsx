@@ -10,6 +10,7 @@ import { NoticeStack } from "./features/notices/NoticeStack";
 import { PlaybackSync } from "./features/playback/PlaybackSync";
 import { AudioControlSync } from "./features/audio-control/audioControl";
 import { ThemeSync } from "./features/theme/ThemeSync";
+import { SettingsEvents } from "./features/settings/SettingsEvents";
 import { StartupSync } from "./features/spotify/StartupSync";
 import { MediaPrefetch } from "./features/prefetch/MediaPrefetch";
 import { HomeContentPrefetch } from "./features/prefetch/HomeContentPrefetch";
@@ -43,6 +44,7 @@ export function App() {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <StartupSync />
+        <SettingsEvents />
         <PlaybackSync />
         <ListenTogetherSync />
         <MediaPrefetch />

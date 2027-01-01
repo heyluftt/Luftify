@@ -29,7 +29,7 @@ const settings = (reconnectResumeMode: Settings["reconnectResumeMode"]): Setting
   lyricsEnabled: true, songVideosEnabled: false, experimentalLibreCanvas: false,
   lyricsVisuals: DEFAULT_LYRICS_VISUAL_SETTINGS,
   audioControl: DEFAULT_AUDIO_CONTROL_SETTINGS,
-  miniplayer: { scale: 1, opacityPercent: 94, alwaysOnTop: true, clickThrough: false, positionX: null, positionY: null },
+  miniplayer: { form: "card", lyrics: false, autoShow: "never", scale: 1, opacityPercent: 94, alwaysOnTop: true, clickThrough: false, positionX: null, positionY: null },
 });
 
 const eventApi = vi.hoisted(() => ({ listen: vi.fn() }));

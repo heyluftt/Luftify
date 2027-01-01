@@ -1,4 +1,4 @@
-import { BarChart3, LayoutDashboard, RotateCcw } from "lucide-react";
+import { LayoutDashboard } from "lucide-react";
 import { t } from "../../i18n";
 import type { HomeFeatureMode, Settings } from "../../types/tauri";
 import { SectionHeading, SelectRow, SettingsGroup } from "./SettingsPrimitives";
@@ -6,19 +6,13 @@ import { SectionHeading, SelectRow, SettingsGroup } from "./SettingsPrimitives";
 export function HomeSettings({
   settings,
   playlists,
-  resetPending,
-  resetDone,
   onMode,
   onPlaylist,
-  onReset,
 }: {
   settings: Settings;
   playlists: Array<{ uri: string; name: string }>;
-  resetPending: boolean;
-  resetDone: boolean;
   onMode: (mode: HomeFeatureMode) => void;
   onPlaylist: (uri: string) => void;
-  onReset: () => void;
 }) {
   const selectedAvailable = playlists.some((playlist) => playlist.uri === settings.homeFeaturePlaylistUri);
   return (
@@ -55,13 +49,6 @@ export function HomeSettings({
           )}
         </div>
       </SettingsGroup>
-      <div className="settings-insight">
-        <span className="setting-icon"><BarChart3 /></span>
-        <span><strong>{t("settings.home.counters")}</strong><small>{t("settings.home.countersHint")}</small></span>
-        <button type="button" className="secondary-button" disabled={resetPending} onClick={onReset}>
-          <RotateCcw size={15} />{resetPending ? t("settings.home.clearing") : resetDone ? t("settings.home.cleared") : t("settings.home.clear")}
-        </button>
-      </div>
     </section>
   );
 }

@@ -1,5 +1,7 @@
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { trackActionErrorMessage } from "../../components/track-actions/actionError";
+import { t } from "../../i18n";
 import { desktopApi } from "../../services/desktopApi";
 import { nextRepeatMode } from "../../stores/playerStore";
 import { useUiStore } from "../../stores/uiStore";
@@ -14,9 +16,11 @@ import { albumDestination, contextDestination } from "../entities/mediaDestinati
 import { copyText, spotifyOpenUrl } from "../entities/spotifyLinks";
 import { LIKED_COLLECTION_URI } from "../library/libraryPresentation";
 import { useLikedLibrary } from "../library/libraryQueries";
+import { showFlash } from "../notices/flash";
 import { playbackCommands } from "../playback/playbackCommands";
 import { usePlayback } from "../playback/usePlayback";
 import { usePlaybackEngine } from "../playback/usePlaybackEngine";
+import { QUEUE_QUERY_KEY } from "../queue/queueQueries";
 import { rememberSearchPick } from "../search/searchHistory";
 import { searchEntityPath } from "../search/useSearchHitActions";
 import type { PaletteItem, PaletteMedia } from "./paletteTypes";
@@ -43,7 +47,13 @@ export function usePaletteRunner() {
       const { track } = media;
       rememberSearchPick({ kind: "tracks", track });
       if (how === "queue") {
-        await desktopApi.addToQueue(track.uri, track);
+        try {
+          await desktopApi.addToQueue(track.uri, track);
+          showFlash({ tone: "done", title: t("queue.added"), text: track.title });
+          void queryClient.invalidateQueries({ queryKey: QUEUE_QUERY_KEY });
+        } catch (error) {
+          showFlash({ tone: "error", title: t("queue.addFailed"), text: trackActionErrorMessage(error) });
+        }
         return;
       }
       if (how === "open") {

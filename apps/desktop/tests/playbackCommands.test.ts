@@ -332,6 +332,18 @@ describe("serialized playback commands", () => {
     expect(usePlayerStore.getState().playback?.currentItem?.uri).toBe("spotify:track:three");
   });
 
+  it("keeps the media keys play and pause apart and takes a seek", async () => {
+    api.playerCommand.mockResolvedValue(state({ isPlaying: true }));
+    dispatchTrayPlayerAction("play");
+    await waitForPlaybackCommandsForTests();
+    expect(api.playerCommand.mock.calls.map(([request]) => request.command)).not.toContain("pause");
+    dispatchTrayPlayerAction("pause");
+    dispatchTrayPlayerAction({ seek: 42_000 });
+    await waitForPlaybackCommandsForTests();
+    expect(api.playerCommand).toHaveBeenCalledWith(expect.objectContaining({ command: "pause" }));
+    expect(api.playerCommand).toHaveBeenCalledWith({ command: "seek", value: 42_000 });
+  });
+
   it("keeps one early play choice and sends it once after the real state is connected", async () => {
     usePlayerStore.getState().setConnection("connecting");
     api.playUri.mockResolvedValue(state({ contextUri: "spotify:playlist:luft" }));

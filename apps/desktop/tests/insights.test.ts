@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { previousAnalyticsRangeRequest } from "../src/features/analytics/analyticsRanges";
+import { createAnalyticsRangeRequest, currentRangeStart, previousAnalyticsRangeRequest, shiftRangeStart } from "../src/features/analytics/analyticsRanges";
+import { calendarBuckets, countRangeDays } from "../src/features/analytics/activityBuckets";
 import { change, strongestDay } from "../src/features/analytics/insights/insightsData";
 
 describe("insights", () => {
@@ -14,6 +15,30 @@ describe("insights", () => {
     const march = previousAnalyticsRangeRequest("thisMonth", new Date(2026, 2, 31, 9, 0))!;
     expect(new Date(march.toUnixMs)).toEqual(new Date(2026, 1, 28, 9, 0));
     expect(previousAnalyticsRangeRequest("all", now)).toBeNull();
+  });
+
+  it("steps back to whole periods and compares them with the whole one before", () => {
+    const now = new Date(2027, 2, 1, 0, 30);
+    const dates = (request: { fromUnixMs: number; toUnixMs: number } | null) => [new Date(request!.fromUnixMs), new Date(request!.toUnixMs)];
+    const february = shiftRangeStart("thisMonth", currentRangeStart("thisMonth", now), -1);
+    expect(dates(createAnalyticsRangeRequest("thisMonth", now, 10, february))).toEqual([new Date(2027, 1, 1), new Date(2027, 2, 1)]);
+    expect(dates(previousAnalyticsRangeRequest("thisMonth", now, 10, february))).toEqual([new Date(2027, 0, 1), new Date(2027, 1, 1)]);
+    const lastYear = shiftRangeStart("thisYear", currentRangeStart("thisYear", now), -1);
+    expect(dates(previousAnalyticsRangeRequest("thisYear", now, 10, lastYear))).toEqual([new Date(2025, 0, 1), new Date(2026, 0, 1)]);
+    const week = shiftRangeStart("sevenDays", currentRangeStart("sevenDays", now), -1);
+    expect(dates(createAnalyticsRangeRequest("sevenDays", now, 10, week))).toEqual([new Date(2027, 1, 16), new Date(2027, 1, 23)]);
+  });
+
+  it("gives every past month its own days, also when the clocks change", () => {
+    for (let month = 0; month < 12; month += 1) {
+      const request = createAnalyticsRangeRequest("thisMonth", new Date(), 10, new Date(2026, month, 1).getTime());
+      const activity = [{ dayStartMs: new Date(2026, month, 1).getTime(), listeningMs: 1_000, sessionCount: 1, playCount: 1 }];
+      const days = new Date(2026, month + 1, 0).getDate();
+      expect(countRangeDays(request.fromUnixMs, request.toUnixMs, activity)).toBe(days);
+      const buckets = calendarBuckets(activity, request.fromUnixMs, request.toUnixMs, request.timezoneOffsetMinutes, "day");
+      expect(buckets).toHaveLength(days);
+      expect(buckets[0]!.listeningMs).toBe(1_000);
+    }
   });
 
   it("finds the strongest day and reads changes", () => {

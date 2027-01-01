@@ -199,7 +199,7 @@ impl LibrespotService {
             LibrespotPhase::Connecting,
             true,
             None,
-            Some("Libre verbindet sich neu …"),
+            Some("Spotify verbindet sich neu …"),
         )
         .await;
         match self.start_session(credentials).await {
@@ -217,7 +217,7 @@ impl LibrespotService {
                     LibrespotPhase::Ready,
                     true,
                     username,
-                    Some("Libre wurde automatisch wieder verbunden."),
+                    Some("Spotify wurde automatisch wieder verbunden."),
                 )
                 .await;
                 false

@@ -29,8 +29,11 @@ struct Inner {
 #[serde(rename_all = "camelCase")]
 pub(crate) enum TrayPlayerAction {
     PlayPause,
+    Play,
+    Pause,
     Previous,
     Next,
+    Seek(u64),
 }
 
 pub fn create(app: &AppHandle) -> tauri::Result<TrayState> {
@@ -105,6 +108,10 @@ pub fn set_miniplayer_locked(app: &AppHandle, locked: bool) {
     update(app, |view| view.miniplayer_locked = locked);
 }
 
+pub fn set_miniplayer_open(app: &AppHandle, open: bool) {
+    update(app, |view| view.miniplayer_open = open);
+}
+
 pub fn set_playing(app: &AppHandle, playing: bool) {
     update(app, |view| {
         view.is_playing = playing;
@@ -170,6 +177,9 @@ fn handle_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent) {
     match event.id().as_ref() {
         "app-open" => lifecycle::show_main_window(app),
         "app-hide" => lifecycle::hide_main_window(app),
+        "miniplayer-toggle" => {
+            tauri::async_runtime::spawn(crate::miniplayer::toggle(app.clone()));
+        }
         "miniplayer-unlock" => {
             let app = app.clone();
             tauri::async_runtime::spawn(async move {
@@ -212,6 +222,10 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&TrayPlayerAction::PlayPause).expect("json"),
             "\"playPause\""
+        );
+        assert_eq!(
+            serde_json::to_string(&TrayPlayerAction::Seek(1_500)).expect("json"),
+            r#"{"seek":1500}"#
         );
     }
 }

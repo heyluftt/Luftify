@@ -19,6 +19,7 @@ pub struct TrayView {
     pub librespot_phase: LibrespotPhase,
     /// Click-through is on: the tray offers the way back.
     pub miniplayer_locked: bool,
+    pub miniplayer_open: bool,
 }
 
 impl Default for TrayView {
@@ -28,6 +29,7 @@ impl Default for TrayView {
             now_playing: None,
             librespot_phase: LibrespotPhase::NeedsLogin,
             miniplayer_locked: false,
+            miniplayer_open: false,
         }
     }
 }
@@ -48,6 +50,15 @@ impl TrayView {
     }
 
     #[must_use]
+    pub fn miniplayer_label(&self) -> &'static str {
+        if self.miniplayer_open {
+            pick("Miniplayer ausblenden", "Hide mini player")
+        } else {
+            pick("Miniplayer zeigen", "Show mini player")
+        }
+    }
+
+    #[must_use]
     pub fn now_playing_label(&self) -> String {
         match self
             .now_playing
@@ -62,7 +73,7 @@ impl TrayView {
 
     #[must_use]
     pub fn engine_status_label(&self) -> String {
-        format!("Librespot · {}", librespot_status(self.librespot_phase))
+        format!("Spotify · {}", librespot_status(self.librespot_phase))
     }
 
     #[must_use]
@@ -141,8 +152,8 @@ mod tests {
         let view = libre(LibrespotPhase::Ready);
         assert!(view.playback_enabled());
         assert_eq!(view.libre_action(), LibreTrayAction::None);
-        assert_eq!(view.engine_status_label(), "Librespot · Bereit");
-        assert_eq!(view.tooltip(), "Librespot · Bereit");
+        assert_eq!(view.engine_status_label(), "Spotify · Bereit");
+        assert_eq!(view.tooltip(), "Spotify · Bereit");
     }
 
     #[test]

@@ -41,7 +41,6 @@ export function AppearanceSettings({
           <ToggleRow
             icon={ListMusic}
             label={t("settings.lists.highlight")}
-            description={t("settings.lists.highlightHint")}
             checked={nowPlayingListNavigationEnabled}
             onChange={onNowPlayingListNavigationEnabled}
           />

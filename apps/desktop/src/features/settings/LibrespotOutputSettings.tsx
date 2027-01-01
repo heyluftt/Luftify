@@ -4,7 +4,6 @@ import type { AudioOutputDevice } from "../../types/tauri";
 import { SelectRow } from "./SettingsPrimitives";
 
 export function LibrespotOutputSettings({
-  enabled,
   selected,
   outputs,
   loading,
@@ -13,7 +12,6 @@ export function LibrespotOutputSettings({
   onRefresh,
   onSelect,
 }: {
-  enabled: boolean;
   selected: string;
   outputs: AudioOutputDevice[];
   loading: boolean;
@@ -30,8 +28,7 @@ export function LibrespotOutputSettings({
         <SelectRow
           icon={Headphones}
           label={t("settings.output.label")}
-          description={t("settings.output.hint")}
-          disabled={!enabled || switching}
+          disabled={switching}
           value={selected}
           onChange={(value) => onSelect(value || null)}
         >
@@ -47,19 +44,15 @@ export function LibrespotOutputSettings({
         </SelectRow>
         <div className="settings-list-foot">
           <span>
-            {enabled
-          ? switching
-            ? t("settings.output.switching")
-            : failed
-            ? t("settings.output.error")
-            : loading
-            ? t("settings.output.reading")
-            : selected && !known
-              ? t("settings.output.fallback")
-              : outputs.length === 0
-              ? t("settings.output.empty")
-              : t("settings.output.filterHint")
-          : t("settings.output.libreOnly")}
+            {switching
+              ? t("settings.output.switching")
+              : failed
+                ? t("settings.output.error")
+                : loading
+                  ? t("settings.output.reading")
+                  : selected && !known
+                    ? t("settings.output.fallback")
+                    : outputs.length === 0 && t("settings.output.empty")}
           </span>
           <button
             type="button"

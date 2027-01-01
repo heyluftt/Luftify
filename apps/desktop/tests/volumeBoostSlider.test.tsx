@@ -19,7 +19,7 @@ describe("volume boost slider", () => {
       />,
     );
 
-    fireEvent.wheel(screen.getByRole("slider", { name: "Volume Boost" }), { deltaY: -100 });
+    fireEvent.wheel(screen.getByRole("slider", { name: "Lauter machen" }), { deltaY: -100 });
 
     expect(preview).toHaveBeenCalledWith(155);
   });
@@ -36,7 +36,7 @@ describe("volume boost slider", () => {
         onCommit={commit}
       />,
     );
-    const slider = screen.getByRole("slider", { name: "Volume Boost" });
+    const slider = screen.getByRole("slider", { name: "Lauter machen" });
     Object.defineProperty(slider, "setPointerCapture", { value: vi.fn() });
 
     fireEvent.pointerDown(slider, { pointerId: 2 });

@@ -1,22 +1,23 @@
 use luft_core::{
     MediaItem, PageRequest, PlaybackProvider, PlaybackState, PlayerCommand, PlayerCommandRequest,
-    PlaylistDetails, QueueProvider,
+    PlaylistDetails,
 };
 use luft_infrastructure::DatabaseHandle;
-use luft_librespot::{LibrespotPhase, LibrespotService, newest_first_catalog};
+use luft_librespot::{LibrespotPhase, LibrespotService, newest_first_catalog, unnamed_items};
 use serde::{Deserialize, Serialize};
 use std::time::Instant;
 use tauri::{AppHandle, Emitter, State};
 use tokio::sync::broadcast::error::RecvError;
 use tracing::{debug, info, warn};
 
-use super::playlist_snapshot;
+use super::{playlist_snapshot, queue_memory};
 use crate::{error::CommandError, state::AppState};
 
 const LAST_PLAYBACK_CACHE_KEY: &str = "spotify.playback.last.v1";
 const LAST_PLAYBACK_SESSION_KEY: &str = "spotify.playback.last.v2";
 const LAST_PLAYBACK_SESSION_KEY_LIBRESPOT: &str = "spotify.playback.last.v2.librespot";
 const MAX_CACHED_QUEUE: usize = 40;
+const MAX_SAVED_QUEUE: usize = 500;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -24,6 +25,11 @@ struct LastPlaybackSession {
     playback: PlaybackState,
     #[serde(default)]
     upcoming_uris: Vec<String>,
+    /// None in older files
+    #[serde(default)]
+    queued: Option<Vec<MediaItem>>,
+    #[serde(default)]
+    queue_anchor: Option<String>,
 }
 
 #[tauri::command]
@@ -51,6 +57,12 @@ pub async fn get_playback_state(state: State<'_, AppState>) -> Result<PlaybackSt
     }
 }
 
+pub(crate) async fn save_before_exit(state: &State<'_, AppState>) {
+    if let Ok(playback) = state.provider.get_state().await {
+        persist_last_playback(state, &playback).await;
+    }
+}
+
 async fn persist_last_playback(state: &State<'_, AppState>, playback: &PlaybackState) {
     if playback.current_item.is_none() {
         return;
@@ -72,9 +84,21 @@ async fn persist_last_playback(state: &State<'_, AppState>, playback: &PlaybackS
             .and_then(|session| session.playback.context_uri.as_deref()),
         stored.context_uri.as_deref(),
     );
+    let (queued, queue_anchor) = match previous.filter(|_| queue_memory::restoring()) {
+        Some(previous) => (previous.queued, previous.queue_anchor),
+        None if state.uses_librespot() => {
+            let mut memory = state.librespot.queue_memory().await;
+            memory.queued.truncate(MAX_SAVED_QUEUE);
+            queue_memory::save_order(&database, &memory).await;
+            (Some(memory.queued), memory.anchor)
+        }
+        None => (None, None),
+    };
     let session = LastPlaybackSession {
         playback: stored.clone(),
         upcoming_uris,
+        queued,
+        queue_anchor,
     };
     let _ = database
         .cache_persistent(LAST_PLAYBACK_SESSION_KEY_LIBRESPOT, "librespot", &session)
@@ -166,6 +190,8 @@ async fn read_legacy_playback_only(database: &DatabaseHandle) -> Option<LastPlay
         .map(|playback| LastPlaybackSession {
             playback,
             upcoming_uris: Vec::new(),
+            queued: None,
+            queue_anchor: None,
         })
 }
 
@@ -244,6 +270,7 @@ pub(crate) async fn restore_librespot_startup_queue(
         elapsed_ms = started.elapsed().as_millis(),
         "restoring last librespot session"
     );
+    let restoring = queue_memory::start_restoring();
     if !librespot.adopt_playback_if_idle(&session.playback).await {
         info!(
             adapter = "playback-restore",
@@ -265,24 +292,36 @@ pub(crate) async fn restore_librespot_startup_queue(
             .ok()
             .flatten()
             .map(|details| newest_first_catalog(details.tracks))
-            .filter(|tracks| !tracks.is_empty())
             .unwrap_or_default();
+        let catalog = queue_memory::in_saved_order(database, context, catalog).await;
         let player = librespot.clone();
         let context = context.to_string();
         tokio::spawn(async move {
+            let _restoring = restoring;
             player
                 .seed_context_queue(&context, Some(track.as_str()), catalog)
+                .await;
+            player
+                .restore_queued(session.queued.unwrap_or_default(), session.queue_anchor.as_deref())
                 .await;
         });
         return;
     }
     let player = librespot.clone();
-    let upcoming = session.upcoming_uris.clone();
     tokio::spawn(async move {
-        for uri in upcoming.iter().filter(|uri| uri.as_str() != track.as_str()) {
-            let _ = player.add_to_queue(uri).await;
-        }
+        let _restoring = restoring;
+        player.restore_queued(session.queued_without_context(&track), None).await;
     });
+}
+
+impl LastPlaybackSession {
+    fn queued_without_context(&self, current: &str) -> Vec<MediaItem> {
+        self.queued.clone().unwrap_or_else(|| {
+            let mut uris = self.upcoming_uris.clone();
+            uris.retain(|uri| uri != current);
+            unnamed_items(&uris)
+        })
+    }
 }
 
 #[tauri::command]
@@ -491,11 +530,11 @@ async fn resume_cached_session(
     }
     match play_target_from_state(&session.playback) {
         Some(PlayTarget::Context { context, track }) => {
-            resume_cached_context(state, &context, &track, &session.upcoming_uris).await?;
+            resume_cached_context(state, &context, &track, session).await?;
         }
         Some(PlayTarget::Uri(track)) => {
             state.provider.play_uri(&track).await?;
-            restore_cached_queue(state, &track, &session.upcoming_uris).await;
+            restore_cached_queue(state, &track, session).await;
         }
         None => state.provider.play().await?,
     }
@@ -506,16 +545,19 @@ async fn resume_cached_context(
     state: &State<'_, AppState>,
     context: &str,
     track: &str,
-    upcoming_uris: &[String],
+    session: &LastPlaybackSession,
 ) -> Result<(), CommandError> {
     if state.uses_librespot() {
         let catalog = load_context_catalog(state, context, None).await;
+        let catalog = queue_memory::in_saved_order(&state.database, context, catalog).await;
         if state
             .librespot
             .play_context_from_catalog(context, Some(track), catalog)
             .await
             .is_ok()
         {
+            let queued = session.queued.clone().unwrap_or_default();
+            state.librespot.restore_queued(queued, None).await;
             return Ok(());
         }
         warn!(
@@ -527,28 +569,16 @@ async fn resume_cached_context(
         return Ok(());
     }
     state.provider.play_uri(track).await?;
-    restore_cached_queue(state, track, upcoming_uris).await;
+    restore_cached_queue(state, track, session).await;
     Ok(())
 }
 
 async fn restore_cached_queue(
     state: &State<'_, AppState>,
     current_uri: &str,
-    upcoming_uris: &[String],
+    session: &LastPlaybackSession,
 ) {
-    for uri in upcoming_uris
-        .iter()
-        .filter(|uri| uri.as_str() != current_uri)
-    {
-        if let Err(error) = state.provider.add_to_queue(uri).await {
-            warn!(
-                error = %error,
-                uri,
-                adapter = "playback-resume",
-                "cached queue item skipped"
-            );
-        }
-    }
+    state.librespot.restore_queued(session.queued_without_context(current_uri), None).await;
 }
 
 fn needs_cached_resume(live: Option<&PlaybackState>) -> bool {
@@ -1033,10 +1063,13 @@ mod tests {
         let session = LastPlaybackSession {
             playback: playback(true),
             upcoming_uris: vec!["spotify:track:two".into(), "spotify:track:three".into()],
+            queued: None,
+            queue_anchor: None,
         };
         let encoded = serde_json::to_value(&session).expect("encode");
         let decoded: LastPlaybackSession = serde_json::from_value(encoded).expect("decode");
         assert_eq!(decoded.upcoming_uris.len(), 2);
+        assert_eq!(decoded.queued_without_context("spotify:track:two").len(), 1);
         assert!(matches!(
             play_target_from_state(&decoded.playback),
             Some(PlayTarget::Uri(_))
@@ -1094,6 +1127,7 @@ mod tests {
         });
         let session: LastPlaybackSession = serde_json::from_value(value).expect("decode");
         assert!(session.upcoming_uris.is_empty());
+        assert!(session.queued.is_none());
         assert!(matches!(
             play_target_from_state(&session.playback),
             Some(PlayTarget::Context { .. })

@@ -101,7 +101,8 @@ export interface ServerSettings { signupsOpen: boolean; announcement?: string | 
 export interface AchievementState { id: string; unlockedAtMs?: number | null; progress: number; goal: number }
 export interface FriendsStatus {
   serverUrl: string;
-  connection: "inactive" | "online" | "offline";
+  /** "connecting": not answered yet since the start. */
+  connection: "inactive" | "connecting" | "online" | "offline";
   snapshot: SocialSnapshot | null;
   error: string | null;
   /** Listening along with a friend, without a room. */

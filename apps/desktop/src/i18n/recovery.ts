@@ -1,7 +1,7 @@
 /** Recovery code: keep the friends profile when changing or reinstalling the PC. */
 export const recoveryDe = {
   "recovery.title": "Wiederherstellungscode",
-  "recovery.hint": "Damit holst du dein Freunde-Profil auf einen neuen PC. Sicher aufbewahren und niemandem geben.",
+  "recovery.hint": "Holt dein Profil auf einen neuen PC. Aufschreiben und geheim halten.",
   "recovery.show": "Code anzeigen",
   "recovery.hide": "Ausblenden",
   "recovery.copy": "Kopieren",
@@ -10,10 +10,9 @@ export const recoveryDe = {
   "recovery.renewConfirm": "Der bisherige Code funktioniert danach nicht mehr.",
   "recovery.confirm": "Neuen Code erzeugen",
   "recovery.cancel": "Abbrechen",
-  "recovery.inactive": "Erst mit einem Freunde-Profil verfügbar.",
   "recovery.restore": "Profil wiederherstellen",
   "recovery.restoreOther": "Anderes Profil wiederherstellen",
-  "recovery.restoreHint": "Der Code steht auf dem alten PC in den Einstellungen.",
+  "recovery.restoreHint": "Der Code steht auf dem alten PC unter Freunde → Geräte.",
   "recovery.restoreReplace": "Dieses Gerät wechselt zum anderen Profil. Das jetzige kommt nur mit seinem eigenen Code zurück.",
   "recovery.signsOut": "Der andere PC wird dabei abgemeldet.",
   "recovery.invalidCode": "Das ist kein gültiger Code.",
@@ -26,7 +25,7 @@ export const recoveryDe = {
 
 export const recoveryEn: Record<keyof typeof recoveryDe, string> = {
   "recovery.title": "Recovery code",
-  "recovery.hint": "Brings your friends profile to a new PC. Keep it safe and never share it.",
+  "recovery.hint": "Brings your profile to a new PC. Write it down and keep it secret.",
   "recovery.show": "Show code",
   "recovery.hide": "Hide",
   "recovery.copy": "Copy",
@@ -35,10 +34,9 @@ export const recoveryEn: Record<keyof typeof recoveryDe, string> = {
   "recovery.renewConfirm": "The current code will stop working.",
   "recovery.confirm": "Create new code",
   "recovery.cancel": "Cancel",
-  "recovery.inactive": "Available once you have a friends profile.",
   "recovery.restore": "Restore profile",
   "recovery.restoreOther": "Restore another profile",
-  "recovery.restoreHint": "You find the code in the settings on the old PC.",
+  "recovery.restoreHint": "You find the code on the old PC under Friends → Devices.",
   "recovery.restoreReplace": "This device switches to the other profile. The current one only comes back with its own code.",
   "recovery.signsOut": "This signs out the other PC.",
   "recovery.invalidCode": "That is not a valid code.",

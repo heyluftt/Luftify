@@ -1,4 +1,5 @@
 mod analytics;
+mod backup;
 mod cover;
 mod database;
 mod logging;
@@ -15,6 +16,7 @@ pub use analytics::{
     RecapAlbum, RecapDiscovery, RecapPreview, RecapPreviewRange, RecapRequest, RecapTrackDay,
     TasteArtist, TasteProfile, TasteTrack, TrackListeningFeedback, TrackListeningStat, TrackSnapshot, parse_export_file,
 };
+pub use backup::{BackupError, backup_dir, finish_restore};
 pub use cover::{CoverCache, CoverCacheUsage};
 pub use database::{
     CacheStorageUsage, CloseBehavior, Database, DatabaseHandle, HomeFeatureMode, ListenTogetherSettings, NotificationSettings,

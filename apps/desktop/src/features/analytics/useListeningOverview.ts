@@ -1,6 +1,7 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
+import { useDayStart } from "../../hooks/useDayStart";
 import { desktopApi } from "../../services/desktopApi";
 import { createAnalyticsRange, previousAnalyticsRangeRequest } from "./analyticsRanges";
 import type { AnalyticsRangeKey } from "./analyticsTypes";
@@ -10,19 +11,21 @@ export const LISTENING_OVERVIEW_QUERY_KEY = "listening-overview";
 export function useListeningOverview(
   rangeKey: AnalyticsRangeKey,
   enabled: boolean,
+  start?: number,
 ) {
   const client = useQueryClient();
-  const range = useMemo(() => createAnalyticsRange(rangeKey), [rangeKey]);
+  const today = useDayStart();
+  const range = useMemo(() => createAnalyticsRange(rangeKey, undefined, undefined, start), [rangeKey, start, today]);
   const query = useQuery({
-    queryKey: [LISTENING_OVERVIEW_QUERY_KEY, rangeKey],
+    queryKey: [LISTENING_OVERVIEW_QUERY_KEY, rangeKey, start ?? today],
     queryFn: () => desktopApi.getListeningOverview(
-      createAnalyticsRange(rangeKey).request,
+      createAnalyticsRange(rangeKey, undefined, undefined, start).request,
     ),
     enabled,
     placeholderData: keepPreviousData,
     staleTime: 30_000,
     retry: 1,
-    refetchInterval: enabled ? 60_000 : false,
+    refetchInterval: enabled && start === undefined ? 60_000 : false,
   });
 
   useEffect(() => {
@@ -47,10 +50,11 @@ export function useListeningOverview(
 }
 
 /** The period before, for the changes shown beside each number; none for "all". */
-export function usePreviousOverview(rangeKey: AnalyticsRangeKey, enabled: boolean) {
+export function usePreviousOverview(rangeKey: AnalyticsRangeKey, enabled: boolean, start?: number) {
+  const today = useDayStart();
   return useQuery({
-    queryKey: [LISTENING_OVERVIEW_QUERY_KEY, rangeKey, "previous"],
-    queryFn: () => desktopApi.getListeningOverview(previousAnalyticsRangeRequest(rangeKey)!),
+    queryKey: [LISTENING_OVERVIEW_QUERY_KEY, rangeKey, start ?? today, "previous"],
+    queryFn: () => desktopApi.getListeningOverview(previousAnalyticsRangeRequest(rangeKey, undefined, undefined, start)!),
     enabled: enabled && rangeKey !== "all",
     staleTime: 10 * 60_000,
     retry: 1,

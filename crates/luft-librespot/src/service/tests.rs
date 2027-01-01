@@ -1007,6 +1007,26 @@ fn remote_request_before_local_load_cannot_claim_the_local_intent() {
 }
 
 #[test]
+fn a_load_sent_twice_binds_to_its_second_request() {
+    let mut snapshot = PlaybackSnapshot {
+        current_item: Some(loading_item(TRACK_A)),
+        current_player_request_id: Some(9),
+        ..PlaybackSnapshot::default()
+    };
+    reserve_snapshot_load_intent(&mut snapshot);
+    let generation = begin_expected_track(&mut snapshot, TRACK_B);
+    for _ in 0..2 {
+        snapshot.sent_player_loads.push_back(PlayerLoadIntent { generation, uri: TRACK_B.to_string() });
+    }
+
+    for request_id in [10, 11] {
+        assert!(register_player_request(&mut snapshot, request_id));
+        assert!(correlate_player_request(&mut snapshot, request_id, TRACK_B));
+    }
+    assert!(accept_player_identity(&mut snapshot, 11, TRACK_B).is_confirmed());
+}
+
+#[test]
 fn external_request_after_bound_local_load_supersedes_the_expectation() {
     let mut snapshot = PlaybackSnapshot {
         current_item: Some(loading_item(TRACK_A)),

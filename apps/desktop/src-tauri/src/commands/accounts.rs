@@ -126,15 +126,19 @@ pub async fn switch_librespot_account(
     // Only select complete profiles; atomic replacement also preserves selection on a failed write.
     let pending = base.join("active-account.pending");
     tokio::fs::write(&pending, &id).await.map_err(internal)?;
-    tokio::fs::rename(&pending, base.join("active-account"))
+    // else a power cut leaves it empty
+    tokio::fs::OpenOptions::new().write(true).open(&pending).await.map_err(internal)?
+        .sync_all().await.map_err(internal)?;
+    let selected = base.join("active-account");
+    if let Ok(previous) = tokio::fs::read_to_string(&selected).await
+        && AppPaths::account_data_dir(&base, previous.trim()).is_ok()
+    {
+        tokio::fs::copy(&selected, base.join("active-account.bak")).await.map_err(internal)?;
+    }
+    tokio::fs::rename(&pending, &selected)
         .await
         .map_err(internal)?;
-    state.lifecycle.request_shutdown();
-    // Let observers flush the old account before ending its session.
-    state.listen_together.shutdown().await;
-    state.listening_analytics.shutdown().await;
-    state.librespot.shutdown().await;
-    state.database.close().await;
+    crate::lifecycle::prepare_exit(&app).await;
     app.restart();
 }
 

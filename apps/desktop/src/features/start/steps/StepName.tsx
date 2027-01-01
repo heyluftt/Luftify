@@ -102,7 +102,7 @@ export function StepName({ onOwn, onDone }: { onOwn: (own: boolean) => void; onD
     {suggestion && <button type="button" className="start-link start-suggestion" onClick={() => { setName(suggestion); form.current?.querySelector<HTMLInputElement>("[data-first]")?.focus(); }}>{t("start.name.useSpotify", { name: suggestion })}</button>}
     {(create.isError && failed !== "friends.error.nameTaken") && <small className="start-error" role="alert">
       {failed === "friends.error.notFound" ? t("firstRun.codeNotFound")
-        : failed === "friends.error.unavailable" ? t("start.name.offline")
+        : failed === "friends.error.unreachable" || failed === "friends.error.unavailable" ? t("start.name.offline")
         : friendsErrorText(create.error)}
     </small>}
     {pictureFailed && <small className="start-error" role="alert">{t("start.name.pictureFailed")}</small>}

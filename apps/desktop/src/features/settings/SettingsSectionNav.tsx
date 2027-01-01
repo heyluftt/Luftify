@@ -1,23 +1,23 @@
-import { Bell, House, Keyboard, MicVocal, MonitorUp, Palette, Radio, Rocket, Search, ShieldCheck, UserRound, X } from "lucide-react";
+import { Bell, House, Keyboard, MicVocal, MonitorUp, Palette, Radio, Rocket, Search, ShieldCheck, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t, type MessageKey } from "../../i18n";
 import { matchesEveryWord } from "../textMatch";
 import { prefersLessMotion } from "../motion/motionLevel";
 
 const sections = [
-  { target: "settings-playback", labelKey: "settingsUi.nav.playback", icon: Radio },
-  { target: "settings-appearance", labelKey: "settings.nav.appearance", icon: Palette },
-  { target: "settings-lyrics", labelKey: "settingsUi.nav.lyrics", icon: MicVocal },
-  { target: "settings-home", labelKey: "settings.nav.home", icon: House },
-  { target: "settings-lifecycle", labelKey: "settingsUi.nav.window", icon: Rocket },
-  { target: "settings-miniplayer", labelKey: "settingsUi.nav.miniplayer", icon: MonitorUp },
-  { target: "settings-privacy", labelKey: "settingsUi.nav.privacy", icon: ShieldCheck },
-  { target: "settings-notifications", labelKey: "settingsUi.nav.notifications", icon: Bell },
-  { target: "settings-profile", labelKey: "settingsUi.nav.profile", icon: UserRound },
-  { target: "settings-shortcuts", labelKey: "settingsUi.nav.shortcuts", icon: Keyboard },
+  { target: "settings-playback", labelKey: "settingsUi.nav.playback", wordsKey: "settingsSearch.playback", icon: Radio },
+  { target: "settings-appearance", labelKey: "settings.nav.appearance", wordsKey: "settingsSearch.appearance", icon: Palette },
+  { target: "settings-lyrics", labelKey: "settingsUi.nav.lyrics", wordsKey: "settingsSearch.lyrics", icon: MicVocal },
+  { target: "settings-home", labelKey: "settings.nav.home", wordsKey: "settingsSearch.home", icon: House },
+  { target: "settings-lifecycle", labelKey: "settingsUi.nav.window", wordsKey: "settingsSearch.window", icon: Rocket },
+  { target: "settings-miniplayer", labelKey: "settingsUi.nav.miniplayer", wordsKey: "settingsSearch.miniplayer", icon: MonitorUp },
+  { target: "settings-privacy", labelKey: "settingsUi.nav.privacy", wordsKey: "settingsSearch.privacy", icon: ShieldCheck },
+  { target: "settings-notifications", labelKey: "settingsUi.nav.notifications", wordsKey: "settingsSearch.notifications", icon: Bell },
+  { target: "settings-shortcuts", labelKey: "settingsUi.nav.shortcuts", wordsKey: "settingsSearch.shortcuts", icon: Keyboard },
 ] as const satisfies ReadonlyArray<{
   target: string;
   labelKey: MessageKey;
+  wordsKey: MessageKey;
   icon: typeof Palette;
 }>;
 
@@ -30,7 +30,6 @@ export function settingsFocusSection(hash = typeof window === "undefined" ? "" :
   if (focus === "privacy") return "settings-privacy";
   if (focus === "lifecycle") return "settings-lifecycle";
   if (focus === "playback" || focus === "accounts") return "settings-playback";
-  if (focus === "profile") return "settings-profile";
   if (focus === "notifications") return "settings-notifications";
   return undefined;
 }
@@ -127,20 +126,17 @@ const TARGETS = [
   "label",
   "li",
   ".settings-cache-copy",
-  ".settings-insight",
   ".settings-actions-panel",
 ].join(", ");
 
 interface SearchHit {
   label: string;
-  section: string;
+  section?: string;
   element: HTMLElement;
 }
 
 /**
- * Finds a setting by its visible label and jumps to it. Reads the labels
- * from the rendered page, so every setting is searchable without a list to
- * keep in sync.
+ * Sections by name or extra words, settings by their label on the page.
  */
 function SettingsSearch() {
   const [query, setQuery] = useState("");
@@ -151,6 +147,15 @@ function SettingsSearch() {
     if (!query.trim()) {
       setHits([]);
       return;
+    }
+    const named: SearchHit[] = [];
+    const related: SearchHit[] = [];
+    for (const { target, labelKey, wordsKey } of sections) {
+      const element = document.getElementById(target);
+      const label = t(labelKey);
+      if (!element) continue;
+      if (matchesEveryWord(query, label)) named.push({ label, element });
+      else if (matchesEveryWord(query, label, t(wordsKey))) related.push({ label, element });
     }
     const found: SearchHit[] = [];
     const seen = new Set<HTMLElement>();
@@ -168,7 +173,8 @@ function SettingsSearch() {
       found.push({ label: text, section, element: row });
       if (found.length === 8) break;
     }
-    setHits(found);
+    const sectionsOnly = related.filter(({ element }) => !found.some((hit) => element.contains(hit.element)));
+    setHits([...named, ...found, ...sectionsOnly]);
   }, [query]);
 
   useEffect(() => () => highlight.current?.classList.remove("is-search-hit"), []);
@@ -177,7 +183,7 @@ function SettingsSearch() {
     highlight.current?.classList.remove("is-search-hit");
     hit.element.classList.add("is-search-hit");
     highlight.current = hit.element;
-    hit.element.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" });
+    hit.element.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: hit.section === undefined ? "start" : "center" });
     window.setTimeout(() => hit.element.classList.remove("is-search-hit"), 1_800);
   };
 
@@ -215,7 +221,7 @@ function SettingsSearch() {
             <li key={`${hit.label}${index}`}>
               <button type="button" onClick={() => jump(hit)}>
                 <strong>{hit.label}</strong>
-                <small>{hit.section}</small>
+                {hit.section && <small>{hit.section}</small>}
               </button>
             </li>
           ))}

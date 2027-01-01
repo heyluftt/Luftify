@@ -74,6 +74,7 @@
 @import "./components/audio-panels.css";
 @import "./components/spatial-audio.css";
 @import "./components/miniplayer.css";
+@import "./components/miniplayer-panel.css";
 @import "./components/playlist-people.css";
 /* Motion layer last, on top of everything (DESIGN.md). */
 @import "./motion/lively.css";

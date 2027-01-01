@@ -39,7 +39,7 @@ export function FriendsActivation({ status, controls }: { status: FriendsStatus;
       <input id="friends-activate-code" className="friends-mono" value={friendCode} maxLength={24} autoComplete="off" spellCheck={false}
         placeholder="LF-…" disabled={controls.pending} onChange={event => setFriendCode(event.currentTarget.value.toUpperCase())} />
       <button type="submit" className="primary-button" disabled={!name.trim() || controls.pending || settings.isPending}>
-        {t(controls.pending ? "friends.working" : "friends.activate")}
+        {t(controls.pending ? "friendsPage.connecting" : "friends.activate")}
       </button>
       <button type="button" className="text-button friends-activation-restore" disabled={controls.pending} onClick={() => setRestoring(true)}>
         <KeyRound size={15} aria-hidden="true" />{t("recovery.haveProfile")}

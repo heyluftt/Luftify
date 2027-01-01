@@ -18,10 +18,10 @@ use serde_json::Value;
 use tokio::sync::Mutex;
 
 use crate::metadata::{
-    cover_from_picture_bytes, is_placeholder_title, loading_item,
+    cover_from_picture_bytes, is_dead, is_placeholder_title, loading_item,
     merge_media_items, normalize_cover_url,
 };
-use crate::playback::is_playable_item_uri;
+use crate::playback::can_be_queued;
 use crate::queue::canonicalize_item_uri;
 use crate::request_budget::background_turn;
 use crate::session_http;
@@ -92,9 +92,10 @@ impl PlaylistIndexCache {
     pub(crate) async fn seed_playback_entries(&self, uri: &str, catalog: &[MediaItem]) -> usize {
         let items = catalog
             .iter()
+            .filter(|item| !is_dead(item))
             .filter_map(|item| {
                 let uri = canonicalize_item_uri(&item.uri)?;
-                is_playable_item_uri(&uri).then(|| PlaylistTrackRef {
+                can_be_queued(&uri).then(|| PlaylistTrackRef {
                     uri,
                     added_at: item.added_at.clone(),
                     entry_id: item.playlist_entry_id.clone(),
@@ -253,6 +254,40 @@ impl PlaylistIndexCache {
                 .is_none_or(|first| first.uri != item.uri)
         {
             entry.items.insert(0, item);
+        }
+    }
+
+    pub(crate) async fn remember_added_tracks(
+        &self,
+        session: &Session,
+        playlist_uri: &str,
+        track_uris: &[String],
+        added_at: &str,
+    ) {
+        let key = playlist_cache_identity(playlist_uri);
+        let items: Vec<PlaylistTrackRef> = track_uris
+            .iter()
+            .filter_map(|uri| canonicalize_item_uri(uri))
+            .map(|uri| PlaylistTrackRef {
+                uri,
+                added_at: Some(added_at.to_string()),
+                entry_id: None,
+                added_by: crate::playlist_people::person(&session.username(), &session.username()),
+            })
+            .collect();
+        if let Some(entry) = self.entries.lock().await.get_mut(&key) {
+            entry.items.splice(0..0, items.iter().cloned());
+            entry.expected_len = entry.expected_len.saturating_add(items.len()).max(entry.items.len());
+            entry.fetched_at = Instant::now();
+        }
+        if let Some(entry) = self
+            .playback_entries
+            .lock()
+            .await
+            .as_mut()
+            .filter(|entry| entry.playlist_id == key)
+        {
+            entry.items.splice(0..0, items);
         }
     }
 
@@ -776,18 +811,19 @@ async fn hydrate_playlist_page(
     })
 }
 
+/// None: nothing new
 pub(crate) async fn repair_placeholder_metadata(
     session: &Session,
     source: &[MediaItem],
-) -> Vec<MediaItem> {
+) -> Option<Vec<MediaItem>> {
     let placeholders = source
         .iter()
         .enumerate()
-        .filter(|(_, item)| is_placeholder_title(&item.title, &item.uri))
+        .filter(|(_, item)| is_placeholder_title(&item.title, &item.uri) && !crate::metadata_batch::resting(&item.uri))
         .map(|(index, item)| (index, item.uri.clone()))
         .collect::<Vec<_>>();
     if placeholders.is_empty() {
-        return source.to_vec();
+        return with_gone_marked(source);
     }
     let start = REPAIR_CURSOR.fetch_add(REPAIR_BATCH_LIMIT, Ordering::Relaxed) % placeholders.len();
     let targets = placeholders
@@ -822,7 +858,21 @@ pub(crate) async fn repair_placeholder_metadata(
         elapsed_ms = started.elapsed().as_millis(),
         "playlist placeholder metadata repair completed"
     );
-    repaired
+    with_gone_marked(&repaired).or((resolved > 0).then_some(repaired))
+}
+
+fn with_gone_marked(source: &[MediaItem]) -> Option<Vec<MediaItem>> {
+    let newly_gone = |item: &MediaItem| {
+        item.playable && is_placeholder_title(&item.title, &item.uri) && crate::metadata_batch::is_gone(&item.uri)
+    };
+    if !source.iter().any(newly_gone) {
+        return None;
+    }
+    let mut marked = source.to_vec();
+    for item in marked.iter_mut().filter(|item| newly_gone(item)) {
+        item.playable = false;
+    }
+    Some(marked)
 }
 
 fn playlist_cache_identity(uri: &str) -> String {

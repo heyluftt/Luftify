@@ -776,11 +776,11 @@ pub(super) fn prepare_next_load(
 fn retain_libre_playable_queue(queue: &mut QueueLists) {
     queue
         .explicit
-        .retain(|entry| is_playable_item_uri(&entry.item.uri));
+        .retain(|entry| can_be_queued(&entry.item.uri));
     queue
         .upcoming
-        .retain(|entry| is_playable_item_uri(&entry.item.uri));
-    queue.context_uris.retain(|uri| is_playable_item_uri(uri));
+        .retain(|entry| can_be_queued(&entry.item.uri));
+    queue.context_uris.retain(|uri| can_be_queued(uri));
 }
 
 pub(super) fn prepare_previous_load(
@@ -1259,6 +1259,11 @@ pub(super) async fn dispatch_expected_track_load(
         .map(|watch| watch.position_ms)
         .unwrap_or_else(|| take_pending_seek(&mut snapshot, generation));
     snapshot.sent_position_ms = seek_to_ms;
+    // the first copy may still wait in Spirc
+    match retry.and_then(|_| SpotifyUri::from_uri(uri).ok()) {
+        Some(track) => active.player.expect_repeated_load(track),
+        None => active.player.forget_repeated_loads(),
+    }
     if let Err(error) = active.spirc.load(single_track_load_request(uri, seek_to_ms)) {
         snapshot
             .sent_player_loads
@@ -1286,7 +1291,7 @@ pub(super) async fn dispatch_expected_track_load(
 
 pub(super) fn spirc_action_rejected(error: librespot::core::error::Error) -> ProviderError {
     ProviderError::ActionRejected {
-        message: format!("Librespot hat die Aktion abgelehnt: {error}"),
+        message: format!("Spotify hat die Aktion abgelehnt: {error}"),
         retryable: true,
     }
 }
@@ -1581,7 +1586,7 @@ pub(super) fn nonempty_username(username: String) -> Option<String> {
 
 pub(super) fn not_ready() -> ProviderError {
     ProviderError::ActionRejected {
-        message: "Librespot ist noch nicht bereit. Melde dich in den Einstellungen an.".into(),
+        message: "Spotify ist noch nicht bereit. Melde dich in den Einstellungen an.".into(),
         retryable: true,
     }
 }

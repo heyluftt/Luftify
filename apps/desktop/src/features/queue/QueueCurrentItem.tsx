@@ -102,8 +102,6 @@ export function QueueCurrentItem({
           position={openActions.position}
           initialView={openActions.view}
           canQueue={false}
-          saved={false}
-          onSavedChange={undefined}
           onClose={() => setOpenActions(undefined)}
         />
       )}

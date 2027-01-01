@@ -4,7 +4,7 @@ use super::{
     service::{FriendsService, Session, authenticated},
 };
 use luft_listen_together::{
-    PresenceUpdate, RoomProof, SocialAction, SocialProfileInput, SocialSnapshot,
+    PresenceUpdate, RoomProof, SocialAction, SocialProfile, SocialProfileInput, SocialSnapshot,
 };
 use reqwest::Method;
 use std::time::Duration;
@@ -101,28 +101,6 @@ impl FriendsService {
 
     pub(super) async fn refresh(&self, session: &mut Session) -> Result<(), String> {
         self.load_snapshot(session).await?;
-        let saved_profile = match self.runtime.database.get().await {
-            Ok(database) => database
-                .settings()
-                .await
-                .ok()
-                .map(|settings| SocialProfileInput {
-                    display_name: settings.listen_together.display_name,
-                    avatar_uri: settings.listen_together.avatar_uri,
-                }),
-            Err(_) => None,
-        };
-        if let Some(mut profile) = saved_profile {
-            if profile.validate() {
-                let wanted = profile.display_name.clone();
-                self.offer_profile(session, profile).await?;
-                let me = &session.snapshot.as_ref().unwrap().me;
-                // abgelehnt: sonst käme derselbe name bei jedem abgleich wieder
-                if me.display_name != wanted {
-                    let _ = self.adopt_profile(me).await;
-                }
-            }
-        }
         let options = &session.snapshot.as_ref().unwrap().options;
         // Read locally for idleness too; only presence() decides what is sent.
         let playback = tokio::time::timeout(Duration::from_secs(2), self.runtime.provider.get_state())
@@ -162,8 +140,19 @@ impl FriendsService {
             )
             .await?,
         );
+        self.follow_server_profile(&session.snapshot.as_ref().unwrap().me).await;
         self.publish(session, true, None);
         Ok(())
+    }
+
+    /// the server decides on name and picture, a reset there has to stay
+    async fn follow_server_profile(&self, me: &SocialProfile) {
+        let Ok(database) = self.runtime.database.get().await else { return };
+        let Ok(settings) = database.settings().await else { return };
+        let saved = settings.listen_together;
+        if saved.display_name != me.display_name || saved.avatar_uri != me.avatar_uri {
+            let _ = self.adopt_profile(me).await;
+        }
     }
 
     /// Whether the song, play/pause or the position moved away from the last presence.

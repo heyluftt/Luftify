@@ -1,6 +1,6 @@
 import type { MessageKey } from "../../i18n";
 
-type AmbientLabels = Record<"pulse" | "waves" | "pulseOn" | "wavesOn" | "pulseFollow" | "wavesFollow" | "hint", MessageKey>;
+type AmbientLabels = Record<"pulse" | "waves" | "pulseOn" | "wavesOn" | "pulseFollow" | "wavesFollow", MessageKey>;
 
 const MODULAR: AmbientLabels = {
   pulse: "settings.lyricsView.modularScope",
@@ -9,7 +9,6 @@ const MODULAR: AmbientLabels = {
   wavesOn: "settings.lyricsView.modularMetersOn",
   pulseFollow: "settings.lyricsView.modularScopeFollow",
   wavesFollow: "settings.lyricsView.modularMetersFollow",
-  hint: "settings.lyricsView.modularHint",
 };
 
 const GLASS: AmbientLabels = {
@@ -19,7 +18,6 @@ const GLASS: AmbientLabels = {
   wavesOn: "settings.lyricsView.glassCausticsOn",
   pulseFollow: "settings.lyricsView.glassSpectrumFollow",
   wavesFollow: "settings.lyricsView.glassCausticsFollow",
-  hint: "settings.lyricsView.glassHint",
 };
 
 /** Pixelpop and Modular draw their own two ambients in the same two slots, with own names. */
@@ -35,7 +33,6 @@ export function ambientModeLabels(themeId: string | undefined) {
         wavesOn: "settings.lyricsView.pixelMosaicOn",
         pulseFollow: "settings.lyricsView.pixelEqualizerFollow",
         wavesFollow: "settings.lyricsView.pixelMosaicFollow",
-        hint: "settings.lyricsView.pixelHint",
       }
     : {
         pulse: "settings.lyricsView.pulse",
@@ -44,7 +41,6 @@ export function ambientModeLabels(themeId: string | undefined) {
         wavesOn: "settings.lyricsView.wavesOn",
         pulseFollow: "settings.lyricsView.pulseFollow",
         wavesFollow: "settings.lyricsView.wavesFollow",
-        hint: "settings.lyricsView.visualizerHint",
       };
   return labels;
 }

@@ -1,6 +1,8 @@
 export const queueUiDe = {
   "queue.title": "Warteschlange",
   "queue.close": "Warteschlange schließen",
+  "queue.added": "Eingereiht",
+  "queue.addFailed": "Nicht eingereiht",
   "queue.nowPlaying": "Aktueller Titel",
   "queue.upNext": "Als Nächstes",
   "queue.queued": "In der Warteschlange",
@@ -34,6 +36,8 @@ export const queueUiDe = {
 export const queueUiEn: Record<keyof typeof queueUiDe, string> = {
   "queue.title": "Queue",
   "queue.close": "Close queue",
+  "queue.added": "Added to queue",
+  "queue.addFailed": "Not added to queue",
   "queue.nowPlaying": "Now playing",
   "queue.upNext": "Up next",
   "queue.queued": "Next in queue",

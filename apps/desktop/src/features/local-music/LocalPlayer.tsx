@@ -5,6 +5,7 @@ import { PlayerBar } from "../playback/PlayerBar";
 import type { TrayPlayerAction } from "../playback/trayPlayerActions";
 import { LocalPlayerBar } from "./LocalPlayerBar";
 import { sendLocalTransport, useLocalPlayback } from "./localMusic";
+import { useLocalBridge } from "./useLocalBridge";
 import { useLocalTrack } from "./useLocalTrack";
 import "./localMusic.css";
 
@@ -22,12 +23,19 @@ export function LocalPlayer({ ref }: { ref: Ref<LocalPlayerHandle> }) {
     void sendLocalTransport(selection.id, { type: snapshot.phase === "playing" ? "pause" : "resume" }).catch(() => undefined);
   };
 
+  useLocalBridge(selection, snapshot, toggle);
+
   useImperativeHandle(ref, () => ({
     transport(action) {
       const state = useLocalPlayback.getState();
       if (!state.selection) return false;
-      if (action === "playPause") toggle();
-      else state.step(action === "previous" ? -1 : 1);
+      if (typeof action === "object") {
+        void sendLocalTransport(state.selection.id, { type: "seek", milliseconds: action.seek }).catch(() => undefined);
+      } else if (action === "previous" || action === "next") {
+        state.step(action === "previous" ? -1 : 1);
+      } else if (action === "playPause" || (action === "play") !== (snapshot?.phase === "playing")) {
+        toggle();
+      }
       return true;
     },
   }), [selection, snapshot]);

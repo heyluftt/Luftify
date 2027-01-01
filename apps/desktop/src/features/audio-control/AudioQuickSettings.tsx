@@ -94,8 +94,7 @@ export function AudioQuickSettings({
       .catch(() => undefined)
       .then(async () => {
         if (saveAll) {
-          const current = client.getQueryData<Settings>(["settings"])
-            ?? await desktopApi.settings();
+          const current = await desktopApi.settings();
           await desktopApi.saveSettings({ ...current, audioControl: next });
           await client.invalidateQueries({ queryKey: ["modules"] });
           return;
@@ -148,7 +147,7 @@ export function AudioQuickSettings({
         <span className="audio-quick-heading-icon"><AudioLines size={17} /></span>
         <span className="audio-quick-heading-copy">
           <strong>{t("audio.quick.title")}</strong>
-          <small>{quickStatus(settings, true, localReady || localPlaying, activeStages)}</small>
+          <small>{quickStatus(settings, localReady || localPlaying, activeStages)}</small>
         </span>
         <button
           type="button"
@@ -178,10 +177,7 @@ export function AudioQuickSettings({
       </div>
 
       <label className="audio-quick-master">
-        <span>
-          <strong>{t("audio.quick.module")}</strong>
-          <small>{t("audio.quick.moduleHint")}</small>
-        </span>
+        <strong>{t("audio.quick.module")}</strong>
         <span className="switch">
           <input
             type="checkbox"
@@ -347,12 +343,10 @@ function QuickStage({
 
 function quickStatus(
   settings: AudioControlSettings,
-  libreSelected: boolean,
   libreReady: boolean,
   activeStages: number,
 ): string {
   if (!settings.enabled) return t("audio.status.moduleOff");
-  if (!libreSelected) return t("audio.status.libreOnly");
   if (!libreReady) return t("audio.status.preparing");
   if (activeStages === 1) return t("audio.status.oneStage");
   if (activeStages > 1) return t("audio.status.stages", { count: activeStages });

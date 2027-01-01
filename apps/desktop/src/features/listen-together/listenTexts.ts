@@ -1,17 +1,10 @@
 import { t, type MessageKey } from "../../i18n";
 
-/**
- * The service and relay report errors as `listen.*` keys; anything else
- * (a player message) is shown as it came.
- */
+/** The service and relay report errors as `listen.*` keys. */
 export function listenErrorText(error: string | null | undefined): string | undefined {
   if (!error) return undefined;
-  if (error.startsWith("listen.")) {
-    const text = t(error as MessageKey) as string | undefined;
-    if (text) return text;
-    return t("listen.error.generic");
-  }
-  return error;
+  const text = error.startsWith("listen.") ? t(error as MessageKey) as string | undefined : undefined;
+  return text || t("listen.error.generic");
 }
 
 /** `wss://luft.example.app/ws` → `luft.example.app`. */

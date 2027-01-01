@@ -19,6 +19,8 @@ pub use key_pacing::{
 mod local_file;
 pub mod mixer;
 pub mod player;
+// Luftify: loads sent twice (repeated_load.rs).
+mod repeated_load;
 mod symphonia_util;
 // Luftify: files fetched ahead (warm.rs).
 mod warm;

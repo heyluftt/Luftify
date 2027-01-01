@@ -12,10 +12,12 @@ import { playAnalyticsTrack } from "../features/analytics/analyticsPlayback";
 import { DEFAULT_ANALYTICS_RANGE } from "../features/analytics/analyticsRanges";
 import type { AnalyticsRangeKey } from "../features/analytics/analyticsTypes";
 import { artistRows, songRows } from "../features/analytics/insights/insightRows";
+import { InsightsPeriod } from "../features/analytics/insights/InsightsPeriod";
 import { InsightsRanking } from "../features/analytics/insights/InsightsRanking";
 import { InsightsTime } from "../features/analytics/insights/InsightsTime";
-import { rangeDates } from "../features/analytics/insights/rangeDates";
+import { sinceFirstDay } from "../features/analytics/insights/rangeDates";
 import { useAnalyticsArtistDisplays } from "../features/analytics/useAnalyticsArtistDisplays";
+import { useListeningDays } from "../features/analytics/useListeningDays";
 import { useListeningOverview, usePreviousOverview } from "../features/analytics/useListeningOverview";
 import { usePlaybackActions } from "../features/playback/usePlayback";
 import { t } from "../i18n";
@@ -26,11 +28,13 @@ export function InsightsPage() {
   const navigate = useNavigate();
   const { playContext, playUri } = usePlaybackActions();
   const [rangeKey, setRangeKey] = useState<AnalyticsRangeKey>(DEFAULT_ANALYTICS_RANGE);
+  const [start, setStart] = useState<number>();
   const settings = useQuery({ queryKey: ["settings"], queryFn: desktopApi.settings });
   const analyticsEnabled = settings.data?.listeningAnalyticsEnabled ?? true;
-  const { query } = useListeningOverview(rangeKey, analyticsEnabled);
+  const { query, range } = useListeningOverview(rangeKey, analyticsEnabled, start);
+  const firstDay = useListeningDays(analyticsEnabled).data?.find((day) => day.listeningMs > 0)?.dayStartMs;
   const settled = !query.isPlaceholderData;
-  const previous = usePreviousOverview(rangeKey, analyticsEnabled && settled && Boolean(query.data));
+  const previous = usePreviousOverview(rangeKey, analyticsEnabled && settled && Boolean(query.data), start);
   const overview = query.data;
   const artistDisplays = useAnalyticsArtistDisplays((overview?.topArtists ?? []).slice(0, 10), analyticsEnabled && Boolean(overview));
   const empty = Boolean(overview) && overview!.totalListeningMs <= 0 && overview!.topTracks.length === 0;
@@ -40,9 +44,12 @@ export function InsightsPage() {
       <header className="page-heading split insights-heading">
         <div>
           <h1>{t("nav.insights")}</h1>
-          {overview && settled && <p>{rangeDates(rangeKey, overview)}</p>}
+          {analyticsEnabled && <div className="insights-period">
+            {rangeKey === "all" ? <p>{settled ? sinceFirstDay(overview) : ""}</p>
+              : <InsightsPeriod rangeKey={rangeKey} request={range.request} start={start} firstDay={firstDay} onStart={setStart} />}
+          </div>}
         </div>
-        <AnalyticsRangePicker value={rangeKey} onChange={setRangeKey} />
+        <AnalyticsRangePicker value={rangeKey} onChange={(key) => { setRangeKey(key); setStart(undefined); }} />
       </header>
 
       {!analyticsEnabled ? <AnalyticsDisabledState />

@@ -8,14 +8,12 @@ const LOUDNESS: LoudnessNormalization[] = ["off", "quiet", "normal", "loud"];
 
 /** Libre's bitrate and loudness normalization; both reopen the player. */
 export function LibrespotPlaybackQuality({
-  enabled,
   switching,
   quality,
   loudness,
   onQuality,
   onLoudness,
 }: {
-  enabled: boolean;
   switching: boolean;
   quality: StreamingQuality;
   loudness: LoudnessNormalization;
@@ -27,8 +25,7 @@ export function LibrespotPlaybackQuality({
       <SelectRow
         icon={Gauge}
         label={t("audio.quality.label")}
-        description={t("audio.quality.hint")}
-        disabled={!enabled || switching}
+        disabled={switching}
         value={quality}
         onChange={onQuality}
       >
@@ -39,8 +36,7 @@ export function LibrespotPlaybackQuality({
       <SelectRow
         icon={AudioLines}
         label={t("audio.loudness.label")}
-        description={t("audio.loudness.hint")}
-        disabled={!enabled || switching}
+        disabled={switching}
         value={loudness}
         onChange={onLoudness}
       >

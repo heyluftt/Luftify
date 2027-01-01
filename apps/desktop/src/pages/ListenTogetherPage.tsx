@@ -2,6 +2,7 @@ import { Headphones, Radio, Users } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { FriendsRoomInvite } from "../features/friends/FriendsRoomInvite";
+import { LobbyName } from "../features/listen-together/LobbyName";
 import { useListenTogether } from "../features/listen-together/useListenTogether";
 import { ListenRoomCard } from "../features/listen-together/ListenRoomCard";
 import { listenErrorText } from "../features/listen-together/listenTexts";
@@ -19,8 +20,8 @@ export function ListenTogetherPage() {
   const album = playback?.currentItem?.albumUri && playback.currentItem.albumUri === playback.contextUri ? playback.currentItem.albumName : undefined;
   const status = query.data;
   const inRoom = Boolean(status?.roomId);
-  const connecting = status?.connection === "connecting" || status?.connection === "reconnecting";
-  const busy = createRoom.isPending || joinRoom.isPending || leave.isPending || connecting;
+  const connecting = createRoom.isPending || joinRoom.isPending || status?.connection === "connecting" || status?.connection === "reconnecting";
+  const busy = leave.isPending || connecting;
   const disabled = busy || !query.data || query.isError;
   const actionError = [createRoom, joinRoom, leave].find((action) => action.isError)?.error;
   const error = listenErrorText(status?.error)
@@ -75,6 +76,7 @@ export function ListenTogetherPage() {
           </div>
         </form>
       </div>
+      <LobbyName />
       <FriendsRoomInvite />
     </> : <div className="listen-room-layout">
       <SharedQueuePanel key={status!.roomId} status={status!} />

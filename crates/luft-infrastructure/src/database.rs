@@ -67,6 +67,10 @@ impl DatabaseHandle {
             .await
     }
 
+    pub(crate) fn path(&self) -> &Path {
+        &self.path
+    }
+
     pub async fn initialize(&self) -> Result<(), DatabaseError> {
         self.get().await.map(|_| ())
     }
@@ -173,10 +177,15 @@ pub struct LyricsVisualSettings {
     pub visualizer_sensitivity_percent: u8,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[serde(default)]
 pub struct MiniPlayerSettings {
+    /// bar, card or cover
+    pub form: String,
+    pub lyrics: bool,
+    /// never, fullscreen or minimized
+    pub auto_show: String,
     pub scale: f64,
     pub opacity_percent: u8,
     pub always_on_top: bool,
@@ -188,6 +197,9 @@ pub struct MiniPlayerSettings {
 impl Default for MiniPlayerSettings {
     fn default() -> Self {
         Self {
+            form: "card".into(),
+            lyrics: false,
+            auto_show: "never".into(),
             scale: 1.0,
             opacity_percent: 94,
             always_on_top: true,
@@ -339,11 +351,34 @@ fn is_local_sync_url(url: &str) -> bool {
 /// migrated (a local dev build, or a later version) must stay usable by an
 /// older build: unknown applied migrations are skipped instead of failing
 /// the start, which would leave settings and library unloaded.
-async fn migrate(pool: &SqlitePool) -> Result<(), DatabaseError> {
-    let mut migrator = sqlx::migrate!("./migrations");
+pub(crate) async fn migrate(pool: &SqlitePool) -> Result<(), DatabaseError> {
+    let mut migrator = migrator();
     migrator.set_ignore_missing(true);
     migrator.run(pool).await?;
     Ok(())
+}
+
+pub(crate) fn migrator() -> sqlx::migrate::Migrator {
+    sqlx::migrate!("./migrations")
+}
+
+pub(crate) async fn connect(path: &Path) -> Result<SqlitePool, DatabaseError> {
+    let options = SqliteConnectOptions::new()
+        .filename(path)
+        .create_if_missing(true)
+        .foreign_keys(true)
+        .pragma("cache_size", "-16000");
+    // all connections share one page budget, idle ones give theirs back
+    let pool = SqlitePoolOptions::new()
+        .after_release(|connection, _| {
+            Box::pin(async move {
+                connection.execute("PRAGMA shrink_memory").await?;
+                Ok(true)
+            })
+        })
+        .connect_with(options)
+        .await?;
+    Ok(pool)
 }
 
 impl Database {
@@ -355,21 +390,8 @@ impl Database {
         if let Some(parent) = path.parent() {
             tokio::fs::create_dir_all(parent).await?;
         }
-        let options = SqliteConnectOptions::new()
-            .filename(path)
-            .create_if_missing(true)
-            .foreign_keys(true)
-            .pragma("cache_size", "-16000");
-        // all connections share one page budget, idle ones give theirs back
-        let pool = SqlitePoolOptions::new()
-            .after_release(|connection, _| {
-                Box::pin(async move {
-                    connection.execute("PRAGMA shrink_memory").await?;
-                    Ok(true)
-                })
-            })
-            .connect_with(options)
-            .await?;
+        let pool = connect(path).await?;
+        crate::backup::before_migration(&pool, path).await;
         migrate(&pool).await?;
         Ok(Self { pool })
     }
@@ -446,13 +468,6 @@ impl Database {
                 last_played_at,
             })
             .collect())
-    }
-
-    pub async fn clear_playlist_usage(&self) -> Result<(), DatabaseError> {
-        sqlx::query("DELETE FROM playlist_usage")
-            .execute(&self.pool)
-            .await?;
-        Ok(())
     }
 
     pub async fn cached<T: DeserializeOwned>(&self, key: &str) -> Result<Option<T>, DatabaseError> {
@@ -719,8 +734,6 @@ mod tests {
         assert_eq!(usage.len(), 1);
         assert_eq!(usage[0].playlist_uri, "spotify:playlist:luft");
         assert_eq!(usage[0].play_count, 2);
-        database.clear_playlist_usage().await.expect("clear");
-        assert!(database.playlist_usage(10).await.expect("empty").is_empty());
     }
 
     #[tokio::test]

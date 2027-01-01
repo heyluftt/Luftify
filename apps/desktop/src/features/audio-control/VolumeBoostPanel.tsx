@@ -27,12 +27,7 @@ export function VolumeBoostPanel({ moduleEnabled, onChange, settings }: VolumeBo
   const boostPercent = volumeBoostPercentFromDb(settings.volumeBoostDb);
   const active = moduleEnabled && settings.volumeBoostEnabled && boostPercent > MIN_VOLUME_BOOST_PERCENT;
   const peakProtectionActive = moduleEnabled && settings.limiterEnabled;
-  const engineStatus = t(localReady ? active ? "audio.engine.boostLive" : "audio.engine.ready" : "audio.engine.waiting");
-  const character = boostPercent <= 150
-    ? t("audio.boost.gentle")
-    : boostPercent < 250
-      ? t("audio.boost.louder")
-      : t("audio.boost.high");
+  const engineStatus = t(localReady ? active ? "audio.engine.live" : "audio.engine.ready" : "audio.engine.waiting");
 
   const setBoost = (percent: number) => onChange({
     ...settings,
@@ -50,11 +45,7 @@ export function VolumeBoostPanel({ moduleEnabled, onChange, settings }: VolumeBo
       <header className="audio-panel-header">
         <div className="audio-panel-title">
           <span className="audio-panel-icon"><Gauge size={20} /></span>
-          <div>
-            <span className="eyebrow">{t("audio.boost.eyebrow")}</span>
-            <h2>{t("audio.boost.title")}</h2>
-            <p>{t("audio.boost.description")}</p>
-          </div>
+          <h2>{t("audio.boost.title")}</h2>
         </div>
         <div className="audio-panel-actions">
           <span className={`audio-engine-pill${localReady && active ? " is-live" : ""}`}>
@@ -123,12 +114,9 @@ export function VolumeBoostPanel({ moduleEnabled, onChange, settings }: VolumeBo
       <label className="boost-safety">
         <span><ShieldCheck size={15} /></span>
         <span>
-          <strong>{t(peakProtectionActive ? "audio.peak.on" : "audio.peak.off")}</strong>
-          <small>{peakProtectionActive ? character : t("audio.boost.noLimiter")}</small>
+          <strong>{t("audio.peak.title")}</strong>
+          {!peakProtectionActive && <small>{t("audio.boost.overload")}</small>}
         </span>
-        <small>{peakProtectionActive
-          ? `${t("audio.peak.protects")}.`
-          : t("audio.boost.overload")}</small>
         <span className="switch">
           <input
             type="checkbox"

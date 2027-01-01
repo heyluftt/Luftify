@@ -29,11 +29,11 @@ describe("mini player lock", () => {
   it("reports its place, shows the unlock progress and forgets the place when gone", async () => {
     const { unmount } = render(<MiniPlayerLock />);
     expect(setZone).toHaveBeenCalledWith(expect.objectContaining({ scale: expect.any(Number) }));
-    expect(screen.getByText("2 s aufs Schloss zeigen zum Entsperren")).toBeInTheDocument();
+    expect(screen.getByText("Entsperren: 2 s aufs Schloss zeigen")).toBeInTheDocument();
 
     await waitFor(() => expect(handlers.has("miniplayer://unlock-progress")).toBe(true));
     act(() => handlers.get("miniplayer://unlock-progress")?.({ payload: 0.5 }));
-    expect(screen.getByText("Gleich wieder bedienbar …")).toBeInTheDocument();
+    expect(screen.getByText("Gleich entsperrt …")).toBeInTheDocument();
 
     unmount();
     expect(setZone).toHaveBeenLastCalledWith(null);

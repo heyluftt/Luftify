@@ -5,6 +5,7 @@ import { t } from "../../i18n";
 import { LISTENING_OVERVIEW_QUERY_KEY } from "../analytics/useListeningOverview";
 import { desktopApi } from "../../services/desktopApi";
 import { RECENTLY_PLAYED_QUERY_KEY } from "../recent/recentApi";
+import { BACKUP_QUERY_KEY } from "./backup";
 import { SpotifyHistoryImport } from "./SpotifyHistoryImport";
 import { SPOTIFY_HISTORY_QUERY_KEY } from "./spotifyHistory";
 
@@ -22,7 +23,9 @@ export function ListeningAnalyticsSettings({
     onSuccess: async () => {
       setConfirmClear(false);
       client.setQueryData(RECENTLY_PLAYED_QUERY_KEY, []);
-      void client.invalidateQueries({ queryKey: SPOTIFY_HISTORY_QUERY_KEY });
+      for (const queryKey of [SPOTIFY_HISTORY_QUERY_KEY, ["recap"], ["playlist-usage"], BACKUP_QUERY_KEY]) {
+        void client.invalidateQueries({ queryKey });
+      }
       await client.invalidateQueries({
         queryKey: [LISTENING_OVERVIEW_QUERY_KEY],
       });
@@ -36,7 +39,6 @@ export function ListeningAnalyticsSettings({
           <span className="setting-icon"><BarChart3 aria-hidden="true" /></span>
           <span>
             <strong>{t("settings.analytics.enable")}</strong>
-            <small>{t("settings.analytics.enableHint")}</small>
           </span>
           <span className="switch">
             <input
@@ -73,6 +75,7 @@ export function ListeningAnalyticsSettings({
           <div className="settings-analytics-confirmation" role="alert">
             <span>
               <strong>{t("settings.analytics.confirm")}</strong>
+              <small>{t("settings.analytics.confirmHint")}</small>
             </span>
             <div>
               <button

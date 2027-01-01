@@ -23,23 +23,6 @@ pub async fn get_playlist_usage(
 }
 
 #[tauri::command]
-pub async fn reset_playlist_usage(state: State<'_, AppState>) -> Result<(), CommandError> {
-    state
-        .database
-        .get()
-        .await
-        .map_err(|error| CommandError::internal(error.to_string()))?
-        .clear_playlist_usage()
-        .await
-        .map_err(|error| CommandError::internal(error.to_string()))?;
-    state
-        .listening_analytics
-        .clear()
-        .await
-        .map_err(CommandError::internal)
-}
-
-#[tauri::command]
 pub async fn get_taste_profile(state: State<'_, AppState>) -> Result<TasteProfile, CommandError> {
     if !state.listening_analytics.is_enabled() {
         return Ok(TasteProfile::default());

@@ -1,6 +1,6 @@
 //! When the update server does not answer: the newest release on GitHub.
 //! Nothing is downloaded here; the window offers the release page instead.
-use std::{io, process::Command, time::Duration};
+use std::{io, time::Duration};
 
 /// `owner/repository` whose releases carry the installers.
 const REPOSITORY: &str = "heyluftt/Luftify";
@@ -41,8 +41,7 @@ pub async fn newer_release(current: &str) -> Result<Option<Release>, String> {
 
 /// Opens the page of the newest release in the default browser.
 pub fn open() -> io::Result<()> {
-    let url = format!("https://github.com/{REPOSITORY}/releases/latest");
-    Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url]).spawn().map(|_| ())
+    crate::browser::open(&format!("https://github.com/{REPOSITORY}/releases/latest"))
 }
 
 /// The release text holds the English points, a `---` line and the German

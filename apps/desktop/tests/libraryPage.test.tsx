@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PlaylistsSection } from "../src/features/library/PlaylistsSection";
 import { SavedTracksSection } from "../src/features/library/SavedTracksSection";
+import { likedPlaybackSelection, useSavedTracksView } from "../src/features/library/savedTracksView";
 
 vi.mock("../src/components/AlbumArt", () => ({
   AlbumArt: ({ title }: { title: string }) => <span>{title}</span>,
@@ -93,10 +94,11 @@ describe("library page sections", () => {
   });
 
   it("hides the saved-track count while the list is still loading", () => {
-    render(
+    const Saved = () => (
       <SavedTracksSection
         data={undefined}
         tracks={[]}
+        view={useSavedTracksView([])}
         phase="loading-library"
         hasNextPage={false}
         pending={false}
@@ -104,9 +106,28 @@ describe("library page sections", () => {
         onPlay={() => undefined}
         onQueue={() => undefined}
         onSavedChange={() => undefined}
-      />,
+      />
     );
+    render(<Saved />);
     expect(screen.queryByText(/^\d+ Titel$/)).not.toBeInTheDocument();
     expect(screen.getByText("Bibliothek wird geladen …")).toBeVisible();
+  });
+
+  it("plays liked songs the way they are shown", () => {
+    const song = (id: string, title: string, artist: string) => ({
+      uri: `spotify:track:${id}`, source: "spotify" as const, itemType: "track" as const,
+      title, creators: [{ name: artist }], explicit: false, playable: true,
+    });
+    const liked = [song("1", "Zoo", "Anna"), song("2", "Abend", "Ben"), song("3", "Mond", "Anna")];
+    const { result } = renderHook(() => useSavedTracksView(liked));
+    const played = () => {
+      const { uri, tracks } = likedPlaybackSelection(result.current);
+      return [uri, ...tracks.map((track) => track.title)];
+    };
+
+    act(() => result.current.setSort({ field: "title", direction: "asc" }));
+    expect(played()).toEqual(["spotify:collection:tracks", "Abend", "Mond", "Zoo"]);
+    act(() => result.current.setQuery("anna"));
+    expect(played()).toEqual(["spotify:search:spotify%3Acollection%3Atracks", "Mond", "Zoo"]);
   });
 });

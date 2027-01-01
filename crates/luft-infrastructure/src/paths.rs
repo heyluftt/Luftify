@@ -33,7 +33,9 @@ impl AppPaths {
         }
         let base = Self::discover_base()?.data;
         let id = match std::fs::read_to_string(base.join("active-account")) {
-            Ok(id) => id,
+            Ok(id) if Self::account_data_dir(&base, id.trim()).is_ok() => id,
+            // broken by a crash
+            Ok(id) => std::fs::read_to_string(base.join("active-account.bak")).unwrap_or(id),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => "default".into(),
             Err(error) => return Err(error.into()),
         };

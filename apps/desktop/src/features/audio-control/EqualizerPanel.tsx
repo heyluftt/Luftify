@@ -19,7 +19,7 @@ export function EqualizerPanel({ settings, moduleEnabled, onChange }: EqualizerP
   const { localReady } = usePlaybackEngine();
   const active = moduleEnabled && settings.enabled;
   const highestBoost = Math.max(0, ...settings.bandsDb);
-  const engineStatus = t(localReady ? active ? "audio.engine.dspLive" : "audio.engine.ready" : "audio.engine.waiting");
+  const engineStatus = t(localReady ? active ? "audio.engine.live" : "audio.engine.ready" : "audio.engine.waiting");
 
   const updateBand = (index: number, gain: number) => {
     onChange({
@@ -40,11 +40,7 @@ export function EqualizerPanel({ settings, moduleEnabled, onChange }: EqualizerP
       <header className="audio-panel-header">
         <div className="audio-panel-title">
           <span className="audio-panel-icon"><SlidersHorizontal size={20} /></span>
-          <div>
-            <span className="eyebrow">Libre DSP</span>
-            <h2>{t("audio.eq.title")}</h2>
-            <p>{t("audio.eq.description")}</p>
-          </div>
+          <h2>{t("audio.eq.title")}</h2>
         </div>
         <div className="audio-panel-actions">
           <span className={`audio-engine-pill${localReady && active ? " is-live" : ""}`}>
@@ -129,7 +125,7 @@ export function EqualizerPanel({ settings, moduleEnabled, onChange }: EqualizerP
           label={t("audio.eq.headroom")}
           detail={settings.autoHeadroom && highestBoost > 0
             ? t("audio.eq.headroomReserve", { gain: highestBoost.toFixed(1) })
-            : t("audio.eq.headroomHint")}
+            : undefined}
           checked={settings.autoHeadroom}
           disabled={!moduleEnabled}
           onChange={(autoHeadroom) => onChange({ ...settings, autoHeadroom })}
@@ -137,9 +133,7 @@ export function EqualizerPanel({ settings, moduleEnabled, onChange }: EqualizerP
         <AudioGuardToggle
           icon={<ShieldCheck size={16} />}
           label={t("audio.peak.title")}
-          detail={settings.limiterEnabled
-            ? t("audio.peak.protects")
-            : t("audio.peak.unprotected")}
+          detail={settings.limiterEnabled ? undefined : t("audio.peak.unprotected")}
           checked={settings.limiterEnabled}
           disabled={!moduleEnabled}
           onChange={(limiterEnabled) => onChange({ ...settings, limiterEnabled })}
@@ -160,7 +154,7 @@ export function EqualizerPanel({ settings, moduleEnabled, onChange }: EqualizerP
 function AudioGuardToggle({ icon, label, detail, checked, disabled, onChange }: {
   icon: React.ReactNode;
   label: string;
-  detail: string;
+  detail: string | undefined;
   checked: boolean;
   disabled: boolean;
   onChange: (checked: boolean) => void;
@@ -168,7 +162,7 @@ function AudioGuardToggle({ icon, label, detail, checked, disabled, onChange }: 
   return (
     <label className="eq-guard-toggle">
       <span className="eq-guard-icon">{icon}</span>
-      <span><strong>{label}</strong><small>{detail}</small></span>
+      <span><strong>{label}</strong>{detail && <small>{detail}</small>}</span>
       <span className="switch">
         <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.currentTarget.checked)} />
         <span />

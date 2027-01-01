@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   isPlaylistTrackPlaceholder,
   mergePlaylistDates,
+  playlistPlaceholderCount,
   preferPlaylistSnapshot,
   readyPlaylistTracks,
 } from "../src/features/entities/playlistSnapshot";
+import { deadTrackNote, trackTitle } from "../src/features/entities/deadTrack";
 
 const track = (uri: string, addedAt?: string): MediaItem => ({
   uri: `spotify:track:${uri}`,
@@ -66,6 +68,18 @@ describe("playlist snapshot preference", () => {
       "Nightcall",
       "Pacific",
     ]);
+  });
+
+  it("shows local files and gone songs instead of waiting for them", () => {
+    const loading = { ...track("b"), title: "Titel wird geladen…" };
+    const gone = { ...loading, playable: false };
+    const local = { ...track("x"), uri: "spotify:local:A::C:60", title: "C", creators: [{ name: "A" }], playable: false };
+    expect(playlistPlaceholderCount(snapshot([loading, gone, local]))).toBe(1);
+    expect(readyPlaylistTracks([loading, gone, local])).toEqual([gone, local]);
+    expect(trackTitle(gone)).toBe("Nicht mehr verfügbar");
+    expect(deadTrackNote(gone)).toBe("");
+    expect(deadTrackNote(local)).toBe("A · Lokale Datei");
+    expect(mergePlaylistDates([gone], [{ ...track("b"), title: "Nightcall" }])[0]?.title).toBe("Nightcall");
   });
 
   it("drops repeated playlist entry ids from the visible snapshot", () => {

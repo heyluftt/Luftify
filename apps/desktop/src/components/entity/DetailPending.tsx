@@ -1,6 +1,7 @@
 import { t } from "../../i18n";
 import type { EntitySummary } from "@luft/protocol-types";
 import { LoaderCircle } from "lucide-react";
+import { SignInNeeded, useNeedsSignIn } from "../../features/spotify/SignInNeeded";
 import { DetailHero } from "./DetailHero";
 
 interface DetailPendingProps {
@@ -21,6 +22,7 @@ export function DetailPending({
   errorDetail,
 }: DetailPendingProps) {
   const name = summary?.name ?? kind;
+  const signInNeeded = useNeedsSignIn();
 
   return (
     <>
@@ -39,6 +41,8 @@ export function DetailPending({
             <p>{t("libraryUi.reconnectHint")}</p>
           </div>
         </div>
+      ) : !connected && signInNeeded ? (
+        <SignInNeeded />
       ) : (
         <div
           className={

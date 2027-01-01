@@ -18,6 +18,7 @@ import { nextPageOffset } from "../pagination";
 import { usePlaybackActions } from "../playback/usePlayback";
 import { usePlaybackEngine } from "../playback/usePlaybackEngine";
 import { useCoverTint } from "../theme/useCoverTint";
+import { AlbumActions } from "./AlbumActions";
 import { useAlbumExtras, withPlayCounts } from "./catalogExtras";
 import { combineAlbumPages } from "./entityPagination";
 import { playLibraryContext } from "./entityPlayback";
@@ -79,6 +80,7 @@ export function AlbumView({ uri, summary }: EntityViewProps) {
                 <Play fill="currentColor" size={18} aria-hidden="true" />{t("home.play")}
               </button>
               {librespotReady && <ShuffleButton uri={uri} name={name} tracks={tracks} />}
+              <AlbumActions uri={uri} name={name} tracks={tracks} complete={!query.hasNextPage} />
               <AddToRoomButton uri={uri} name={name} tracks={tracks} complete={!query.hasNextPage} />
             </div>
           )}

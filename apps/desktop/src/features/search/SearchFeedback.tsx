@@ -5,6 +5,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { t } from "../../i18n";
+import { SignInNeeded, useNeedsSignIn } from "../spotify/SignInNeeded";
 
 type SearchFeedbackProps = {
   connecting: boolean;
@@ -25,6 +26,8 @@ export function SearchFeedback({
   error,
   onRetry,
 }: SearchFeedbackProps) {
+  const signInNeeded = useNeedsSignIn();
+  if (connecting && signInNeeded) return <SignInNeeded />;
   if (connecting) {
     return (
       <div className="search-inline-status" role="status">

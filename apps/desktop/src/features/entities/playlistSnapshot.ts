@@ -1,4 +1,5 @@
 import type { MediaItem, PlaylistDetails } from "@luft/protocol-types";
+import { hasPlaceholderTitle, isDeadTrack } from "./deadTrack";
 
 export function canonicalPlaylistUri(uri: string): string {
   const normalized = uri.trim();
@@ -94,17 +95,17 @@ export function mergePlaylistDates(
       if (index >= 0) occurrences.splice(index, 1);
     }
     if (!track.addedBy && cachedTrack?.addedBy) track = { ...track, addedBy: cachedTrack.addedBy };
-    if (!cachedTrack || isPlaylistTrackPlaceholder(cachedTrack)) {
+    if (!cachedTrack || hasPlaceholderTitle(cachedTrack)) {
       return track.addedAt?.trim()
         ? track
         : cachedTrack?.addedAt?.trim()
           ? { ...track, addedAt: cachedTrack.addedAt }
           : track;
     }
-    const metadata = isPlaylistTrackPlaceholder(track) || !track.coverUri
+    const metadata = hasPlaceholderTitle(track) || !track.coverUri
       ? {
           ...track,
-          ...(isPlaylistTrackPlaceholder(track)
+          ...(hasPlaceholderTitle(track)
             ? {
                 title: cachedTrack.title,
                 creators: cachedTrack.creators,
@@ -137,25 +138,9 @@ export function readyPlaylistTracks(tracks: MediaItem[]): MediaItem[] {
   return tracks.filter((track) => !isPlaylistTrackPlaceholder(track));
 }
 
+// still loading, dead ones dont count
 export function isPlaylistTrackPlaceholder(track: MediaItem): boolean {
-  const title = track.title.trim();
-  const uriTail = track.uri.split(":").at(-1) ?? "";
-  return title.length === 0
-    || title.startsWith("Titel wird geladen")
-    || title === "Unbekannter Titel"
-    || title === track.uri
-    || title === uriTail
-    || looksLikeSpotifyId(title);
-}
-
-// Base62 IDs mix digits and both cases; a 22-letter single-word title
-// ("Weltuntergangsstimmung") must still count as a real track.
-function looksLikeSpotifyId(value: string): boolean {
-  return value.length === 22
-    && /^[a-zA-Z0-9]+$/.test(value)
-    && /\d/.test(value)
-    && /[a-z]/.test(value)
-    && /[A-Z]/.test(value);
+  return hasPlaceholderTitle(track) && !isDeadTrack(track);
 }
 
 export function playlistPlaceholderCount(details: PlaylistDetails): number {

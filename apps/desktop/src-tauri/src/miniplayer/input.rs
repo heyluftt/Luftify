@@ -54,3 +54,24 @@ fn apply_on_window_thread(window: &WebviewWindow, click_through: bool) -> Result
     }
     Ok(())
 }
+
+/// gives up after 30 s
+pub async fn mouse_released() {
+    #[cfg(windows)]
+    for _ in 0..600 {
+        if !drag_button_down() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+}
+
+#[cfg(windows)]
+fn drag_button_down() -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
+    use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_SWAPBUTTON};
+    unsafe {
+        let button = if GetSystemMetrics(SM_SWAPBUTTON) != 0 { VK_RBUTTON } else { VK_LBUTTON };
+        GetAsyncKeyState(i32::from(button.0)) < 0
+    }
+}

@@ -1,3 +1,6 @@
+import { t } from "../../i18n";
+import { desktopApi } from "../../services/desktopApi";
+
 export function spotifyOpenUrl(uri: string | undefined): string | undefined {
   const match = /^(spotify):(track|album|artist|playlist):([A-Za-z0-9]+)$/.exec(
     uri?.trim() ?? "",
@@ -28,12 +31,13 @@ export async function copyText(value: string): Promise<void> {
     return;
   }
 
-  throw new Error("Zwischenablage nicht verfügbar.");
+  throw new Error(t("link.clipboardFailed"));
 }
 
-export function openExternalUrl(url: string): void {
-  const opened = window.open(url, "_blank", "noopener,noreferrer");
-  if (!opened) {
-    throw new Error("Der Browser konnte nicht geöffnet werden.");
+export async function openExternalUrl(url: string): Promise<void> {
+  try {
+    await desktopApi.openExternalUrl(url);
+  } catch {
+    throw new Error(t("link.browserFailed"));
   }
 }

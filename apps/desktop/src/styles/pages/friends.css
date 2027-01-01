@@ -23,6 +23,12 @@
 .friends-page input::placeholder { color: var(--text-2); }
 .friends-page input:focus-visible { background: var(--fill-3); }
 .friends-activation button { margin-top: var(--sp-3); }
+.friends-away { display: flex; align-items: center; gap: var(--sp-4); width: 100%; max-width: 620px; padding: var(--sp-5); border-radius: var(--r-xl); background: var(--fill-1); text-align: left; animation: friends-away-in var(--duration-normal) var(--ease-out) 250ms both; }
+.friends-away-icon { display: grid; flex-shrink: 0; place-items: center; width: 44px; height: 44px; border-radius: var(--r-md); background: var(--fill-2); color: var(--text-2); }
+.friends-away-copy { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.friends-away-copy strong { color: var(--text); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.friends-away-copy span { color: var(--text-2); font-size: var(--fs-sm); line-height: 1.5; }
+@keyframes friends-away-in { from { opacity: 0; } }
 .friends-page summary { cursor: pointer; color: var(--text-2); font-size: var(--fs-sm); }
 .friends-inline-controls { display: flex; align-items: stretch; gap: var(--sp-2); }
 .friends-inline-controls input, .friends-inline-controls select { flex: 1; }
@@ -51,4 +57,5 @@
 @media (max-width: 620px) {
   .friends-activation { grid-template-columns: 1fr; }
   .friends-activation > form { grid-column: 1; }
+  .friends-away { flex-wrap: wrap; }
   }

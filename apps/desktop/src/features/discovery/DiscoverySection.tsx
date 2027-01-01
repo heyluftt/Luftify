@@ -23,7 +23,6 @@ const DISCOVERY_CONTEXT_PREFIX = "spotify:search:luftify-discovery-";
 export const DiscoverySection = memo(function DiscoverySection({ analyticsEnabled }: { analyticsEnabled: boolean }) {
   const { localReady } = usePlaybackEngine();
   const currentUri = usePlayerStore((store) => store.playback?.currentItem?.uri);
-  const isSaved = usePlayerStore((store) => store.playback?.isSaved);
   const playingContext = usePlayerStore((store) => store.playback?.contextUri);
   const isPlaying = usePlayerStore((store) => !!store.playback?.isPlaying);
   const { playContext, playUri } = playbackCommands;
@@ -118,7 +117,6 @@ export const DiscoverySection = memo(function DiscoverySection({ analyticsEnable
       <ol className="discovery-tracks">{opened.picks.map((pick) =>
         <DiscoveryTrack key={pick.track.uri} {...pick} disabled={!localReady}
           current={currentUri === pick.track.uri}
-          saved={currentUri === pick.track.uri && !!isSaved}
           onPlay={() => playContext(mixContextUri(opened), pick.track.uri, tracks)} />)}</ol>
     </>}
   </section>;

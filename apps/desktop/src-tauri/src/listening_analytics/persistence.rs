@@ -34,13 +34,15 @@ pub(super) async fn clear_database(
     app: &AppHandle,
     database: &DatabaseHandle,
 ) -> Result<(), String> {
-    let database = database.get().await.map_err(|error| error.to_string())?;
     database
+        .get()
+        .await
+        .map_err(|error| error.to_string())?
         .clear_listening_analytics()
         .await
         .map_err(|error| error.to_string())?;
     let _ = app.emit("analytics://changed", ());
-    Ok(())
+    database.delete_backups().await.map_err(|error| error.to_string())
 }
 
 pub(super) fn checkpoint_is_unchanged(

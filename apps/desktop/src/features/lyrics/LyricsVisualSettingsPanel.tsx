@@ -70,7 +70,6 @@ export function LyricsVisualSettingsPanel({
     <div className="settings-group lyrics-visual-settings">
       <div className="settings-group-heading">
         <strong>{t("settings.lyricsView.title")}</strong>
-        <small>{t("settings.lyricsView.description")}</small>
       </div>
 
       <div
@@ -122,7 +121,6 @@ export function LyricsVisualSettingsPanel({
           </span>
           <span>
             <strong>{t("settings.lyricsView.visualizer")}</strong>
-            <small>{t(labels.hint)}</small>
           </span>
           <span className="switch">
             <input

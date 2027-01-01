@@ -168,7 +168,8 @@ async fn load_public_shazam_page(
     let sender = Arc::new(Mutex::new(Some(sender)));
     let navigation_sender = Arc::clone(&sender);
 
-    let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(page.url));
+    let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(page.url))
+        .additional_browser_args(crate::webview_args::BROWSER_ARGS);
     if let Some(directory) = super::accounts::webview_directory(app) {
         builder = builder.data_directory(directory);
     }

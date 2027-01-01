@@ -1,4 +1,5 @@
 import type { MediaItem, PlaylistDetails } from "@luft/protocol-types";
+import { withoutDeadTracks } from "./deadTrack";
 import { playlistPlaybackTracks, type PlaylistSort } from "../library/playlistSorting";
 
 export function playlistPlaybackSelection(
@@ -12,7 +13,7 @@ export function playlistPlaybackSelection(
     // Search contexts keep an explicit local list and never expand from the remote playlist.
     return {
       contextUri: `spotify:search:${encodeURIComponent(playlistUri)}`,
-      tracks: visibleTracks,
+      tracks: withoutDeadTracks(visibleTracks),
     };
   }
   return { contextUri: playlistUri, tracks: playlistPlaybackTracks(details, sort) };

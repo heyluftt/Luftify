@@ -30,8 +30,9 @@ use tracing::{info, warn};
 
 use crate::output_fade::{FADE_OUT, Fade, Faded};
 
-/// About half a second of queued audio, as in Librespot's Rodio sink.
-const MAX_QUEUED_BUFFERS: usize = 26;
+// in time, short vorbis packets are only 3 ms
+const QUEUE_TARGET: Duration = Duration::from_millis(600);
+const MAX_QUEUED_BUFFERS: usize = 256;
 /// WASAPI shared-mode period plus mixing; not observable through cpal.
 const DEVICE_BUFFER: Duration = Duration::from_millis(15);
 /// A fade-out is waited for at most this much longer than it lasts.
@@ -166,7 +167,7 @@ impl DeviceSink {
             track_librespot_progress,
             resampler,
             converted: Vec::new(),
-            queued: VecDeque::with_capacity(MAX_QUEUED_BUFFERS + 4),
+            queued: VecDeque::new(),
             latency,
             fade: Fade::new(),
             cut_at: None,
@@ -245,9 +246,9 @@ impl DeviceSink {
         self.forget_queue();
     }
 
-    fn wait_for_room(&self) {
+    fn wait_for_room(&mut self) {
         let mut stuck = Stuck::default();
-        while self.sink.len() > MAX_QUEUED_BUFFERS && !self.is_lost() {
+        while queue_is_full(self.sink.len(), self.pending()) && !self.is_lost() {
             thread::sleep(POLL);
             if stuck.at((self.sink.len(), self.sink.get_pos())) {
                 warn!(adapter = "librespot", "audio device stopped taking audio");
@@ -413,6 +414,10 @@ impl Sink for DeviceSink {
     }
 }
 
+fn queue_is_full(buffers: usize, waiting: Duration) -> bool {
+    buffers > MAX_QUEUED_BUFFERS || (buffers > 1 && waiting > QUEUE_TARGET)
+}
+
 /// How long the speaker was silent when audio last written `since` ago had
 /// `queued` of play time left; `None` while it still played.
 fn silence_after(since: Duration, queued: Duration) -> Option<Duration> {
@@ -448,6 +453,18 @@ mod tests {
         let mut stuck = Stuck::default();
         assert!((0..1_000).all(|poll| !stuck.at((27, Duration::from_millis(poll / 50)))));
         assert_eq!((0..1_000).position(|_| stuck.at((27, Duration::from_secs(9)))), Some(STUCK_POLLS as usize));
+    }
+
+    #[test]
+    fn short_packets_fill_the_queue_as_long_as_normal_ones() {
+        let waiting = |buffers: u32, samples: u32| Duration::from_secs(1) * (buffers * samples) / SAMPLE_RATE;
+        assert!(!queue_is_full(26, waiting(26, 128)));
+        assert!(!queue_is_full(200, waiting(200, 128)));
+        assert!(queue_is_full(210, waiting(210, 128)));
+        assert!(!queue_is_full(25, waiting(25, 1024)));
+        assert!(queue_is_full(27, waiting(27, 1024)));
+        assert!(queue_is_full(MAX_QUEUED_BUFFERS + 1, Duration::ZERO));
+        assert!(!queue_is_full(1, Duration::from_secs(2)));
     }
 
     #[test]

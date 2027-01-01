@@ -16,7 +16,7 @@ use crate::{
             ChallengeAnswer, ChallengeType, ClientTokenRequest, ClientTokenRequestType,
             ClientTokenResponse, ClientTokenResponseType,
         },
-        connect::PutStateRequest,
+        connect::{PutStateReason, PutStateRequest},
         context::Context,
         extended_metadata::BatchedEntityRequest,
         extended_metadata::{BatchedExtensionResponse, EntityRequest, ExtensionQuery},
@@ -50,6 +50,9 @@ component! {
 }
 
 pub type SpClientResult = Result<Bytes, Error>;
+
+// Luftify: see put_connect_state_request
+const CONNECT_STATE_TIMEOUT: Duration = Duration::from_secs(3);
 
 #[allow(clippy::declare_interior_mutable_const)]
 pub const CLIENT_TOKEN: HeaderName = HeaderName::from_static("client-token");
@@ -555,8 +558,16 @@ impl SpClient {
         let mut headers = HeaderMap::new();
         headers.insert(CONNECTION_ID, self.session().connection_id().parse()?);
 
-        self.request_with_protobuf(&Method::PUT, &endpoint, Some(headers), state)
-            .await
+        let put = self.request_with_protobuf(&Method::PUT, &endpoint, Some(headers), state);
+        // Luftify: Spirc loads nothing while it waits here. NEW_DEVICE is its login
+        if state.put_state_reason.enum_value() == Ok(PutStateReason::NEW_DEVICE) {
+            return put.await;
+        }
+        // not an error: Spirc would skip the rest of its stop or shutdown
+        tokio::time::timeout(CONNECT_STATE_TIMEOUT, put).await.unwrap_or_else(|_| {
+            warn!("luft-patch: connect state was not answered in time");
+            Ok(Bytes::new())
+        })
     }
 
     pub async fn delete_connect_state_request(&self) -> SpClientResult {

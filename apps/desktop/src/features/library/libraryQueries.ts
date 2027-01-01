@@ -13,6 +13,7 @@ const LIBRE_STARTUP_RETRIES = 5;
 const PLAYLIST_PREFETCH_MAX_OFFSET = 2_000;
 /** Query key segment for remote library pages; the cache keys stay engine-free. */
 export const LIBRARY_SOURCE = "librespot";
+export const LIKED_URIS_KEY = ["library", "liked", "uris"];
 
 export function usePlaylistLibrary(enabled = true) {
   const { localReady, engineReady, mockMode, localPhase } = usePlaybackEngine();
@@ -99,7 +100,7 @@ export function useLikedLibrary() {
  */
 export function useLikedTrackUris(enabled = true) {
   return useQuery({
-    queryKey: ["library", "liked", "uris"],
+    queryKey: LIKED_URIS_KEY,
     queryFn: desktopApi.likedTrackUris,
     staleTime: 5 * 60_000,
     retry: 1,

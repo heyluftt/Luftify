@@ -125,3 +125,16 @@ describe("TrackList play counts", () => {
     delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
   });
 });
+
+it("greys out songs that are gone and keeps them from playing", () => {
+  renderTrackList([
+    { ...TRACK, uri: "spotify:track:gone", title: "Titel wird geladen…", creators: [], playable: false },
+    { ...TRACK, uri: "spotify:local:Julia+Wolf::Demo:60", title: "Demo", creators: [{ name: "Julia Wolf" }], playable: false },
+  ]);
+  const gone = screen.getByText("Nicht mehr verfügbar").closest(".track-row")!;
+  const local = screen.getByText("Julia Wolf · Lokale Datei").closest(".track-row")!;
+  for (const row of [gone, local]) {
+    expect(row.classList.contains("is-unavailable")).toBe(true);
+    expect(row.querySelector<HTMLButtonElement>(".row-play")!.disabled).toBe(true);
+  }
+});

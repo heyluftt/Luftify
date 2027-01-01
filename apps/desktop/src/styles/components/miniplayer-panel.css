@@ -1,0 +1,155 @@
+.mini-panel {
+  display: flex;
+  height: 260px;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--canvas) 96%, var(--accent));
+  box-shadow: inset 0 0 0 1px var(--line);
+  animation: mini-fade calc(200ms * var(--motion-scale)) ease;
+}
+
+.mini-panel header { display: flex; height: 28px; flex: 0 0 auto; align-items: center; gap: 2px; }
+.mini-panel header strong { padding-left: 6px; font-size: 13px; font-weight: var(--fw-semibold); }
+
+.mini-panel header > button[aria-pressed] {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: var(--fw-medium);
+}
+
+.mini-panel header > button[aria-pressed]:hover { color: var(--text); }
+.mini-panel header > button[aria-pressed="true"] { background: var(--fill-2); color: var(--text); }
+.mini-panel-close { margin-left: auto; }
+
+.mini-filter {
+  display: flex;
+  height: 28px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border-radius: var(--r-full);
+  background: var(--fill-1);
+  color: var(--text-2);
+}
+
+.mini-filter:focus-within { background: var(--fill-2); }
+.mini-filter input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 12px; }
+
+.mini-panel-body {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mini-panel-body::-webkit-scrollbar { width: 7px; }
+.mini-panel-body::-webkit-scrollbar-track { background: transparent; }
+.mini-panel-body::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: var(--r-full); background: var(--fill-3); background-clip: padding-box; }
+.mini-panel-body::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.mini-panel-body ol { margin: 0; padding: 0; list-style: none; }
+
+.mini-row {
+  display: flex;
+  width: 100%;
+  height: 44px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+button.mini-row:hover:not(:disabled) { background: var(--fill-1); }
+button.mini-row:disabled { opacity: .5; cursor: default; }
+.mini-row.is-current { margin-bottom: 2px; background: var(--fill-1); }
+.mini-row.is-current small { color: var(--glow); }
+.mini-row > svg { flex: 0 0 auto; opacity: 0; transition: opacity var(--duration-fast) ease; }
+.mini-row:is(:hover:not(:disabled), :focus-visible) > svg { opacity: 1; }
+.mini-row-number { width: 32px; flex: 0 0 auto; color: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; }
+
+.mini-row-art { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; overflow: hidden; border-radius: var(--r-xs); }
+.mini-row-art .album-art { width: 32px; height: 32px; border-radius: 0; }
+.mini-liked-art { background: linear-gradient(140deg, var(--accent), color-mix(in srgb, var(--accent) 38%, var(--canvas))); color: var(--on-accent); }
+
+.mini-row-copy { min-width: 0; flex: 1; }
+.mini-row-copy :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-row-copy strong { font-size: 12.5px; font-weight: var(--fw-medium); line-height: 17px; }
+.mini-row-copy small { color: var(--text-2); font-size: 11px; line-height: 15px; }
+
+.mini-panel-body :is(p, .is-empty) { margin: 0; padding: 12px 6px; color: var(--text-2); font-size: 12px; }
+.mini-panel-body :is(p button, .mini-more) { padding: 4px 8px; border: 0; background: transparent; color: var(--glow); font-size: 12px; }
+
+/* Tuning */
+.mini-tuning { display: flex; height: 100%; flex-direction: column; justify-content: space-between; padding: 2px 6px 4px; }
+.mini-tuning > label { display: flex; min-height: 24px; align-items: center; gap: 10px; font-size: 12px; }
+.mini-tune-range > span { width: 64px; flex: 0 0 auto; }
+.mini-tune-range output { width: 36px; color: var(--text-2); font-variant-numeric: tabular-nums; text-align: right; }
+.mini-tune-toggle { justify-content: space-between; cursor: pointer; }
+.mini-tuning .switch > span { width: 32px; height: 18px; }
+.mini-tuning .switch > span::after { width: 12px; height: 12px; }
+.mini-tuning .switch input:checked + span { background: var(--glow); }
+.mini-tuning .switch input:checked + span::after { background: var(--canvas); transform: translateX(14px); }
+
+/* Form picker, also on the settings page */
+.mini-forms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+
+.mini-forms button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 4px 5px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--fill-1);
+  color: var(--text-2);
+  font-size: 11px;
+  transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease;
+}
+
+.mini-forms button:hover { background: var(--fill-2); color: var(--text); }
+.mini-forms button[aria-pressed="true"] { background: var(--fill-2); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--text); }
+
+/* drawn to scale, em = one sketch unit */
+.mini-form-sketch { position: relative; display: block; width: 6.2em; height: 4em; font-size: 9px; }
+.mini-form-sketch :is(i, b, u) { position: absolute; border-radius: .2em; }
+.mini-form-sketch::before { position: absolute; border-radius: .5em; background: color-mix(in srgb, currentcolor 20%, transparent); content: ""; }
+.mini-form-sketch i { background: linear-gradient(140deg, var(--accent), color-mix(in srgb, var(--accent) 40%, transparent)); }
+.mini-form-sketch b { height: .35em; background: currentcolor; opacity: .85; }
+.mini-form-sketch u { height: .22em; background: currentcolor; opacity: .5; }
+.mini-form-sketch[data-form="bar"]::before { inset: 1.35em .2em; }
+.mini-form-sketch[data-form="bar"] i { top: 1.6em; left: .45em; width: .8em; height: .8em; }
+.mini-form-sketch[data-form="bar"] b { top: 1.65em; left: 1.6em; width: 2.6em; }
+.mini-form-sketch[data-form="bar"] u { top: 2.2em; left: 1.6em; width: 1.7em; }
+.mini-form-sketch[data-form="card"]::before { inset: .9em 0; }
+.mini-form-sketch[data-form="card"] i { top: 1.15em; left: .25em; width: 1.7em; height: 1.7em; }
+.mini-form-sketch[data-form="card"] b { top: 1.4em; left: 2.3em; width: 2.8em; }
+.mini-form-sketch[data-form="card"] u { top: 2.45em; left: 2.3em; width: 3.4em; }
+.mini-form-sketch[data-form="cover"]::before { inset: 0 1.1em; }
+.mini-form-sketch[data-form="cover"] i { inset: 0 1.1em; border-radius: .5em; }
+.mini-form-sketch[data-form="cover"] b { bottom: .75em; left: 1.45em; width: 2.2em; }
+.mini-form-sketch[data-form="cover"] u { bottom: .32em; left: 1.45em; width: 3.2em; }
+
+/* Settings page */
+.miniplayer-settings .settings-section-heading { align-items: center; }
+.miniplayer-settings .settings-section-heading > .secondary-button { margin-left: auto; }
+.miniplayer-settings .mini-forms { max-width: 420px; margin-bottom: var(--sp-3); gap: var(--sp-2); }
+.miniplayer-settings .mini-forms button { padding: 14px 8px 10px; border-radius: var(--r-md); gap: 8px; font-size: 12.5px; }
+.miniplayer-settings .mini-form-sketch { font-size: 15px; }
+.miniplayer-range-row .mini-range { --knob: var(--accent); flex: 0 1 260px; }
+.miniplayer-range-row output { width: 40px; color: var(--text-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; text-align: right; }

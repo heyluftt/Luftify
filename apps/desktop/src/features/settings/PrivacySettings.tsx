@@ -1,4 +1,5 @@
 import { t } from "../../i18n";
+import { BackupSettings } from "./BackupSettings";
 import { CacheManagement } from "./CacheManagement";
 import { ListeningAnalyticsSettings } from "./ListeningAnalyticsSettings";
 import { SectionHeading, SettingsGroup, ToggleRow } from "./SettingsPrimitives";
@@ -21,7 +22,6 @@ export function PrivacySettings({
         <div className="settings-list">
           <ToggleRow label={t("settings.privacy.searchHistory")} description={t("settings.privacy.searchHistoryHint")} checked={searchHistoryEnabled} onChange={onSearchHistoryEnabled} />
         </div>
-        <p className="settings-privacy-note">{t("settings.privacy.lyricsNote")}</p>
       </SettingsGroup>
       <SettingsGroup title={t("settings.analytics.group")} description={t("settings.analytics.groupHint")}>
         <ListeningAnalyticsSettings
@@ -29,6 +29,7 @@ export function PrivacySettings({
           onEnabledChange={onListeningAnalyticsEnabled}
         />
       </SettingsGroup>
+      <BackupSettings />
       <CacheManagement />
     </section>
   );

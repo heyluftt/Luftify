@@ -145,7 +145,8 @@ impl LibrespotService {
     ) -> Result<(), ProviderError> {
         let started = Instant::now();
         let context_uri = context_uri.trim();
-        let discovery = super::discovery_queue::is_discovery_context(context_uri);
+        // a resumed mix comes without tracks and keeps its queue
+        let discovery = super::discovery_queue::is_discovery_context(context_uri) && !catalog.is_empty();
         if !is_context_uri(context_uri) {
             return Err(invalid_context_uri(context_uri));
         }
@@ -188,7 +189,7 @@ impl LibrespotService {
                 .cached_play_uris(context_uri)
                 .await;
         }
-        local_uris.retain(|uri| is_playable_item_uri(uri));
+        local_uris.retain(|uri| can_be_queued(uri));
         if local_uris.is_empty() && start_track.is_none() {
             let remote = self.load_remote_play_entries(context_uri).await;
             local_uris = play_order(&[], &[], &remote);
@@ -388,6 +389,11 @@ impl LibrespotService {
                 .collect();
             let commit = ShuffleCommit::from_enabled(shuffle);
             let seed = snapshot.queue.take_mix_seed(&current, commit);
+            let current = if shuffle {
+                current
+            } else {
+                snapshot.queue.anchor_in(&local_uris, &current)
+            };
             (shuffle, current, history, existing, seed, commit)
         };
         let (shuffle, current, history, existing, seed, commit) = planned;

@@ -12,7 +12,7 @@ import { TrackActionsMenu } from "./TrackActionsMenu";
 interface TrackContextMenuOptions {
   track: MediaItem | undefined;
   canQueue: boolean;
-  saved: boolean;
+  saved?: boolean;
   onSavedChange?: (uri: string, saved: boolean) => void;
 }
 
@@ -66,8 +66,7 @@ export function useTrackContextMenu({
           position={position}
           initialView="actions"
           canQueue={canQueue}
-          saved={saved}
-          onSavedChange={onSavedChange}
+          {...(onSavedChange ? { saved, onSavedChange } : {})}
           onClose={close}
         />
       ) : null,

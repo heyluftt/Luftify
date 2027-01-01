@@ -6,6 +6,7 @@ import { DiagnosticOverview } from "../features/diagnostics/DiagnosticOverview";
 import { DiagnosticActions } from "../features/diagnostics/DiagnosticActions";
 import { DiagnosticCapabilities } from "../features/diagnostics/DiagnosticCapabilities";
 import { LosslessProbe } from "../features/diagnostics/LosslessProbe";
+import { VolumeDiagnosticsDetails } from "../features/diagnostics/VolumeDiagnosticsDetails";
 import { isLibrespotPlaybackReady } from "../features/spotify/librespotCapabilities";
 
 export function DiagnosticsPage() {
@@ -46,6 +47,8 @@ export function DiagnosticsPage() {
       <DiagnosticCapabilities context={context} />
 
       {isLibrespotPlaybackReady(libre?.phase) && <LosslessProbe />}
+
+      <VolumeDiagnosticsDetails />
     </div>
   );
 }
